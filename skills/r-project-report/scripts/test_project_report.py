@@ -1933,6 +1933,60 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
         self.assertNotIn("~/.gradle/caches", pipeline)
         self.assertIn("~/.gradle/projects/*/caches", pipeline)
 
+    def test_setup_stops_without_deps_token_when_deps_repos_is_set(self):
+        """id: R-161"""
+        mk = ROOT / "skills" / "r-project-setup" / "deps-token.mk"
+        with tempfile.TemporaryDirectory() as tmp:
+            makefile = Path(tmp) / "Makefile"
+            makefile.write_text(
+                f"include {mk}\nsetup:\n\t@echo installed\n"
+                "show:\n\t@echo '$(DEPS_TOKEN_BUILD_ARGS)'\n",
+                encoding="utf-8",
+            )
+            env = {
+                k: v
+                for k, v in os.environ.items()
+                if k not in ("TOOLS", "DEPS_TOKEN", "DEPS_REPOS")
+            }
+
+            def make(*args, **extra):
+                return subprocess.run(
+                    ["make", "--no-print-directory", "-f", str(makefile), *args],
+                    cwd=tmp,
+                    env={**env, **extra},
+                    capture_output=True,
+                    text=True,
+                )
+
+            stopped = make("setup", "DEPS_REPOS=OWNER/one")
+            self.assertNotEqual(stopped.returncode, 0)
+            self.assertIn("DEPS_TOKEN is empty", stopped.stderr)
+            self.assertIn("OWNER/one", stopped.stderr)
+            self.assertNotIn("installed", stopped.stdout)
+            with_token = make("setup", "DEPS_REPOS=OWNER/one", DEPS_TOKEN="t")
+            self.assertEqual(with_token.stdout.strip(), "installed")
+            self.assertEqual(make("setup").stdout.strip(), "installed")
+            host = make("setup", "DEPS_REPOS=OWNER/one", "TOOLS=host")
+            self.assertEqual(host.stdout.strip(), "installed")
+            self.assertEqual(
+                make("show", DEPS_TOKEN="t").stdout.strip(),
+                "--secret id=deps_token,env=DEPS_TOKEN",
+            )
+            self.assertEqual(make("show").stdout.strip(), "")
+
+    def test_the_workflow_passes_deps_token_only_to_the_dependency_steps(self):
+        """id: R-161"""
+        text = (self.PIPELINE / "templates" / "ci.yml").read_text(encoding="utf-8")
+        line = "DEPS_TOKEN: ${{ secrets.DEPS_TOKEN }}"
+        self.assertEqual(text.count(line), 3)
+        for step in ("make setup", "make build", "make publish-container"):
+            start = text.index(f"run: {step}\n")
+            step_start = text.rindex("      - ", 0, start)
+            step_end = text.find("\n      - ", start)
+            self.assertIn(line, text[step_start:step_end], step)
+        container = (self.PIPELINE / "container.mk").read_text(encoding="utf-8")
+        self.assertEqual(container.count("$(DEPS_TOKEN_BUILD_ARGS)"), 2)
+
     def test_a_gradle_workflow_restores_the_cache_and_passes_the_mirror(self):
         """id: R-154"""
         text = (self.PIPELINE / "templates" / "ci.yml").read_text(encoding="utf-8")
@@ -2518,7 +2572,10 @@ class CiScopeRecipeTest(unittest.TestCase):
                 setup.index("make ci-scope"),
             )
             self.assertIn(
-                "- if: steps.scope.outputs.board-only != 'true'\n        run: make setup",
+                "- if: steps.scope.outputs.board-only != 'true'\n"
+                "        env:\n"
+                "          DEPS_TOKEN: ${{ secrets.DEPS_TOKEN }}\n"
+                "        run: make setup",
                 setup,
             )
             for job in ("build", "test"):
