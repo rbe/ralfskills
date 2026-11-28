@@ -118,7 +118,7 @@ The limits hold for every step:
 - Never delete a release, a tag, or a package version for real. Run a cleanup target only with `DRY_RUN=1`.
 - Work only on the two test branches.
 
-The workflow of `r-github-pipeline` runs on a push to any branch. Its `setup` job runs `make cleanup-actions-artifacts`, which deletes the Actions artifacts that are one hour old or older, except the artifacts `report` and `docs`. Its publish job runs only on the default branch of the repository, so neither test branch publishes. Do not dispatch `publish-container` on a test branch.
+The workflow of `r-github-pipeline` runs on a push to any branch. Its `setup` job runs `make cleanup-actions-artifacts`, which deletes the Actions artifacts of every finished run. It keeps the artifacts of the current run and of runs that still run. Its publish job runs only on the default branch of the repository, so neither test branch publishes. Do not dispatch `publish-container` on a test branch.
 
 1. Create the branches. Run this in a clone of the test repository. `origin/main` is the default branch. The commands create two new branches and do not change `main`.
 

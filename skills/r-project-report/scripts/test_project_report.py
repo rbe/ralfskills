@@ -1645,7 +1645,7 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
         self.assertIn("-e GH_TOKEN -e GITHUB_TOKEN", gh)
         self.assertTrue(gh.endswith("$(GH_IMAGE)"))
         self.assertIn("\ngh-image: ## ", sdlc)
-        self.assertEqual(sdlc.count("$(GH) api"), 13)
+        self.assertEqual(sdlc.count("$(GH) api"), 14)
         self.assertEqual(host_calls(self.PIPELINE / "sdlc.mk"), [])
         for target in (
             "cleanup-container-versions",
@@ -2292,9 +2292,21 @@ case "$*" in
     *"-X DELETE"*) ;;
     *"/versions?per_page"*) cat versions.tsv ;;
     *"/releases?per_page"*) cat releases.tsv ;;
+    *"/artifacts?per_page"*) cat artifacts.tsv ;;
+    *"/actions/runs/"*) run=${*##*actions/runs/}; grep "^${run%% *} " runs.txt | cut -d' ' -f2 ;;
     *"users/"*) echo User ;;
 esac
 """
+
+# Columns: id, name, size, run. Run 7 is finished, run 8 still runs, and
+# run 0 is an artifact without a run. Each one is minutes old.
+ARTIFACTS = (
+    ("50", "image", "220000000", "7"),
+    ("51", "report", "12000", "7"),
+    ("52", "image", "220000000", "8"),
+    ("53", "report-setup", "700", "0"),
+)
+RUN_STATUS = "7 completed\n8 in_progress\n"
 
 # Columns: id, created_at, tags.
 PACKAGE_VERSIONS = (
@@ -2596,7 +2608,12 @@ class CleanupRecipeTest(unittest.TestCase):
             root = Path(tmp)
             (root / "gh.sh").write_text(FAKE_GH, encoding="utf-8")
             listing = "".join("\t".join(row) + "\n" for row in rows)
-            name = "versions.tsv" if "versions" in target else "releases.tsv"
+            name = "releases.tsv"
+            if "versions" in target:
+                name = "versions.tsv"
+            elif "artifacts" in target:
+                name = "artifacts.tsv"
+                (root / "runs.txt").write_text(RUN_STATUS, encoding="utf-8")
             (root / name).write_text(listing, encoding="utf-8")
             if version is not None:
                 (root / "build").mkdir()
@@ -2752,6 +2769,36 @@ class CleanupRecipeTest(unittest.TestCase):
             recipe = text.split("\n" + target + ": ## ")[1].split("\n\n")[0]
             self.assertIn("$(SDLC_TAG)", recipe)
             self.assertNotIn("-s --no-print-directory version", recipe)
+
+    def test_the_artifact_cleanup_deletes_every_finished_run_at_any_age(self):
+        """id: R-96"""
+        result, calls, _fields = self.run_cleanup(
+            "cleanup-actions-artifacts", ARTIFACTS
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        removed = self.deleted(calls)
+        for ident in ("50", "51", "53"):
+            self.assertTrue(
+                any(line.endswith(f"/artifacts/{ident}") for line in removed)
+            )
+        self.assertFalse(any(line.endswith("/artifacts/52") for line in removed))
+        self.assertEqual(len(removed), 3)
+        self.assertIn("Kept run 0 and 1 other run(s) that still run.", result.stdout)
+        text = PIPELINE_MK.read_text(encoding="utf-8")
+        recipe = text.split("\ncleanup-actions-artifacts: ## ")[1].split("\n\n")[0]
+        self.assertIn("select((.workflow_run.id // 0) != (env.GITHUB_RUN_ID", recipe)
+        self.assertNotIn("created_at", recipe)
+
+    def test_a_dry_run_of_the_artifacts_prints_and_deletes_nothing(self):
+        """id: R-96"""
+        result, calls, _fields = self.run_cleanup(
+            "cleanup-actions-artifacts", ARTIFACTS, dry_run="1"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(
+            "would delete artifact 50 image (220000000 bytes)\n", result.stdout
+        )
+        self.assertEqual(self.deleted(calls), [])
 
 
 HELP_MK = ROOT / "skills" / "r-project-setup" / "help.mk"
