@@ -1846,6 +1846,38 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
             skill,
         )
 
+    def test_the_podman_socket_is_a_path_when_podman_info_writes_a_unix_url(self):
+        """id: R-116"""
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            podman = folder / "podman"
+            podman.write_text(
+                "#!/bin/sh\necho unix:///run/podman/podman.sock\n", encoding="utf-8"
+            )
+            podman.chmod(0o755)
+            makefile = folder / "Makefile"
+            makefile.write_text(
+                f"include {ROOT / 'skills' / 'r-jvm' / 'jvm.mk'}\n"
+                "show-socket:\n\t@echo $(PODMAN_SOCKET)\n",
+                encoding="utf-8",
+            )
+            env = dict(os.environ, PATH=f"{folder}{os.pathsep}{os.environ['PATH']}")
+            result = subprocess.run(
+                [
+                    "make",
+                    "-s",
+                    "--no-print-directory",
+                    "-f",
+                    str(makefile),
+                    "show-socket",
+                ],
+                capture_output=True,
+                text=True,
+                env=env,
+                check=True,
+            )
+        self.assertEqual(result.stdout.strip(), "/run/podman/podman.sock")
+
     def test_maven_mirror_is_used_only_when_set(self):
         """id: R-128"""
         jvm = ROOT / "skills" / "r-jvm" / "jvm.mk"
@@ -3236,7 +3268,7 @@ class LanguageIncludeFileTest(unittest.TestCase):
             "JDK_IMAGE ?= docker.io/library/eclipse-temurin:25-jdk",
             "GRADLE_VERSION ?= 9.1.0",
             "GRADLE_IMAGE ?= docker.io/library/gradle:$(GRADLE_VERSION)-jdk25",
-            "PODMAN_SOCKET ?= $$(podman info --format '{{.Host.RemoteSocket.Path}}')",
+            "PODMAN_SOCKET ?= $$(podman info --format '{{.Host.RemoteSocket.Path}}' | sed 's|^unix://||')",
         ):
             self.assertIn("\n" + line + "\n", jvm)
         node = self.read("r-node/node.mk")
