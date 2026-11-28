@@ -625,6 +625,19 @@ class ReviewRulesTest(unittest.TestCase):
             if path.parent.name != "r-release":
                 self.assertNotIn("git add -A", path.read_text(encoding="utf-8"))
 
+    def test_review_opens_the_pull_request_and_release_closes_in_it(self):
+        """id: R-162"""
+        review = self.skill("r-review")
+        self.assertIn("run `make pull-request`, then `make ci-status WAIT=1`", review)
+        self.assertIn("merge only after `r-release` has closed the task", review)
+        release = self.skill("r-release")
+        self.assertIn("is already merged into the default branch, stop", release)
+        self.assertNotIn("run `make pull-request`,", release)
+        self.assertLess(
+            release.index("Ask `r-record` to write the Release section"),
+            release.index("Merge the branch into the default branch."),
+        )
+
 
 class GeneralRulesTest(unittest.TestCase):
     def test_the_entry_file_and_its_template_import_the_rules_file(self):
