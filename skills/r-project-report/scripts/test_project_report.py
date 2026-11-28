@@ -1886,6 +1886,25 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
             text.index("plugins.gradlePluginPortal()"),
         )
 
+    def test_a_project_test_does_not_test_the_installed_collection(self):
+        """id: R-160"""
+        develop = (ROOT / "skills" / "r-develop" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn(
+            "- A test of a product repository proves the facts of that project."
+            " It does not test what this skill collection installs or owns.",
+            develop,
+        )
+        for owned in (
+            "`.claude/skills/`",
+            "the included makefiles",
+            "`ci.yml` from the template",
+            "`make help`",
+            "`apm.lock.yaml`",
+        ):
+            self.assertIn(owned, develop)
+
     def test_each_project_mounts_its_own_gradle_cache(self):
         """id: R-159"""
         jvm = ROOT / "skills" / "r-jvm" / "jvm.mk"
