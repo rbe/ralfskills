@@ -53,7 +53,7 @@ A Gradle project keeps the Gradle blocks of `templates/ci.yml`. Without them, ea
 - The workflow `env` sets `MAVEN_MIRROR` from the repository variable `MAVEN_MIRROR`. If the variable is empty, Gradle reads Maven Central (`r-jvm`).
 - Each job uploads `report-<job>` with `build/logs` and `build/summaries`. `test` also uploads the test results and `build/coverage`.
 - The `report` job downloads `report-*` into `build/inputs` and runs `make report`. `build/report/index.md` is the entry point.
-- `make cleanup-actions-artifacts` deletes every other artifact of the repository when it is one hour old. `report` and `docs` stay until their retention ends. The artifacts of the current run stay.
+- `make cleanup-actions-artifacts` deletes the artifacts of every finished run, also `report` and `docs`. The artifacts of the current run and of runs that still run stay.
 
 ## Versioning
 
