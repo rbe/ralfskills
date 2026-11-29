@@ -274,7 +274,7 @@ class HostModeTest(unittest.TestCase):
             "editorconfig-checker@v$(EDITORCONFIG_VERSION)",
         ):
             self.assertIn(pin, recipe)
-        self.assertIn("ifeq ($(TOOLS),host)", text)
+        self.assertIn("ifeq ($(value TOOLS),host)", text)
         self.assertIn("setup: host-tools", text)
 
 
@@ -319,6 +319,45 @@ class UndefinedVariableTest(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("undefined variable", result.stderr)
+
+    def test_a_project_that_tests_tools_before_the_includes_warns_about_no_undefined_variable(
+        self,
+    ):
+        """id: R-71"""
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        shutil.copytree(ROOT / "skills", root / ".claude" / "skills")
+        # The command variables name variables that the later includes define,
+        # and the project tests TOOLS before podman-python.mk defines it.
+        (root / "Makefile").write_text(
+            "TEST_CMD = $(NODE_RUN) $(NODE) test\n"
+            "BUILD_CMD = $(GRADLE_RUN) $(MAVEN_MIRROR_ARGS) -v $(GRADLE_CACHE):/g\n"
+            "LINT_CMD = $(call SDLC_LOG,lint,true)\n"
+            "ifeq ($(value TOOLS),host)\n"
+            "NODE_RUN =\n"
+            "endif\n"
+            "include .claude/skills/r-github-pipeline/sdlc.mk\n"
+            "include .claude/skills/r-jvm/jvm.mk\n"
+            "include .claude/skills/r-node/node.mk\n",
+            encoding="utf-8",
+        )
+        stub = root / "stub"
+        stub.mkdir()
+        (stub / "podman").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        (stub / "podman").chmod(0o755)
+        env = dict(os.environ, HOME=str(root), PATH=f"{stub}:{os.environ['PATH']}")
+        env.pop("TOOLS", None)
+        for tools in ([], ["TOOLS=host"]):
+            result = subprocess.run(
+                ["make", "--warn-undefined-variables", "-n", "help", *tools],
+                cwd=root,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotIn("undefined variable", result.stderr)
 
 
 if __name__ == "__main__":
