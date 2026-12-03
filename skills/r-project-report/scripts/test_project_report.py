@@ -741,7 +741,10 @@ class GeneralRulesTest(unittest.TestCase):
             self.assertIn("Run `make old-board` before the first skill.", text)
             self.assertIn("the only skill is `r-migrate-docs`", text)
             self.assertIn("`r-record` writes every id and every board document.", text)
-            self.assertIn("Run `make toon` before you read an index.", text)
+            self.assertIn(
+                "Read committed `make toon` indexes without a run.",
+                text,
+            )
 
     def test_a_requirements_repository_reads_the_requirements_index(self):
         """id: R-54"""
@@ -2870,6 +2873,7 @@ HELP_GROUP_OF = {
     "old-board-delete": "Board",
     "board-numbers": "Board",
     "toon": "Board",
+    "toon-check": "Board",
     "ids": "Board",
     "id": "Board",
     "id-raise": "Board",

@@ -30,7 +30,7 @@ The `name` in each skill's frontmatter matches its directory. A project installs
 
 The rules that hold for every skill stand once, in the `<general_rules>` block of `skills/r-project-setup/rules.md`: the interface, the start of a task, the board, and the gates. That file also holds the Agents section and the communication contract. Each `CLAUDE.md` imports it with one line `@<path>/rules.md` and keeps no copy. Each `SKILL.md` starts with the line ``The general rules in `CLAUDE.md` apply.`` and states only what the skill adds. The body is XML tags: `purpose`, `steps`, `rules`, `output`, and `references`, with `mode` for a skill that has modes, and `questions` and `checks` for a subskill. A table, a sample, or a rule for one condition is in `references/` beside the skill. The agent reads such a file only when a step names it.
 
-`make toon` writes the ADR index and the skill index for a product repository. In this collection it writes `docs/requirements-index.toon`, with the file and the owner of each row, and the skill index, and it does not create `docs/adr/`. `project.mk` and `sdlc.mk` include these targets from `r-record` when the skill is installed, and `make setup` runs `make toon` after `make doctor`. Every Python command, including a one-off `make py ARGS='...'`, runs in Podman on the machine where Make runs. Set `PYTHON_IMAGE` before the include to pick the version. The host does not need Python.
+`make toon` writes the ADR index and the skill index for a product repository. In this collection it writes `docs/requirements-index.toon`, with the file and the owner of each row, and the skill index, and it does not create `docs/adr/`. `project.mk` and `sdlc.mk` include these targets from `r-record` when the skill is installed, and `make setup` runs `make toon` after `make doctor`. Git holds the indexes, so an agent reads them without a run. `make test` runs `make toon-check`, which fails when a committed index differs from what `make toon` writes. Every Python command, including a one-off `make py ARGS='...'`, runs in Podman on the machine where Make runs. Set `PYTHON_IMAGE` before the include to pick the version. The host does not need Python.
 
 ## The cycle
 
@@ -95,7 +95,7 @@ To take a newer version:
 
 1. Change `ref` to the new tag. Skip this step when the project has no `ref`.
 2. Run `make skills-update`. `make skills-update DRY_RUN=1` shows the plan and changes nothing. The target runs `apm update --yes` in Podman, so it asks no question. `APM_VERSION` and `APM_IMAGE` in `tools.mk` of `r-project-setup` pin APM. `apm install --update` is deprecated in APM 0.36.1.
-3. Run `make toon` and `make links`, because a new skill can add rows to the indexes and the links.
+3. Run `make toon` and `make links`, because a new skill can add rows to the indexes and the links. Commit the indexes.
 4. Run the gates of `CLAUDE.md`, and `make ci` when the project has a workflow.
 5. Commit `.claude/skills/`, `apm.yml`, and `apm.lock.yaml` together, on the default branch.
 
