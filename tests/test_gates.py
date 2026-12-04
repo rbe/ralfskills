@@ -278,6 +278,107 @@ class HostModeTest(unittest.TestCase):
         self.assertIn("setup: host-tools", text)
 
 
+class ShellTemplateTest(unittest.TestCase):
+    """The Makefile template of a shell project, in a project that copies it."""
+
+    def project(self):
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        skills = root / ".claude" / "skills"
+        for name in ("r-project-setup", "r-shell", "r-project-report"):
+            shutil.copytree(ROOT / "skills" / name, skills / name)
+        shutil.copy(
+            ROOT / "skills" / "r-shell" / "templates" / "Makefile.shell",
+            root / "Makefile",
+        )
+        (root / "cloudsync").write_text("#!/bin/bash\necho hi\n", encoding="utf-8")
+        (root / "tests").mkdir()
+        (root / "tests" / "cloudsync.bats").write_text("# id: R-1\n", encoding="utf-8")
+        return root
+
+    def dry_run(self, root, tools, *targets):
+        env = dict(os.environ, HOME=str(root), TOOLS=tools)
+        result = subprocess.run(
+            [
+                "make",
+                "--warn-undefined-variables",
+                "-n",
+                *targets,
+                "SHELL_FILES=cloudsync",
+            ],
+            cwd=root,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("undefined variable", result.stderr)
+        return result.stdout
+
+    def test_the_template_runs_each_shell_tool_in_its_image_or_from_path(self):
+        """id: R-163"""
+        root = self.project()
+        targets = ("format", "lint", "build", "test", "integration", "coverage")
+        podman = self.dry_run(root, "podman", *targets)
+        for part in (
+            "docker.io/mvdan/shfmt:v3.10.0 -d cloudsync tests",
+            "docker.io/koalaman/shellcheck-alpine:v0.10.0 shellcheck -x cloudsync",
+            "--entrypoint bash docker.io/bats/bats:1.11.1",
+            "docker.io/bats/bats:1.11.1 -r tests",
+            "--mount type=image,source=docker.io/bats/bats:1.11.1,destination=/opt/bats-core",
+            "docker.io/kcov/kcov:v42 kcov --include-path=/work",
+            "/opt/bats-core/opt/bats/bin/bats",
+            "shell_cover_map.py",
+        ):
+            self.assertIn(part, podman)
+        host = self.dry_run(root, "host", "format", "lint", "build", "test", "coverage")
+        for part in (
+            "shfmt -d cloudsync tests",
+            "shellcheck -x cloudsync",
+            "bats -r tests",
+            "kcov --include-path=" + str(root),
+            'bats "$file"',
+        ):
+            self.assertIn(part, host)
+        self.assertNotIn("podman", host)
+
+    def test_the_install_targets_copy_the_scripts_and_remove_them(self):
+        """id: R-163"""
+        root = self.project()
+        prefix = root / "prefix"
+        for target in ("install", "uninstall"):
+            result = subprocess.run(
+                ["make", target, f"PREFIX={prefix}", "SHELL_FILES=cloudsync"],
+                cwd=root,
+                env=dict(os.environ, HOME=str(root)),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            installed = prefix / "bin" / "cloudsync"
+            if target == "install":
+                self.assertTrue(os.access(installed, os.X_OK))
+                self.assertEqual(
+                    installed.read_text(encoding="utf-8"), "#!/bin/bash\necho hi\n"
+                )
+            else:
+                self.assertFalse(installed.exists())
+
+    def test_the_tooling_target_writes_the_files_and_formats_only_existing_scripts(
+        self,
+    ):
+        """id: R-163"""
+        root = self.project()
+        shutil.rmtree(root / "tests")
+        dry = self.dry_run(root, "podman", "shell-tooling")
+        self.assertIn("mkdir -p tests", dry)
+        self.assertIn("templates/editorconfig .editorconfig", dry)
+        self.assertIn("grep -qx 'build/' .gitignore", dry)
+        self.assertIn("format-fix", dry)
+
+
 class UndefinedVariableTest(unittest.TestCase):
     def test_contract_targets_warn_about_no_undefined_variable(self):
         """id: R-71"""

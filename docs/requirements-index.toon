@@ -1,4 +1,4 @@
-requirements[153]{id,title,status,file,owner}:
+requirements[155]{id,title,status,file,owner}:
   R-10,API shape questions,in force,docs/requirements/api-design.md,api-design
   R-131,Error status is kept,in force,docs/requirements/api-design.md,api-design
   R-132,5xx body is generic,in force,docs/requirements/api-design.md,api-design
@@ -144,6 +144,8 @@ requirements[153]{id,title,status,file,owner}:
   R-162,Review opens the pull request,in force,docs/requirements/review.md,review
   R-31,Security questions,in force,docs/requirements/security.md,security
   R-38,POSIX shell in Make,in force,docs/requirements/shell.md,shell
+  R-163,Shell project,in force,docs/requirements/shell.md,shell
+  R-164,Shell coverage and test ids,in force,docs/requirements/shell.md,shell
   R-107,Skills review,in force,docs/requirements/skills-review.md,skills-review
   R-74,System state report,in force,docs/requirements/system-state-report.md,system-state-report
   R-33,Interaction questions,in force,docs/requirements/ux-ui-design.md,ux-ui-design

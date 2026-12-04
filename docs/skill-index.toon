@@ -9,4 +9,4 @@ skill_index[11]{name,kind,order,files,names,stages}:
   r-jvm,language,,java;groovy;gradle;kts,,r-develop
   r-node,language,,js;jsx;ts;tsx;mjs;cjs,,r-develop
   r-python,language,,py,,r-develop
-  r-shell,language,,sh,Makefile,r-develop
+  r-shell,language,,sh;bash;bats,Makefile,r-develop
