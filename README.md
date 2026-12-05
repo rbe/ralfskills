@@ -30,7 +30,7 @@ The `name` in each skill's frontmatter matches its directory. A project installs
 
 The rules that hold for every skill stand once, in the `<general_rules>` block of `skills/r-project-setup/rules.md`: the interface, the start of a task, the board, and the gates. That file also holds the Agents section and the communication contract. Each `CLAUDE.md` imports it with one line `@<path>/rules.md` and keeps no copy. Each `SKILL.md` starts with the line ``The general rules in `CLAUDE.md` apply.`` and states only what the skill adds. The body is XML tags: `purpose`, `steps`, `rules`, `output`, and `references`, with `mode` for a skill that has modes, and `questions` and `checks` for a subskill. A table, a sample, or a rule for one condition is in `references/` beside the skill. The agent reads such a file only when a step names it.
 
-`make toon` writes the ADR index and the skill index for a product repository. In this collection it writes `docs/requirements-index.toon`, with the file and the owner of each row, and the skill index, and it does not create `docs/adr/`. `project.mk` and `sdlc.mk` include these targets from `r-record` when the skill is installed, and `make setup` runs `make toon` after `make doctor`. Every Python command, including a one-off `make py ARGS='...'`, runs in Podman on the machine where Make runs. Set `PYTHON_IMAGE` before the include to pick the version. The host does not need Python.
+`make toon` writes the ADR index and the skill index for a product repository. In this collection it writes `docs/requirements-index.toon`, with the file and the owner of each row, and the skill index, and it does not create `docs/adr/`. `project.mk` and `sdlc.mk` include these targets from `r-record` when the skill is installed, and `make setup` runs `make toon` after `make doctor`. Git holds the indexes, so an agent reads them without a run. `make test` runs `make toon-check`, which fails when a committed index differs from what `make toon` writes. Every Python command, including a one-off `make py ARGS='...'`, runs in Podman on the machine where Make runs. Set `PYTHON_IMAGE` before the include to pick the version. The host does not need Python.
 
 ## The cycle
 
@@ -80,7 +80,7 @@ The host needs GNU Make 3.81 or newer, Git, and Podman. It needs no other tool: 
 1. It checks that Make, Git, and Podman run on the machine, with `make -f .claude/skills/r-project-setup/doctor.mk doctor`. Once the Makefile has the include, `make doctor` is the same check, and `make setup` runs it first.
 2. It reads the project: the language, the old board, the remote, and the tests. It asks you only what the files do not tell, such as how the project ships.
 3. It runs `r-migrate-docs` when `docs/BUGS.md`, `docs/WAVES.md`, `docs/FEATURES.md`, `docs/DECISIONS.md`, `docs/KNOWN_ISSUES.md`, or their directories, or `AGENTS.md` exist, and commits the new board. `make old-board` tests those eight paths and a `docs/ROADMAP.md` in the old line form, which has a line that starts with `- `. It fails when one of these nine checks finds something. In a project with an old board, `make old-board` fails first, as designed, and the only skill is then `r-migrate-docs`.
-4. It runs `r-project-setup` in report mode, then in setup mode. Setup mode asks how the project ships, copies the Makefile template of the language, and runs the tooling target of that language: `make node-tooling`, `make python-tooling`, `make jvm-tooling`, or `make go-tooling`. It writes `CLAUDE.md`, `.editorconfig`, and `.gitignore`, and commits with `.claude/skills/`, `apm.yml`, and `apm.lock.yaml`.
+4. It runs `r-project-setup` in report mode, then in setup mode. Setup mode asks how the project ships, copies the Makefile template of the language, and runs the tooling target of that language: `make node-tooling`, `make python-tooling`, `make jvm-tooling`, `make go-tooling`, or `make shell-tooling`. It writes `CLAUDE.md`, `.editorconfig`, and `.gitignore`, and commits with `.claude/skills/`, `apm.yml`, and `apm.lock.yaml`.
 5. When the project publishes through GitHub, it runs `r-github-pipeline`: one workflow, a `Containerfile`, and the targets of the pipeline.
 6. It records each rule the project already follows as an ADR or a requirement row, and gives each existing test the `id:` of the row it proves.
 7. It runs every gate. It stops when one fails.
@@ -95,7 +95,7 @@ To take a newer version:
 
 1. Change `ref` to the new tag. Skip this step when the project has no `ref`.
 2. Run `make skills-update`. `make skills-update DRY_RUN=1` shows the plan and changes nothing. The target runs `apm update --yes` in Podman, so it asks no question. `APM_VERSION` and `APM_IMAGE` in `tools.mk` of `r-project-setup` pin APM. `apm install --update` is deprecated in APM 0.36.1.
-3. Run `make toon` and `make links`, because a new skill can add rows to the indexes and the links.
+3. Run `make toon` and `make links`, because a new skill can add rows to the indexes and the links. Commit the indexes.
 4. Run the gates of `CLAUDE.md`, and `make ci` when the project has a workflow.
 5. Commit `.claude/skills/`, `apm.yml`, and `apm.lock.yaml` together, on the default branch.
 
