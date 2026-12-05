@@ -164,12 +164,48 @@ class GatesTargetTest(unittest.TestCase):
         text = (SETUP / "contract.mk").read_text(encoding="utf-8")
         recipe = text.split("\ngates: ", 1)[1].split("\n\n", 1)[0]
         lines = [line.strip() for line in recipe.splitlines()[1:]]
-        gates = [line.split()[-1] for line in lines if line.startswith("$(THIS_MAKE)")]
+        gates = [
+            line[len("$(call GATE_RUN,") : -1]
+            for line in lines
+            if line.startswith("$(call GATE_RUN,")
+        ]
         self.assertEqual(
             gates,
             ["editorconfig", "format", "lint", "test", "integration", "coverage"],
         )
         self.assertTrue(lines[-1].endswith("gates-stamp.sh write"))
+
+    def test_host_mode_skips_a_container_gate_and_names_it(self):
+        """id: R-127"""
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        shutil.copytree(ROOT / "skills", root / ".claude" / "skills")
+        (root / "Makefile").write_text(
+            "CONTAINER_GATES = integration\n"
+            "INTEGRATION_CMD = @echo integration-ran\n"
+            "include .claude/skills/r-project-setup/project.mk\n",
+            encoding="utf-8",
+        )
+        env = {k: v for k, v in os.environ.items() if k not in ("TOOLS", "MAKEFLAGS")}
+
+        def dry_run(*args):
+            return subprocess.run(
+                ["make", "-n", "--no-print-directory", "gates", *args],
+                cwd=root,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            ).stdout
+
+        host = dry_run("TOOLS=host")
+        self.assertIn('"integration" >> build/gates.skipped', host)
+        self.assertIn("skipped with TOOLS=host", host)
+        self.assertNotIn("make integration", host)
+        self.assertIn("make coverage", host)
+        podman = dry_run()
+        self.assertNotIn("build/gates.skipped;", podman)
+        self.assertIn("make integration", podman)
 
     def test_setup_installs_the_hook_and_keeps_a_foreign_hook(self):
         """id: R-127"""
