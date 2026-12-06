@@ -103,6 +103,20 @@ APM 0.36.1 does not overwrite a skill file that a person changed in `.claude/ski
 
 A project may hold documents with ids above the counters of `docs/ids.yaml`. Then `make ids` fails. Raise the counter of each such kind with `make id-raise KIND=<kind> TO=<n>`, where `<n>` is the highest number that a document uses.
 
+### Automatic update
+
+A project that publishes through GitHub follows the newest tag without a person. The job `skills-update` of `ci.yml` runs `make skills-update-ci` every night at 05:17 UTC, and on `workflow_dispatch` with the job `skills-update`.
+
+- `make skills-bump` reads the newest `vMAJOR.MINOR.PATCH` tag of `rbe/ralfskills` with `git ls-remote`. If it is higher than the `ref` of the dependency in `apm.yml`, it rewrites that line and runs `apm install --force`. It prints the old and the new tag. If the pin is current, it changes nothing.
+- If a pull request with a head branch `ralfskills-vX.Y.Z` is open, `make skills-update-ci` merges it when every check run of its head commit passed. Then it starts `ci.yml` on the default branch with a `workflow_dispatch` of the job `report`, because a merge made with the token of the workflow starts no push run. If a check failed or still runs, the pull request waits for a person.
+- If no such pull request is open and a new tag exists, the target commits `apm.yml`, `apm.lock.yaml`, and `.claude/` on the branch `ralfskills-vX.Y.Z`, opens the pull request `Update RalfSkills to vX.Y.Z`, and starts `ci.yml` on that branch the same way.
+- The repository variable `SKILLS_AUTO_MERGE` set to `false` stops the merge. A person then merges the pull request.
+- The setting "Allow GitHub Actions to create and approve pull requests" of the repository must be on.
+
+## Release
+
+The version of this collection is the field `version` in the root `apm.yml`, as [R-173](docs/requirements/collection.md#r-173) says. The release pull request raises it to the number of the next tag. The workflow `.github/workflows/ci.yml` of this collection runs the checks on every push. After the checks pass on a push to `main`, the job `release-tag` runs `make release-tag`. If the tag `v<version>` does not exist and the version is higher than the newest `v*` tag, the target creates the annotated tag `v<version>` on `HEAD` and pushes it. So the merge of the release pull request creates the tag, and the owner no longer tags by hand. A merge that does not raise `version` creates no tag. A tag that the workflow pushes starts no other workflow, which is intended, because the collection ships no image.
+
 ## Test the collection in a test repository
 
 The owner runs this test before a version tag of the collection. It runs the skills of a branch of this collection in a real project, in a repository that the owner may change. The Update section describes how a project takes a tagged version. This section describes how to try an untagged branch first.
