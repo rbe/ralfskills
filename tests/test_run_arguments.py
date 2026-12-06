@@ -122,6 +122,25 @@ class PythonRunArguments(unittest.TestCase):
         host = expand(PYTHON, "PYTHON", "PYTHON_RUN_ARGS=-e A=1", tools="host")
         self.assertNotIn("A=1", host)
 
+    def test_python_carries_the_network_arguments(self):
+        """id: R-166"""
+        python = expand(PYTHON, "PYTHON", "PODMAN_NET_ARGS=-v /ca:/ca.crt:ro")
+        self.assertIn("-v /ca:/ca.crt:ro", python)
+        self.assertLess(python.index("/ca.crt"), python.index(" -w /work"))
+
+    def test_python_run_is_the_runner_without_the_command(self):
+        """id: R-166"""
+        run = expand(PYTHON, "PYTHON_RUN", "PYTHON_RUN_ARGS=-e A=1")
+        self.assertRegex(run, r"-w /work -e A=1 \S+python\S+$")
+        self.assertNotRegex(run, r"python3$")
+        self.assertRegex(expand(PYTHON, "PYTHON"), r"-w /work +\S+python\S+ python3$")
+
+    def test_host_mode_python_run_runs_the_program_from_path(self):
+        """id: R-166"""
+        host = expand(PYTHON, "PYTHON_RUN", tools="host")
+        self.assertNotIn("podman", host)
+        self.assertTrue(host.startswith("env PYTHONDONTWRITEBYTECODE=1"), host)
+
 
 class GradleRunArguments(unittest.TestCase):
     def test_gradle_run_arguments_end_the_runner_and_keep_the_cache(self):
