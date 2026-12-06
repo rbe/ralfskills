@@ -537,6 +537,9 @@ cleanup-github-releases: ## Match CI: on the default branch, keep this release a
 	elif [ -n "$(DRY_RUN)" ]; then status=dry-run; reason="Would delete $$deleted release(s). Kept $$tag and $$((kept - 1)) former. v* tags were not deleted. Nothing deleted."; \
 	else status=deleted; reason="Kept $$tag and $$((kept - 1)) former. v* tags were not deleted."; fi
 
+# Two runs can list the same artifact. If the other run deletes it first,
+# the DELETE gets HTTP 404, and the artifact counts as gone. Any other
+# error stops the target.
 cleanup-actions-artifacts: ## Match CI: delete the artifacts of every finished run except this run
 	@set -eu; \
 	mkdir -p build/logs build/summaries; \
@@ -561,7 +564,9 @@ cleanup-actions-artifacts: ## Match CI: delete the artifacts of every finished r
 	  printf '%s\n' "$$ids" | while IFS="$$tab" read -r id name size; do \
 	    if [ -z "$$id" ]; then continue; fi; \
 	    if [ -n "$(DRY_RUN)" ]; then echo "would delete artifact $$id $$name ($$size bytes)"; \
-	    else $(GH) api -X DELETE "repos/$$repo/actions/artifacts/$$id" >/dev/null; echo "deleted artifact $$id $$name ($$size bytes)"; fi; \
+	    elif answer=$$($(GH) api -X DELETE "repos/$$repo/actions/artifacts/$$id" 2>&1); then echo "deleted artifact $$id $$name ($$size bytes)"; \
+	    elif printf '%s\n' "$$answer" | grep -q 'HTTP 404'; then echo "artifact $$id $$name is already gone"; \
+	    else printf '%s\n' "$$answer" >&2; exit 1; fi; \
 	  done; \
 	  count=$$(printf '%s\n' "$$ids" | grep -c . || true); \
 	fi; \
