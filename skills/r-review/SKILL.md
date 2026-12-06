@@ -24,7 +24,8 @@ The general rules in `CLAUDE.md` apply.
 12. Ask `r-record` to write the Review section. The section holds the line for each check row, each finding, each gate that did not run, and what this change deliberately left alone.
 13. Commit the change and the history file on the one branch of the slice, with the staging rule of `r-release`. If `origin` exists, push the branch.
 14. If `.github/workflows` exists and `make help` lists `pull-request`, run `make pull-request`, then `make ci-status WAIT=1` for the pushed commit. If CI fails, the failure is a finding of this change, and the slice goes back to `r-develop`.
-15. Tell the owner that the pull request is ready for the test. Tell the owner to merge only after `r-release` has closed the task on this branch.
+15. If the task changes more than one repository, write the block `Merge order` into the body of each pull request of the task, as `references/merge-order.md` says. If the pull request pins a commit of a pull request that is not merged, make it a draft.
+16. Tell the owner that the pull request is ready for the test. Tell the owner to merge only after `r-release` has closed the task on this branch.
 </steps>
 
 <mode name="incident">
@@ -46,6 +47,10 @@ Run these steps only after a suspected loss of data, or after a wrong number tha
 - A divergence that the contract reference of `r-github-pipeline` lists as not allowed is a finding, also when an ADR records it.
 - `r-plan` chose the pattern. Do not name a different pattern.
 </rules>
+
+<references>
+- `references/merge-order.md`: the block `Merge order`, the draft rule, and an example. Read it when a task changes more than one repository.
+</references>
 
 <example>
 "Only one package starts the command" is behaviour of the code. It needs a test.

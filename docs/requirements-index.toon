@@ -33,7 +33,7 @@ requirements[163]{id,title,status,file,owner}:
   R-145,No mock of the step under test,in force,docs/requirements/develop.md,develop
   R-146,Temporary block in a document,in force,docs/requirements/develop.md,develop
   R-160,A project does not test the collection,in force,docs/requirements/develop.md,develop
-  R-169,Pin a tag or a merged commit,planned,docs/requirements/develop.md,develop
+  R-169,Pin a tag or a merged commit,in force,docs/requirements/develop.md,develop
   R-42,What a shipment contains,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-46,GitHub delivery contract,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-93,Workflow and jobs,in force,docs/requirements/github-pipeline.md,github-pipeline
@@ -143,13 +143,13 @@ requirements[163]{id,title,status,file,owner}:
   R-153,Glossary of terms,in force,docs/requirements/record.md,record
   R-114,Stage only named files,in force,docs/requirements/release.md,release
   R-57,Release ships the slice,in force,docs/requirements/release.md,release
-  R-170,Merge commit for a pinned branch,planned,docs/requirements/release.md,release
-  R-171,Tag steps in the merge order,planned,docs/requirements/release.md,release
+  R-170,Merge commit for a pinned branch,in force,docs/requirements/release.md,release
+  R-171,Tag steps in the merge order,in force,docs/requirements/release.md,release
   R-48,Review findings,in force,docs/requirements/review.md,review
   R-143,Incident review,in force,docs/requirements/review.md,review
   R-162,Review opens the pull request,in force,docs/requirements/review.md,review
-  R-168,Merge order in each pull request,planned,docs/requirements/review.md,review
-  R-172,Owner steps come first,planned,docs/requirements/review.md,review
+  R-168,Merge order in each pull request,in force,docs/requirements/review.md,review
+  R-172,Owner steps come first,in force,docs/requirements/review.md,review
   R-31,Security questions,in force,docs/requirements/security.md,security
   R-38,POSIX shell in Make,in force,docs/requirements/shell.md,shell
   R-163,Shell project,in force,docs/requirements/shell.md,shell
