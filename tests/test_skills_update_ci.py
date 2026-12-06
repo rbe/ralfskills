@@ -1,0 +1,263 @@
+#!/usr/bin/env python3
+"""skills-update-ci of sdlc.mk against a fake GitHub CLI and a local remote."""
+
+import os
+import shutil
+import stat
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+APM_YML = "\n".join(
+    [
+        "name: project",
+        "version: 1.0.0",
+        "dependencies:",
+        "  apm:",
+        "    - git: rbe/ralfskills",
+        "      ref: {ref}",
+        "      skills:",
+        "        - r-plan",
+        "",
+    ]
+)
+
+# The fake gh logs each call. OPEN_PR (number, sha, head branch, tab
+# separated) is the open update pull request. CHECKS (total, pending,
+# failed, tab separated) is the answer for the check runs of its head.
+FAKE_GH = """#!/bin/sh
+printf '%s\\n' "$*" >> "$GH_LOG"
+tab=$(printf '\\t')
+case "$*" in
+    *"/pulls?state=open"*) if [ -n "$OPEN_PR" ]; then printf '%s\\n' "$OPEN_PR" | tr ',' "$tab"; fi ;;
+    *"/check-runs?"*) printf '%s\\n' "$CHECKS" | tr ',' "$tab" ;;
+    *"-X PUT"*"/merge"*) echo "Pull Request successfully merged" ;;
+    *"-X POST"*"/dispatches"*) ;;
+    *"-X POST"*"/pulls"*) echo "https://github.invalid/o/r/pull/8" ;;
+    *) echo "fake gh: unexpected $*" >&2; exit 2 ;;
+esac
+"""
+
+# Records its arguments and, like APM, writes the lock file.
+FAKE_APM = """#!/bin/sh
+echo "$@" >> "$APM_LOG"
+mkdir -p .claude/skills/r-plan
+echo installed > .claude/skills/r-plan/NEW
+echo locked > apm.lock.yaml
+"""
+
+
+def git_env():
+    env = {k: v for k, v in os.environ.items() if k != "MAKEFLAGS"}
+    env.update(
+        GIT_CONFIG_GLOBAL="/dev/null",
+        GIT_CONFIG_SYSTEM="/dev/null",
+    )
+    return env
+
+
+def script(path, text):
+    path.write_text(text, encoding="utf-8")
+    path.chmod(path.stat().st_mode | stat.S_IEXEC)
+
+
+class SkillsUpdateCi(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        # The collection with the tags v0.1.0 and v0.10.0.
+        self.skills_repo = self.root / "skills-repo"
+        self.skills_repo.mkdir()
+        self.git(self.skills_repo, "init", "-q", "-b", "main")
+        self.git(self.skills_repo, "commit", "-q", "--allow-empty", "-m", "first")
+        for tag in ("v0.1.0", "v0.10.0"):
+            self.git(self.skills_repo, "tag", tag)
+        # The project, with a bare repository as its remote origin.
+        self.origin = self.root / "origin.git"
+        subprocess.run(
+            ["git", "init", "-q", "--bare", "-b", "main", str(self.origin)],
+            env=git_env(),
+            check=True,
+        )
+        self.project = self.root / "project"
+        self.project.mkdir()
+        shutil.copytree(ROOT / "skills", self.project / ".claude" / "skills")
+        (self.project / "Makefile").write_text(
+            "include .claude/skills/r-github-pipeline/sdlc.mk\n", encoding="utf-8"
+        )
+        (self.project / "apm.yml").write_text(
+            APM_YML.format(ref="v0.1.0"), encoding="utf-8"
+        )
+        self.git(self.project, "init", "-q", "-b", "main")
+        self.git(self.project, "remote", "add", "origin", str(self.origin))
+        self.git(self.project, "add", "--", "Makefile", "apm.yml", ".claude")
+        self.git(self.project, "commit", "-q", "-m", "project")
+        self.git(self.project, "push", "-q", "origin", "main")
+        bin_dir = self.root / "bin"
+        bin_dir.mkdir()
+        script(bin_dir / "gh", FAKE_GH)
+        script(self.root / "apm", FAKE_APM)
+        self.path = f"{bin_dir}{os.pathsep}{os.environ['PATH']}"
+        self.gh_log = self.root / "gh.log"
+        self.apm_log = self.root / "apm.log"
+
+    def git(self, cwd, *args):
+        return subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+            cwd=cwd,
+            env=git_env(),
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+
+    def update(self, open_pr="", checks="", **env):
+        base = git_env()
+        base.update(
+            PATH=self.path,
+            TOOLS="host",
+            GH_TOKEN="t",
+            GH_LOG=str(self.gh_log),
+            APM_LOG=str(self.apm_log),
+            OPEN_PR=open_pr,
+            CHECKS=checks,
+            **env,
+        )
+        return subprocess.run(
+            [
+                "make",
+                "--no-print-directory",
+                "skills-update-ci",
+                "GH_REPO=o/r",
+                f"SKILLS_REPO_URL={self.skills_repo}",
+                f"APM={self.root / 'apm'}",
+            ],
+            cwd=self.project,
+            env=base,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def calls(self):
+        if not self.gh_log.exists():
+            return []
+        return self.gh_log.read_text(encoding="utf-8").splitlines()
+
+    def merged(self):
+        return any("-X PUT" in c and "/pulls/7/merge" in c for c in self.calls())
+
+    def dispatches(self):
+        return [c for c in self.calls() if "/actions/workflows/ci.yml/dispatches" in c]
+
+    OPEN = "7,sha7,ralfskills-v0.10.0"
+
+    def test_an_open_update_with_passed_checks_merges_and_starts_ci_on_main(self):
+        """id: R-175"""
+        result = self.update(open_pr=self.OPEN, checks="3,0,0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.merged(), self.calls())
+        merge = [c for c in self.calls() if "/merge" in c][0]
+        self.assertIn("merge_method=merge", merge)
+        self.assertIn("sha=sha7", merge)
+        dispatches = self.dispatches()
+        self.assertEqual(len(dispatches), 1, dispatches)
+        self.assertIn("ref=main", dispatches[0])
+        self.assertIn("inputs[job]=report", dispatches[0])
+        self.assertFalse(self.apm_log.exists())
+
+    def test_an_open_update_with_a_failed_check_is_not_merged(self):
+        """id: R-175"""
+        result = self.update(open_pr=self.OPEN, checks="3,0,1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("failed", result.stdout)
+        self.assertFalse(self.merged())
+        self.assertEqual(self.dispatches(), [])
+
+    def test_an_open_update_with_a_running_check_is_not_merged(self):
+        """id: R-175"""
+        result = self.update(open_pr=self.OPEN, checks="3,1,0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(self.merged())
+        self.assertEqual(self.dispatches(), [])
+
+    def test_an_open_update_without_checks_is_not_merged(self):
+        """id: R-175"""
+        result = self.update(open_pr=self.OPEN, checks="0,0,0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(self.merged())
+
+    def test_skills_auto_merge_false_leaves_the_merge_to_a_human(self):
+        """id: R-175"""
+        result = self.update(
+            open_pr=self.OPEN, checks="3,0,0", SKILLS_AUTO_MERGE="false"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("waits for a human", result.stdout)
+        self.assertFalse(self.merged())
+        self.assertEqual(self.dispatches(), [])
+
+    def test_without_a_pull_request_a_new_tag_gets_a_branch_a_pull_request_and_a_run(
+        self,
+    ):
+        """id: R-175"""
+        result = self.update()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        branches = self.git(self.origin, "branch", "--format=%(refname:short)").stdout
+        self.assertIn("ralfskills-v0.10.0", branches)
+        subject = self.git(
+            self.origin, "log", "-1", "--format=%s%n%an", "ralfskills-v0.10.0"
+        )
+        self.assertEqual(
+            subject.stdout.splitlines(),
+            ["Update RalfSkills to v0.10.0", "github-actions[bot]"],
+        )
+        files = self.git(
+            self.origin, "show", "--name-only", "--format=", "ralfskills-v0.10.0"
+        ).stdout.split()
+        self.assertIn("apm.yml", files)
+        self.assertIn("apm.lock.yaml", files)
+        self.assertIn(".claude/skills/r-plan/NEW", files)
+        pulls = [
+            c
+            for c in self.calls()
+            if "-X POST" in c and c.endswith(("--jq .html_url",))
+        ]
+        self.assertEqual(len(pulls), 1, self.calls())
+        self.assertIn("title=Update RalfSkills to v0.10.0", pulls[0])
+        self.assertIn("head=ralfskills-v0.10.0", pulls[0])
+        self.assertIn("base=main", pulls[0])
+        dispatches = self.dispatches()
+        self.assertEqual(len(dispatches), 1, dispatches)
+        self.assertIn("ref=ralfskills-v0.10.0", dispatches[0])
+        self.assertIn("inputs[job]=report", dispatches[0])
+        self.assertFalse(self.merged())
+
+    def test_without_a_pull_request_and_a_newer_tag_nothing_happens(self):
+        """id: R-175"""
+        (self.project / "apm.yml").write_text(
+            APM_YML.format(ref="v0.10.0"), encoding="utf-8"
+        )
+        self.git(self.project, "commit", "-q", "-am", "pin")
+        result = self.update()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.git(self.origin, "branch", "--format=%(refname:short)").stdout.split(),
+            ["main"],
+        )
+        self.assertFalse(any("-X POST" in c for c in self.calls()), self.calls())
+
+    def test_a_branch_other_than_the_default_branch_changes_nothing(self):
+        """id: R-175"""
+        self.git(self.project, "checkout", "-q", "-b", "feature")
+        result = self.update(open_pr=self.OPEN, checks="3,0,0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("default branch", result.stdout)
+        self.assertEqual(self.calls(), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
