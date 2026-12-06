@@ -1,0 +1,5 @@
+# The APM manifest of this collection. APM copies `version` into
+# apm.lock.yaml of each project. R-173 in docs/requirements/collection.md
+# says why and when the version changes.
+name: ralfskills
+version: 0.22.0

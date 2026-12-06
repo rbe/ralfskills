@@ -1,4 +1,4 @@
-requirements[163]{id,title,status,file,owner}:
+requirements[164]{id,title,status,file,owner}:
   R-10,API shape questions,in force,docs/requirements/api-design.md,api-design
   R-131,Error status is kept,in force,docs/requirements/api-design.md,api-design
   R-132,5xx body is generic,in force,docs/requirements/api-design.md,api-design
@@ -14,6 +14,7 @@ requirements[163]{id,title,status,file,owner}:
   R-52,Product skills stay in the product,in force,docs/requirements/collection.md,collection
   R-19,Four numbered stages,in force,docs/requirements/collection.md,collection
   R-72,Update path and version tags,in force,docs/requirements/collection.md,collection
+  R-173,One APM version and a fixed package version,in force,docs/requirements/collection.md,collection
   R-100,Test of the collection in a test repository,in force,docs/requirements/collection.md,collection
   R-101,Diagrams of the collection,in force,docs/requirements/collection.md,collection
   R-35,Stages stay technology-agnostic,in force,docs/requirements/collection.md,collection

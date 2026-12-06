@@ -68,7 +68,7 @@ The host needs GNU Make 3.81 or newer, Git, and Podman. It needs no other tool: 
 1. Add the `apm.yml` below. Then run this one line in the root of the project. It runs APM in a Podman image and installs the skills. The project has no Makefile before the skills are on the machine, so this line is the only command that is not `make` or `git`.
 
    ```sh
-   podman run --rm -v "$PWD":/work:Z -w /work docker.io/library/python:3.13 sh -c 'pip install -q --root-user-action=ignore apm-cli==0.36.1 && apm install'
+   podman run --rm -v "$PWD":/work:Z -w /work docker.io/library/python:3.13 sh -c 'pip install -q --root-user-action=ignore apm-cli==0.39.4 && apm install'
    ```
 
    Behind a proxy with its own CA, add `-v <CA file>:/ca.crt:ro -e GIT_SSL_CAINFO=/ca.crt -e SSL_CERT_FILE=/ca.crt` to the `podman run` arguments. For a private repository, add `-e GITHUB_APM_PAT`. These flags change only that one line. `PODMAN_NET_ARGS` holds the same arguments for the Make targets.
@@ -94,7 +94,7 @@ This collection has tags named `vMAJOR.MINOR.PATCH`. A project that wants a fixe
 To take a newer version:
 
 1. Change `ref` to the new tag. Skip this step when the project has no `ref`.
-2. Run `make skills-update`. `make skills-update DRY_RUN=1` shows the plan and changes nothing. The target runs `apm update --yes` in Podman, so it asks no question. `APM_VERSION` and `APM_IMAGE` in `tools.mk` of `r-project-setup` pin APM. `apm install --update` is deprecated in APM 0.36.1.
+2. Run `make skills-update`. `make skills-update DRY_RUN=1` shows the plan and changes nothing. The target runs `apm update --yes` in Podman, so it asks no question. `APM_VERSION` and `APM_IMAGE` in `tools.mk` of `r-project-setup` pin APM, and every project uses that one version. `apm install --update` is deprecated since APM 0.36.1.
 3. Run `make toon` and `make links`, because a new skill can add rows to the indexes and the links. Commit the indexes.
 4. Run the gates of `CLAUDE.md`, and `make ci` when the project has a workflow.
 5. Commit `.claude/skills/`, `apm.yml`, and `apm.lock.yaml` together, on the default branch.
@@ -180,7 +180,7 @@ The workflow of `r-github-pipeline` runs on a push to any branch. Its `setup` jo
 
 ## How APM loads them
 
-The `apm.yml` of a project needs `name` and `version`. APM refuses the file without them. `apm install` reads every `skills/r-<name>/` directory and copies it to `.claude/skills/r-<name>/`, including makefiles, `references/`, `scripts/`, and `templates/` inside the skills. That was tested with APM 0.36.1: nine skills installed into a sample project, and `make toon`, `make ids`, and `make project-report` ran there. This collection itself has no root `apm.yml`. APM does not need one in a skill collection.
+The `apm.yml` of a project needs `name` and `version`. APM refuses the file without them. `apm install` reads every `skills/r-<name>/` directory and copies it to `.claude/skills/r-<name>/`, including makefiles, `references/`, `scripts/`, and `templates/` inside the skills. That was tested with APM 0.36.1: nine skills installed into a sample project, and `make toon`, `make ids`, and `make project-report` ran there. This collection has a root `apm.yml` with `name` and `version` and no dependencies. APM still reads the collection as a skill bundle and installs the same files. APM copies that `version` into the `version` field of `apm.lock.yaml` of the project. Without the file, APM 0.36.1 and 0.39.4 write `0.0.0` after a download and `unknown` from their cache, so the field changes between installs. That was tested on 6 December 2026: with the file, `apm install`, a second `apm install`, `apm update --yes`, and a changed `ref` all wrote the same `version`. The release pull request sets `version` to the number of the next tag, as [R-173](docs/requirements/collection.md#r-173) says.
 
 ```yaml
 name: my-project
