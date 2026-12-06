@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 NODE = ROOT / "skills" / "r-node" / "node.mk"
 PYTHON = ROOT / "skills" / "r-project-setup" / "podman-python.mk"
 JVM = ROOT / "skills" / "r-jvm" / "jvm.mk"
+GO = ROOT / "skills" / "r-go" / "go.mk"
 
 
 def expand(include, variable, *settings, tools=None, before=""):
@@ -160,3 +161,31 @@ class GradleRunArguments(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GoRunArguments(unittest.TestCase):
+    def test_go_run_carries_the_network_arguments_before_the_image(self):
+        """id: R-174"""
+        go = expand(GO, "GO_RUN", "PODMAN_NET_ARGS=-v /ca:/ca.crt:ro")
+        self.assertRegex(go, r"-w /work -v /ca:/ca\.crt:ro +\S*golang:\S+$")
+
+    def test_go_run_arguments_come_after_the_network_arguments(self):
+        """id: R-174"""
+        go = expand(
+            GO,
+            "GO_RUN",
+            "PODMAN_NET_ARGS=--network host",
+            "GO_RUN_ARGS=-e CGO_ENABLED=0",
+        )
+        self.assertRegex(go, r"--network host -e CGO_ENABLED=0 \S*golang:\S+$")
+
+    def test_go_carries_the_go_run_arguments(self):
+        """id: R-174"""
+        self.assertIn(
+            "-e CGO_ENABLED=0", expand(GO, "GO", "GO_RUN_ARGS=-e CGO_ENABLED=0")
+        )
+
+    def test_host_mode_ignores_the_go_run_arguments(self):
+        """id: R-174"""
+        go = expand(GO, "GO_RUN", "GO_RUN_ARGS=-e CGO_ENABLED=0", tools="host")
+        self.assertEqual(go, "env GOFLAGS=-buildvcs=false")
