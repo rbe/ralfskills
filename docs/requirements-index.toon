@@ -1,4 +1,4 @@
-requirements[173]{id,title,status,file,owner}:
+requirements[175]{id,title,status,file,owner}:
   R-10,API shape questions,in force,docs/requirements/api-design.md,api-design
   R-131,Error status is kept,in force,docs/requirements/api-design.md,api-design
   R-132,5xx body is generic,in force,docs/requirements/api-design.md,api-design
@@ -59,6 +59,8 @@ requirements[173]{id,title,status,file,owner}:
   R-178,HTTP smoke check in container.mk,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-179,Run and stop targets for the image,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-161,One token for private git dependencies,in force,docs/requirements/github-pipeline.md,github-pipeline
+  R-183,Workflow files follow the templates,in force,docs/requirements/github-pipeline.md,github-pipeline
+  R-184,Default of SDLC_CI,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-68,Go,in force,docs/requirements/go.md,go
   R-118,Smoke check of a binary,in force,docs/requirements/go.md,go
   R-174,Extra arguments of the Go runner,in force,docs/requirements/go.md,go
