@@ -122,6 +122,10 @@
   <rect class="box" x="895" y="372" width="150" height="50" rx="4"/>
   <text class="t" x="970" y="393" text-anchor="middle">Actions workflow</text>
   <text class="m" x="970" y="410" text-anchor="middle">ci.yml</text>
+  <text class="m" x="970" y="448" text-anchor="middle">nightly 05:17 UTC:</text>
+  <text class="c" x="970" y="464" text-anchor="middle">skills-update-ci</text>
+  <text class="m" x="970" y="480" text-anchor="middle">update pull request,</text>
+  <text class="c" x="970" y="496" text-anchor="middle">workflow-sync</text>
 
   <rect class="box" x="895" y="510" width="150" height="50" rx="4"/>
   <text class="t" x="970" y="531" text-anchor="middle">API · registry</text>
