@@ -105,16 +105,13 @@ A project may hold documents with ids above the counters of `docs/ids.yaml`. The
 
 ### Automatic update
 
-A project that publishes through GitHub follows the newest tag without a person. The job `skills-update` of `ci.yml` runs `make skills-update-ci` every night at 05:17 UTC, and on `workflow_dispatch` with the job `skills-update`.
+A project that publishes through GitHub follows the newest tag without a person. The job `skills-update` of `ci.yml` runs `make skills-update-ci` every night at 05:17 UTC, and on `workflow_dispatch` with the job `skills-update`. It merges the open pull request `Update RalfSkills to vX.Y.Z` when every check passed, or it opens one when a newer tag exists. The owner of a project does 3 things once:
 
-- `make skills-bump` reads the newest `vMAJOR.MINOR.PATCH` tag of `rbe/ralfskills` with `git ls-remote`. If it is higher than the `ref` of the dependency in `apm.yml`, it rewrites that line and runs `apm install --force`. It prints the old and the new tag. If the pin is current, it changes nothing.
-- If a pull request with a head branch `ralfskills-vX.Y.Z` is open, `make skills-update-ci` merges it when every check passed. Only the newest run of each check name counts, so a new CI run replaces a failed run of the same job ([R-185](docs/requirements/github-pipeline.md#r-185)). The job reads the check runs with its own token, `CHECKS_TOKEN`, because a fine-grained token has no Checks permission. If a check failed or still runs, the pull request waits for a person.
-- If no such pull request is open and a new tag exists, the target runs `make skills-bump` and then `make workflow-sync` ([R-183](docs/requirements/github-pipeline.md#r-183)). It commits `apm.yml`, `apm.lock.yaml`, and `.claude/` on the branch `ralfskills-vX.Y.Z` and opens the pull request `Update RalfSkills to vX.Y.Z`.
-- `make workflow-sync` carries a change of `templates/ci.yml` and `templates/publish-client.yml` into `.github/workflows/` of the project. It merges with `git merge-file`: the base is the template at `WORKFLOW_BASE` (default `HEAD`), the other side is the new template. A deleted optional block and a project line stay. A conflict leaves the file unchanged and exits 1. After a manual `make skills-bump`, run `make workflow-sync` before the commit.
-- GitHub refuses a push that changes `.github/workflows/` with the token of the workflow. The optional repository secret `SKILLS_TOKEN` is a fine-grained token with Contents, Pull requests, Actions, and Workflows read and write. With it, the commit holds the workflow files, and the push and the merge start CI by themselves. Without it, the target restores `.github/workflows/`, the pull request body says `workflow-sync: pending`, and the job never merges that pull request. The target then starts `ci.yml` with a `workflow_dispatch` of the job `report`, because a push or a merge with the token of the workflow starts no run.
-- The repository variable `SKILLS_AUTO_MERGE` set to `false` stops the merge. A person then merges the pull request.
-- The setting "Allow GitHub Actions to create and approve pull requests" of the repository must be on.
-- The default of `SDLC_CI` holds `docs` only when `RENDER_DOCS` is `1` ([R-184](docs/requirements/github-pipeline.md#r-184)). A project without a docs renderer sets no `SDLC_CI`.
+- Turn on the repository setting "Allow GitHub Actions to create and approve pull requests".
+- Optional: add the repository secret `SKILLS_TOKEN`, a fine-grained token with Contents, Pull requests, Actions, and Workflows read and write. Without it, a change of the workflow template waits for a person.
+- Optional: set the repository variable `SKILLS_AUTO_MERGE` to `false`, so that a person merges each update.
+
+[`references/workflow.md`](skills/r-github-pipeline/references/workflow.md) of `r-github-pipeline` owns the rules of the job. [`references/makefile.md`](skills/r-github-pipeline/references/makefile.md) of `r-github-pipeline` owns the targets `skills-update-ci` and `workflow-sync`, and [`references/makefile.md`](skills/r-project-setup/references/makefile.md) of `r-project-setup` owns `skills-bump`. After a manual `make skills-bump`, run `make workflow-sync` before the commit.
 
 ## Release
 

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""The default of test-changed in node.mk, whatever the include order."""
+"""test-changed: the runner of test-changed.mk and the default of node.mk."""
 
-import os
 import shutil
-import stat
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+from tests import support
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -18,20 +18,12 @@ echo "$@" >> "$NODE_LOG"
 
 
 def git_env():
-    env = {k: v for k, v in os.environ.items() if k != "MAKEFLAGS"}
-    env.update(
-        GIT_CONFIG_GLOBAL="/dev/null",
-        GIT_CONFIG_SYSTEM="/dev/null",
-        GIT_AUTHOR_NAME="t",
-        GIT_AUTHOR_EMAIL="t@example.invalid",
-        GIT_COMMITTER_NAME="t",
-        GIT_COMMITTER_EMAIL="t@example.invalid",
-        TOOLS="host",
-    )
-    return env
+    return support.git_env("t", TOOLS="host")
 
 
-class TestChangedDefault(unittest.TestCase):
+class Project(unittest.TestCase):
+    """A git project with the skills, a fake node, and three source files."""
+
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
@@ -39,8 +31,7 @@ class TestChangedDefault(unittest.TestCase):
         self.project.mkdir()
         shutil.copytree(ROOT / "skills", self.project / ".claude" / "skills")
         node = self.root / "node"
-        node.write_text(FAKE_NODE, encoding="utf-8")
-        node.chmod(node.stat().st_mode | stat.S_IEXEC)
+        support.script(node, FAKE_NODE)
         self.node = node
         self.node_log = self.root / "node.log"
         (self.project / "src").mkdir()
@@ -87,6 +78,8 @@ class TestChangedDefault(unittest.TestCase):
         (self.project / "README.md").write_text("doc\n", encoding="utf-8")
         (self.project / "src/gone.ts").unlink()
 
+
+class TestChangedDefault(Project):
     def run_default(self, first, second):
         makefile = (
             f"include .claude/skills/r-project-setup/{first}\n"
@@ -136,6 +129,64 @@ class TestChangedDefault(unittest.TestCase):
         result = self.run_make("include .claude/skills/r-project-setup/project.mk\n")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("test-changed: stub", result.stderr)
+
+
+# Stands in for changed_tests.py --print: prints SELECTED, one test a
+# line, or fails when SELECT_FAILS is set.
+FAKE_SELECTION = """#!/bin/sh
+if [ -n "$SELECT_FAILS" ]; then echo "no coverage map" >&2; exit 3; fi
+for name in $SELECTED; do printf '%s\\n' "$name"; done
+"""
+
+
+class TestChangedRunner(Project):
+    def setUp(self):
+        super().setUp()
+        self.python = self.root / "python"
+        support.script(self.python, FAKE_SELECTION)
+
+    def run_runner(self, *settings, includes=("r-project-setup/project.mk",)):
+        makefile = "".join(f"include .claude/skills/{name}\n" for name in includes)
+        return self.run_make(
+            makefile,
+            f"NODE_LOG={self.node_log}",
+            f"PYTHON={self.python}",
+            f"TEST_CHANGED_RUNNER={self.node} run",
+            *settings,
+        )
+
+    def test_the_runner_gets_each_selected_test_after_the_argument(self):
+        """id: R-2"""
+        result = self.run_runner(
+            "SELECTED=t/a.bats t/b.bats", "TEST_CHANGED_ARG=--tests"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("test-changed: t/a.bats t/b.bats", result.stdout)
+        self.assertEqual(self.node_calls(), ["run --tests t/a.bats --tests t/b.bats"])
+
+    def test_a_note_replaces_the_run_when_no_test_covers_the_diff(self):
+        """id: R-2"""
+        result = self.run_runner("SELECTED=")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("no test covers the changed files", result.stdout)
+        self.assertEqual(self.node_calls(), [])
+
+    def test_a_failed_selection_fails_the_target_and_runs_no_test(self):
+        """id: R-2"""
+        result = self.run_runner("SELECTED=t/a.bats", "SELECT_FAILS=1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("no coverage map", result.stderr)
+        self.assertEqual(self.node_calls(), [])
+
+    def test_a_runner_of_a_node_project_replaces_the_vitest_default(self):
+        """id: R-181"""
+        self.change_files()
+        result = self.run_runner(
+            "SELECTED=test/a.test.js",
+            includes=("r-project-setup/project.mk", "r-node/node.mk"),
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.node_calls(), ["run test/a.test.js"])
 
 
 if __name__ == "__main__":

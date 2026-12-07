@@ -49,14 +49,12 @@ release-tag: ## Tag HEAD with v<version> of apm.yml when that version is higher 
 	if [ -z "$$version" ]; then printf '%s\n' "release-tag: apm.yml has no version of the form MAJOR.MINOR.PATCH." >&2; exit 1; fi; \
 	tag="v$$version"; \
 	if git rev-parse -q --verify "refs/tags/$$tag" >/dev/null; then printf '%s\n' "release-tag: the tag $$tag exists. Nothing tagged."; exit 0; fi; \
-	newest=$$(git tag -l 'v[0-9]*' | sed -n 's/^v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$$/\1/p' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1); \
+	newest=$$(git tag -l 'v[0-9]*' | sed -n 's/^v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$$/\1/p' | $(SEMVER_MAX)); \
 	if [ -n "$$newest" ]; then \
-	  top=$$(printf '%s\n%s\n' "$$newest" "$$version" | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1); \
+	  top=$$(printf '%s\n%s\n' "$$newest" "$$version" | $(SEMVER_MAX)); \
 	  if [ "$$top" != "$$version" ]; then printf '%s\n' "release-tag: version $$version of apm.yml is not higher than the newest tag v$$newest. Nothing tagged."; exit 0; fi; \
 	fi; \
-	name=$$(git config user.name || true); email=$$(git config user.email || true); \
-	if [ -z "$$name" ]; then name='github-actions[bot]'; fi; \
-	if [ -z "$$email" ]; then email='41898282+github-actions[bot]@users.noreply.github.com'; fi; \
+	name=$$(git config user.name || printf '%s' '$(BOT_NAME)'); email=$$(git config user.email || printf '%s' '$(BOT_EMAIL)'); \
 	git -c user.name="$$name" -c user.email="$$email" tag -a "$$tag" -m "RalfSkills $$tag" HEAD; \
 	git push "$(RELEASE_REMOTE)" "refs/tags/$$tag"; \
 	printf '%s\n' "release-tag: created and pushed $$tag."

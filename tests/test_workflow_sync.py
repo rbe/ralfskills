@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """workflow-sync and the SDLC_CI default of sdlc.mk against a temporary project."""
 
-import os
 import re
 import shutil
 import subprocess
@@ -9,15 +8,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests import support
+
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = Path(".claude/skills/r-github-pipeline/templates")
 FIRST = "# One pipeline for any language. Delivery is the container image.\n"
 
 
-def git_env():
-    env = {k: v for k, v in os.environ.items() if k != "MAKEFLAGS"}
-    env.update(GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_SYSTEM="/dev/null")
-    return env
+git_env = support.git_env
 
 
 def without_block(text, name):
