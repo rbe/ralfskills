@@ -26,14 +26,40 @@ APM_YML = "\n".join(
 )
 
 # The fake gh logs each call. OPEN_PR (number, sha, head branch, tab
-# separated) is the open update pull request. CHECKS (total, pending,
-# failed, tab separated) is the answer for the check runs of its head.
+# separated) is the open update pull request. CHECKS holds the check runs
+# of its head: rows separated by ";", each row name, start time, status,
+# and conclusion, separated by ",".
+PASSED = ";".join(
+    [
+        "setup,2026-01-01T00:00:01Z,completed,success",
+        "build,2026-01-01T00:00:02Z,completed,success",
+        "test,2026-01-01T00:00:02Z,completed,skipped",
+    ]
+)
+FAILED = PASSED.replace(
+    "test,2026-01-01T00:00:02Z,completed,skipped",
+    "test,2026-01-01T00:00:02Z,completed,failure",
+)
+RUNNING = PASSED.replace(
+    "test,2026-01-01T00:00:02Z,completed,skipped",
+    "test,2026-01-01T00:00:02Z,in_progress,",
+)
+# A re-run: the first build failed, the newer build of the same name passed.
+RERUN_PASSED = PASSED + ";build,2026-01-01T00:00:00Z,completed,failure"
+RERUN_FAILED = (
+    PASSED.replace(
+        "build,2026-01-01T00:00:02Z,completed,success",
+        "build,2026-01-01T00:00:02Z,completed,failure",
+    )
+    + ";build,2026-01-01T00:00:00Z,completed,success"
+)
+
 FAKE_GH = """#!/bin/sh
 printf '%s\\n' "$*" >> "$GH_LOG"
 tab=$(printf '\\t')
 case "$*" in
     *"/pulls?state=open"*) if [ -n "$OPEN_PR" ]; then printf '%s\\n' "$OPEN_PR" | tr ',' "$tab"; fi ;;
-    *"/check-runs?"*) printf '%s\\n' "$CHECKS" | tr ',' "$tab" ;;
+    *"/check-runs?"*) if [ -n "$CHECKS" ]; then printf '%s\\n' "$CHECKS" | tr ';' '\\n' | tr ',' "$tab"; fi ;;
     *"-X PUT"*"/merge"*) echo "Pull Request successfully merged" ;;
     *"-X POST"*"/dispatches"*) ;;
     *"-X POST"*"/pulls"*) echo "https://github.invalid/o/r/pull/8" ;;
@@ -185,7 +211,7 @@ class SkillsUpdateCi(unittest.TestCase):
 
     def test_an_open_update_with_passed_checks_merges_and_starts_ci_on_main(self):
         """id: R-175"""
-        result = self.update(open_pr=self.OPEN, checks="3,0,0")
+        result = self.update(open_pr=self.OPEN, checks=PASSED)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(self.merged(), self.calls())
         merge = [c for c in self.calls() if "/merge" in c][0]
@@ -199,29 +225,42 @@ class SkillsUpdateCi(unittest.TestCase):
 
     def test_an_open_update_with_a_failed_check_is_not_merged(self):
         """id: R-175"""
-        result = self.update(open_pr=self.OPEN, checks="3,0,1")
+        result = self.update(open_pr=self.OPEN, checks=FAILED)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("failed", result.stdout)
         self.assertFalse(self.merged())
         self.assertEqual(self.dispatches(), [])
 
+    def test_only_the_newest_check_run_of_a_name_counts(self):
+        """id: R-185"""
+        result = self.update(open_pr=self.OPEN, checks=RERUN_PASSED)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.merged(), self.calls())
+
+    def test_a_newer_failure_wins_over_an_older_success_of_the_same_name(self):
+        """id: R-185"""
+        result = self.update(open_pr=self.OPEN, checks=RERUN_FAILED)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("1 check(s)", result.stdout)
+        self.assertFalse(self.merged())
+
     def test_an_open_update_with_a_running_check_is_not_merged(self):
         """id: R-175"""
-        result = self.update(open_pr=self.OPEN, checks="3,1,0")
+        result = self.update(open_pr=self.OPEN, checks=RUNNING)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(self.merged())
         self.assertEqual(self.dispatches(), [])
 
     def test_an_open_update_without_checks_is_not_merged(self):
         """id: R-175"""
-        result = self.update(open_pr=self.OPEN, checks="0,0,0")
+        result = self.update(open_pr=self.OPEN, checks="")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(self.merged())
 
     def test_skills_auto_merge_false_leaves_the_merge_to_a_human(self):
         """id: R-175"""
         result = self.update(
-            open_pr=self.OPEN, checks="3,0,0", SKILLS_AUTO_MERGE="false"
+            open_pr=self.OPEN, checks=PASSED, SKILLS_AUTO_MERGE="false"
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("waits for a human", result.stdout)
@@ -325,7 +364,7 @@ class SkillsUpdateCi(unittest.TestCase):
 
     def test_an_open_update_that_needs_workflow_sync_is_not_merged(self):
         """id: R-183"""
-        result = self.update(open_pr=self.OPEN + ",true", checks="3,0,0")
+        result = self.update(open_pr=self.OPEN + ",true", checks=PASSED)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("make workflow-sync", result.stdout)
         self.assertFalse(self.merged())
@@ -334,7 +373,7 @@ class SkillsUpdateCi(unittest.TestCase):
     def test_an_open_update_merged_with_the_token_starts_no_dispatch(self):
         """id: R-183"""
         result = self.update(
-            open_pr=self.OPEN + ",false", checks="3,0,0", SKILLS_TOKEN_SET="true"
+            open_pr=self.OPEN + ",false", checks=PASSED, SKILLS_TOKEN_SET="true"
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(self.merged(), self.calls())
@@ -357,7 +396,7 @@ class SkillsUpdateCi(unittest.TestCase):
     def test_a_branch_other_than_the_default_branch_changes_nothing(self):
         """id: R-175"""
         self.git(self.project, "checkout", "-q", "-b", "feature")
-        result = self.update(open_pr=self.OPEN, checks="3,0,0")
+        result = self.update(open_pr=self.OPEN, checks=PASSED)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("default branch", result.stdout)
         self.assertEqual(self.calls(), [])
