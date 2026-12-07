@@ -59,7 +59,7 @@ printf '%s\\n' "$*" >> "$GH_LOG"
 tab=$(printf '\\t')
 case "$*" in
     *"/pulls?state=open"*) if [ -n "$OPEN_PR" ]; then printf '%s\\n' "$OPEN_PR" | tr ',' "$tab"; fi ;;
-    *"/check-runs?"*) if [ -n "$CHECKS" ]; then printf '%s\\n' "$CHECKS" | tr ';' '\\n' | tr ',' "$tab"; fi ;;
+    *"/check-runs?"*) printf 'check-runs token=%s\\n' "$GH_TOKEN" >> "$GH_LOG"; if [ -n "$CHECKS" ]; then printf '%s\\n' "$CHECKS" | tr ';' '\\n' | tr ',' "$tab"; fi ;;
     *"-X PUT"*"/merge"*) echo "Pull Request successfully merged" ;;
     *"-X POST"*"/dispatches"*) ;;
     *"-X POST"*"/pulls"*) echo "https://github.invalid/o/r/pull/8" ;;
@@ -236,6 +236,19 @@ class SkillsUpdateCi(unittest.TestCase):
         result = self.update(open_pr=self.OPEN, checks=RERUN_PASSED)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(self.merged(), self.calls())
+
+    def test_checks_token_reads_the_check_runs_in_place_of_gh_token(self):
+        """id: R-185"""
+        result = self.update(open_pr=self.OPEN, checks=PASSED, CHECKS_TOKEN="ct")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("check-runs token=ct", self.calls())
+        self.assertTrue(self.merged(), self.calls())
+
+    def test_without_checks_token_gh_token_reads_the_check_runs(self):
+        """id: R-185"""
+        result = self.update(open_pr=self.OPEN, checks=PASSED)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("check-runs token=t", self.calls())
 
     def test_a_newer_failure_wins_over_an_older_success_of_the_same_name(self):
         """id: R-185"""

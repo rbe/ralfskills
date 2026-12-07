@@ -71,6 +71,7 @@ class WorkflowTemplate(unittest.TestCase):
         self.assertIn("token: ${{ secrets.SKILLS_TOKEN || github.token }}", job)
         self.assertIn("GH_TOKEN: ${{ secrets.SKILLS_TOKEN || github.token }}", job)
         self.assertIn("SKILLS_TOKEN_SET: ${{ secrets.SKILLS_TOKEN != '' }}", job)
+        self.assertIn("CHECKS_TOKEN: ${{ github.token }}", job)
 
     def test_the_other_jobs_do_not_run_on_the_schedule_or_for_the_update_job(self):
         """id: R-175"""
