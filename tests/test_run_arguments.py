@@ -12,6 +12,7 @@ NODE = ROOT / "skills" / "r-node" / "node.mk"
 PYTHON = ROOT / "skills" / "r-project-setup" / "podman-python.mk"
 JVM = ROOT / "skills" / "r-jvm" / "jvm.mk"
 GO = ROOT / "skills" / "r-go" / "go.mk"
+TOOLS_MK = ROOT / "skills" / "r-project-setup" / "tools.mk"
 
 
 def expand(include, variable, *settings, tools=None, before=""):
@@ -189,3 +190,22 @@ class GoRunArguments(unittest.TestCase):
         """id: R-174"""
         go = expand(GO, "GO_RUN", "GO_RUN_ARGS=-e CGO_ENABLED=0", tools="host")
         self.assertEqual(go, "env GOFLAGS=-buildvcs=false")
+
+
+class ToolRun(unittest.TestCase):
+    def test_tool_run_mounts_the_project_and_ends_before_the_image(self):
+        """id: R-186"""
+        tool = expand(TOOLS_MK, "TOOL_RUN")
+        self.assertRegex(tool, r"^podman run --rm +-v \S+:/work:Z -w /work$")
+
+    def test_tool_run_arguments_come_before_the_project_mount(self):
+        """id: R-186"""
+        tool = expand(TOOLS_MK, "TOOL_RUN", "TOOL_RUN_ARGS=--network none")
+        self.assertRegex(
+            tool, r"^podman run --rm --network none -v \S+:/work:Z -w /work$"
+        )
+
+    def test_host_mode_keeps_the_tool_run(self):
+        """id: R-186"""
+        tool = expand(TOOLS_MK, "TOOL_RUN", tools="host")
+        self.assertRegex(tool, r"^podman run --rm +-v \S+:/work:Z -w /work$")
