@@ -1,4 +1,4 @@
-requirements[176]{id,title,status,file,owner}:
+requirements[177]{id,title,status,file,owner}:
   R-10,API shape questions,in force,docs/requirements/api-design.md,api-design
   R-131,Error status is kept,in force,docs/requirements/api-design.md,api-design
   R-132,5xx body is generic,in force,docs/requirements/api-design.md,api-design
@@ -128,6 +128,7 @@ requirements[176]{id,title,status,file,owner}:
   R-127,Gate stamp and pre-push hook,in force,docs/requirements/project-setup.md,project-setup
   R-129,Host mode for a machine without Podman,in force,docs/requirements/project-setup.md,project-setup
   R-166,Extra arguments of the Python runner,in force,docs/requirements/project-setup.md,project-setup
+  R-186,Runner of a tool without a language skill,in force,docs/requirements/project-setup.md,project-setup
   R-37,Python through Make,in force,docs/requirements/python.md,python
   R-155,pytest coverage map,in force,docs/requirements/python.md,python
   R-4,Skill name matches directory,in force,docs/requirements/record.md,record
