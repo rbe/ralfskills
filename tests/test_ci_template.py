@@ -62,9 +62,15 @@ class WorkflowTemplate(unittest.TestCase):
             job,
         )
         self.assertIn("      - run: make skills-update-ci\n", job)
-        self.assertIn("GH_TOKEN: ${{ github.token }}", job)
         self.assertIn("SKILLS_AUTO_MERGE: ${{ vars.SKILLS_AUTO_MERGE }}", job)
         self.assertNotIn("needs:", job)
+
+    def test_the_update_job_hands_the_optional_skills_token_to_checkout_and_make(self):
+        """id: R-183"""
+        job = self.jobs["skills-update"]
+        self.assertIn("token: ${{ secrets.SKILLS_TOKEN || github.token }}", job)
+        self.assertIn("GH_TOKEN: ${{ secrets.SKILLS_TOKEN || github.token }}", job)
+        self.assertIn("SKILLS_TOKEN_SET: ${{ secrets.SKILLS_TOKEN != '' }}", job)
 
     def test_the_other_jobs_do_not_run_on_the_schedule_or_for_the_update_job(self):
         """id: R-175"""
