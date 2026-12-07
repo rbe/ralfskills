@@ -2,4 +2,4 @@
 # apm.lock.yaml of each project. R-173 in docs/requirements/collection.md
 # says why and when the version changes.
 name: ralfskills
-version: 0.26.0
+version: 0.26.1
