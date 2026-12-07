@@ -3,11 +3,12 @@
 
 import os
 import shutil
-import stat
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+from tests import support
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -67,32 +68,8 @@ case "$*" in
 esac
 """
 
-# Records its arguments and, like APM, writes the lock file.
-FAKE_APM = """#!/bin/sh
-echo "$@" >> "$APM_LOG"
-mkdir -p .claude/skills/r-plan
-echo installed > .claude/skills/r-plan/NEW
-echo locked > apm.lock.yaml
-if [ -n "$APM_EDIT_TEMPLATE" ]; then
-    sed -i.bak '1s/.*/# One pipeline, changed by the new tag./' \
-        .claude/skills/r-github-pipeline/templates/ci.yml
-    rm -f .claude/skills/r-github-pipeline/templates/ci.yml.bak
-fi
-"""
-
-
-def git_env():
-    env = {k: v for k, v in os.environ.items() if k != "MAKEFLAGS"}
-    env.update(
-        GIT_CONFIG_GLOBAL="/dev/null",
-        GIT_CONFIG_SYSTEM="/dev/null",
-    )
-    return env
-
-
-def script(path, text):
-    path.write_text(text, encoding="utf-8")
-    path.chmod(path.stat().st_mode | stat.S_IEXEC)
+git_env = support.git_env
+script = support.script
 
 
 class SkillsUpdateCi(unittest.TestCase):
@@ -130,7 +107,7 @@ class SkillsUpdateCi(unittest.TestCase):
         bin_dir = self.root / "bin"
         bin_dir.mkdir()
         script(bin_dir / "gh", FAKE_GH)
-        script(self.root / "apm", FAKE_APM)
+        script(self.root / "apm", support.FAKE_APM)
         self.path = f"{bin_dir}{os.pathsep}{os.environ['PATH']}"
         self.gh_log = self.root / "gh.log"
         self.apm_log = self.root / "apm.log"
@@ -153,6 +130,7 @@ class SkillsUpdateCi(unittest.TestCase):
             GH_TOKEN="t",
             GH_LOG=str(self.gh_log),
             APM_LOG=str(self.apm_log),
+            APM_INSTALLS="1",
             OPEN_PR=open_pr,
             CHECKS=checks,
             **env,

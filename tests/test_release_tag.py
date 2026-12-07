@@ -1,27 +1,19 @@
 #!/usr/bin/env python3
 """release-tag of the root Makefile against a temporary repository and remote."""
 
-import os
 import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
+from tests import support
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def git_env():
-    env = {k: v for k, v in os.environ.items() if k != "MAKEFLAGS"}
-    env.update(
-        GIT_CONFIG_GLOBAL="/dev/null",
-        GIT_CONFIG_SYSTEM="/dev/null",
-        GIT_AUTHOR_NAME="owner",
-        GIT_AUTHOR_EMAIL="owner@example.invalid",
-        GIT_COMMITTER_NAME="owner",
-        GIT_COMMITTER_EMAIL="owner@example.invalid",
-    )
-    return env
+    return support.git_env("owner")
 
 
 class ReleaseTag(unittest.TestCase):
