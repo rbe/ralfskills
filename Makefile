@@ -10,7 +10,7 @@ PYTHON_IMAGE = docker.io/library/python:3.13
 # No install step. Ruff and editorconfig-checker are container images.
 SETUP_CMD = true
 BUILD_CMD = true
-UNIT_TESTS = skills/r-record/scripts/test_record.py skills/r-project-report/scripts/test_project_report.py skills/r-board-merge-report/scripts/test_board_numbers.py skills/r-project-setup/scripts/test_check_docs.py skills/r-project-setup/scripts/test_render_docs.py tests/test_hooks.py tests/test_gates.py tests/test_run_arguments.py tests/test_artifact_cleanup.py tests/test_skills_bump.py tests/test_skills_update_ci.py tests/test_test_changed.py tests/test_container_targets.py tests/test_ci_template.py tests/test_release_tag.py tests/test_workflow_sync.py tests/test_keyring_token.py
+UNIT_TESTS = skills/r-record/scripts/test_record.py skills/r-project-report/scripts/test_project_report.py skills/r-board-merge-report/scripts/test_board_numbers.py skills/r-project-setup/scripts/test_check_docs.py skills/r-project-setup/scripts/test_render_docs.py tests/test_hooks.py tests/test_gates.py tests/test_run_arguments.py tests/test_artifact_cleanup.py tests/test_skills_bump.py tests/test_skills_update_ci.py tests/test_test_changed.py tests/test_container_targets.py tests/test_ci_template.py tests/test_release_tag.py tests/test_release_dispatch.py tests/test_workflow_sync.py tests/test_keyring_token.py
 TEST_CMD = $(PYTHON) -m unittest $(UNIT_TESTS)
 TEST_CHANGED_CMD = $(PYTHON) skills/r-project-report/scripts/changed_tests.py
 FORMAT_CMD = $(RUFF) format --check
@@ -31,6 +31,8 @@ include skills/r-project-setup/project.mk
 # project.mk, which includes the installed copy.
 include skills/r-record/index.mk
 include skills/r-board-merge-report/merge-report.mk
+# GH and gh-image for release-dispatch, without the rest of the pipeline.
+include skills/r-github-pipeline/gh.mk
 
 # release-tag belongs to this collection only. It is no skill. The CI job
 # release-tag runs it on a push to main. The merge of the pull request that
@@ -58,5 +60,41 @@ release-tag: ## Tag HEAD with v<version> of apm.yml when that version is higher 
 	git -c user.name="$$name" -c user.email="$$email" tag -a "$$tag" -m "RalfSkills $$tag" HEAD; \
 	git push "$(RELEASE_REMOTE)" "refs/tags/$$tag"; \
 	printf '%s\n' "release-tag: created and pushed $$tag."
+
+# release-dispatch belongs to this collection only, as release-tag does
+# (R-188). The CI job release-tag runs it after release-tag. When HEAD
+# carries the tag v<version> of apm.yml, it starts the job skills-update
+# of ci.yml on the default branch of each repository in DISPATCH_REPOS
+# (owner/name, separated by spaces). So a project takes a new tag within
+# minutes and does not wait for its nightly run. GH_TOKEN needs the
+# permission Actions read and write on those repositories. This
+# collection is public and its CI log too: the target prints positions,
+# never a repository name. Without DISPATCH_REPOS or GH_TOKEN it starts
+# nothing and says so. It tries every repository and fails at the end
+# when one dispatch failed.
+.PHONY: release-dispatch
+
+# help-group: Delivery
+release-dispatch: ## Start skills-update in each repository of DISPATCH_REPOS when HEAD carries the tag of apm.yml
+	@set -eu; \
+	version=$$(sed -n 's/^version:[[:space:]]*\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)[[:space:]]*$$/\1/p' apm.yml | head -n 1); \
+	tag="v$$version"; \
+	if ! git tag --points-at HEAD | grep -qx "$$tag"; then printf '%s\n' "release-dispatch: HEAD does not carry $$tag. Nothing started."; exit 0; fi; \
+	if [ -z "$${DISPATCH_REPOS:-}" ]; then printf '%s\n' "release-dispatch: DISPATCH_REPOS is empty. Nothing started. The nightly skills-update takes $$tag."; exit 0; fi; \
+	if [ -z "$${GH_TOKEN:-}" ]; then printf '%s\n' "release-dispatch: GH_TOKEN is empty. Nothing started. The nightly skills-update takes $$tag."; exit 0; fi; \
+	$(THIS_MAKE) --no-print-directory gh-image; \
+	total=$$(printf '%s\n' $$DISPATCH_REPOS | grep -c .); n=0; failed=0; \
+	for repo in $$DISPATCH_REPOS; do \
+	  n=$$((n + 1)); \
+	  if def=$$($(GH) api "repos/$$repo" --jq .default_branch 2>/dev/null) \
+	    && $(GH) api -X POST "repos/$$repo/actions/workflows/ci.yml/dispatches" -f ref="$$def" -f 'inputs[job]=skills-update' >/dev/null 2>&1; then \
+	    printf '%s\n' "release-dispatch: repository $$n of $$total: started skills-update."; \
+	  else \
+	    failed=$$((failed + 1)); \
+	    printf '%s\n' "release-dispatch: repository $$n of $$total: the dispatch failed." >&2; \
+	  fi; \
+	done; \
+	if [ "$$failed" -gt 0 ]; then printf '%s\n' "release-dispatch: $$failed of $$total dispatches failed for $$tag." >&2; exit 1; fi; \
+	printf '%s\n' "release-dispatch: started skills-update in $$total repositories for $$tag."
 
 .DEFAULT_GOAL := help
