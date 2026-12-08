@@ -1,6 +1,7 @@
 # The checks of the collection. The collection ships no image, so there
 # is no publish job. The job release-tag tags the version of apm.yml
-# after a merge to main: see the target release-tag of the Makefile.
+# after a merge to main, and release-dispatch then starts skills-update
+# in the projects: see those targets of the Makefile.
 # Every step is checkout or make. Podman is on the runner.
 
 name: CI
@@ -41,3 +42,10 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
       - run: make release-tag
+      # The secret DISPATCH_TOKEN has Actions read and write on the
+      # repositories in the secret DISPATCH_REPOS. Both are secrets, so
+      # the public log shows no repository name.
+      - run: make release-dispatch
+        env:
+          GH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
+          DISPATCH_REPOS: ${{ secrets.DISPATCH_REPOS }}
