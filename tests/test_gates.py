@@ -292,7 +292,7 @@ class HostModeTest(unittest.TestCase):
             "python3 -m unittest",
             "env npm_config_update_notifier=false npm test",
             "env GOFLAGS=-buildvcs=false go test",
-            'exec "$@" \' gradle-host docker.io/library/eclipse-temurin',
+            "reports.gradle\" ' gradle-host docker.io/library/eclipse-temurin",
             "diff-cover",
         ):
             self.assertIn(command, host)
