@@ -49,13 +49,12 @@ gradle.projectsEvaluated {
             report.group = 'verification'
             report.description = 'One HTML test report over the test tasks of every project.'
             report.destinationDirectory.set(root.layout.buildDirectory.dir('reports/tests/repo'))
-            testProjects.each { p ->
-                p.tasks.withType(org.gradle.api.tasks.testing.Test).configureEach { t ->
-                    report.testResults.from(t.binaryResultsDirectory)
-                }
-            }
+            // Only the task test of each project. Another Test task, such as a
+            // test against a container, stays out of the coverage run.
+            def unitTests = testProjects.collect { it.tasks.named('test') }
+            report.testResults.from(unitTests.collect { t -> t.flatMap { it.binaryResultsDirectory } })
             // The report runs after the tests of the same build and skips the ones that did not run.
-            report.mustRunAfter(testProjects.collect { it.tasks.withType(org.gradle.api.tasks.testing.Test) })
+            report.mustRunAfter(unitTests)
         }
     }
 }

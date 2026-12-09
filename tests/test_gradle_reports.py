@@ -65,6 +65,15 @@ class GradleReports(unittest.TestCase):
         ):
             self.assertIn(needle, text)
 
+    def test_the_test_report_reads_only_the_task_test_of_each_project(self):
+        """id: R-194"""
+        text = SCRIPT.read_text(encoding="utf-8")
+        self.assertIn("tasks.named('test')", text)
+        # configureEach inside a register action fails at configuration, and
+        # withType(Test) would add container tests to the coverage run.
+        self.assertNotIn("configureEach", text)
+        self.assertNotIn("withType(org.gradle.api.tasks.testing.Test)", text)
+
     def test_the_coverage_command_reads_every_module_through_the_repo_report(self):
         """id: R-194"""
         command = make_info(
