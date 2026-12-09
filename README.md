@@ -6,7 +6,7 @@ Install so the files land in `.claude/skills/`. That is the APM target `claude`.
 
 ## How the parts work together
 
-![The agent reads CLAUDE.md and loads a skill. The skill tells the agent to type make targets and Git commands. Make runs every tool in a Podman image, or from PATH in host mode. r-record writes the board and the glossary under docs. A Git push passes the pre-push hook and starts the GitHub workflow, and the workflow runs the same make targets.](docs/diagrams/collection-map.svg)
+![The agent reads CLAUDE.md and loads a skill. The skill tells the agent to type make targets and Git commands. Make runs every tool in a Podman image, or from PATH in host mode. r-record writes the board and the glossary under docs. A Git push passes the pre-push hook and starts the GitHub workflow, and the workflow runs the same make targets. make run starts the image in a pod. The workflow updates the skills every night, and when the collection gets a new tag.](docs/diagrams/collection-map.svg)
 
 An agent reads `CLAUDE.md`, loads the skill that the task needs, and types only `make` and Git. Make runs every tool in a Podman image. GitHub Actions runs the same Make targets. The orange box is the one point that every command passes. So a gate gives the same result on a laptop and on GitHub. The dashed arrow means that the makefiles come from the installed skills.
 
@@ -111,7 +111,7 @@ A project that publishes through GitHub follows the newest tag without a person.
 - Optional: add the repository secret `SKILLS_TOKEN`, a fine-grained token with Contents, Pull requests, Actions, and Workflows read and write. Without it, a change of the workflow template waits for a person.
 - Optional: set the repository variable `SKILLS_AUTO_MERGE` to `false`, so that a person merges each update.
 
-[`references/workflow.md`](skills/r-github-pipeline/references/workflow.md) of `r-github-pipeline` owns the rules of the job. [`references/makefile.md`](skills/r-github-pipeline/references/makefile.md) of `r-github-pipeline` owns the targets `skills-update-ci` and `workflow-sync`, and [`references/makefile.md`](skills/r-project-setup/references/makefile.md) of `r-project-setup` owns `skills-bump`. After a manual `make skills-bump`, run `make workflow-sync` before the commit.
+[`references/workflow.md`](skills/r-github-pipeline/references/workflow.md) of `r-github-pipeline` owns the rules of the job. [`references/makefile.md`](skills/r-github-pipeline/references/makefile.md) of `r-github-pipeline` owns the targets `skills-update-ci` and `workflow-sync`, and [`references/makefile.md`](skills/r-project-setup/references/makefile.md) of `r-project-setup` owns `skills-bump`. After a manual `make skills-bump`, run `make workflow-sync` before the commit. `make workflow-sync` ignores an optional block of the template that the project deleted, so a template change inside that block causes no conflict.
 
 ## Release
 

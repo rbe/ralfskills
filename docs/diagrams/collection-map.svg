@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="600" viewBox="0 0 1080 600" role="img" aria-label="The agent reads CLAUDE.md in every session. CLAUDE.md names the skills and imports rules.md of r-project-setup. The agent loads a skill. The skill steps tell the agent to type make targets and Git commands. Make runs every tool in a Podman image, or from PATH in host mode. The skill r-record writes the board and the glossary under docs. A Git push passes the pre-push hook and starts a GitHub Actions workflow, and the workflow runs the same make targets.">
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="600" viewBox="0 0 1080 600" role="img" aria-label="The agent reads CLAUDE.md in every session. CLAUDE.md names the skills and imports rules.md of r-project-setup. The agent loads a skill. The skill steps tell the agent to type make targets and Git commands. Make runs every tool in a Podman image, or from PATH in host mode. The skill r-record writes the board and the glossary under docs. A Git push passes the pre-push hook and starts a GitHub Actions workflow, and the workflow runs the same make targets. make run starts the image in a pod. The workflow updates the skills every night, and when the collection gets a new tag.">
   <title>How the parts of ralfskills work together</title>
 <style>
   svg { --bg: #f5f6f8; --surface: #ffffff; --fg: #1b2230; --muted: #586377; --line: #c3cad6; --accent: #a8500a; --accent-bg: #fbeedd; }
@@ -96,8 +96,8 @@
 
   <rect class="hinge" x="340" y="360" width="400" height="74" rx="4"/>
   <text class="h acc" x="360" y="384">Make: the only interface</text>
-  <text class="c" x="360" y="405">help · setup · test-changed · gates · image</text>
-  <text class="m" x="360" y="424">The Makefile includes project.mk and sdlc.mk.</text>
+  <text class="c" x="360" y="405">setup · test-changed · gates · image · run</text>
+  <text class="m" x="360" y="424">Includes project.mk, sdlc.mk. make run starts a pod.</text>
 
   <polyline class="arr" points="340,397 125,397 125,302" marker-end="url(#ah)"/>
   <text class="c" x="234" y="389" text-anchor="middle">make toon, links, ids, req</text>
@@ -122,7 +122,7 @@
   <rect class="box" x="895" y="372" width="150" height="50" rx="4"/>
   <text class="t" x="970" y="393" text-anchor="middle">Actions workflow</text>
   <text class="m" x="970" y="410" text-anchor="middle">ci.yml</text>
-  <text class="m" x="970" y="448" text-anchor="middle">nightly 05:17 UTC:</text>
+  <text class="m" x="970" y="448" text-anchor="middle">nightly, or on a new tag:</text>
   <text class="c" x="970" y="464" text-anchor="middle">skills-update-ci</text>
   <text class="m" x="970" y="480" text-anchor="middle">update pull request,</text>
   <text class="c" x="970" y="496" text-anchor="middle">workflow-sync</text>
