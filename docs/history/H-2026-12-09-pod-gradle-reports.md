@@ -29,6 +29,8 @@ Two choices were made by the agent without a card. CI keeps the tool image in th
 
 The 424 unit tests passed on the host on 9 December 2026. A Sonnet agent ran `make run` and `make stop` with Podman 4.9.3 for one member and one missing image. It ran `reports.gradle` on a two-module project with Gradle 8.14 and 9.1.0: both reports held both modules.
 
+The odisee26 rollout found a defect: `testRepoReport` called `configureEach` inside its register action, and Gradle refused that at configuration. It also read every `Test` task, so `make coverage` would start the container tests of odisee26. `testRepoReport` now reads only the task `test` of each project. The orchestrator re-ran the two-module project with an extra `Test` task on Gradle 8.14 and 9.1.0: both reports held both modules, and the extra task did not run.
+
 ## Release
 
 Not invoked yet.
