@@ -1,4 +1,4 @@
-requirements[182]{id,title,status,file,owner}:
+requirements[186]{id,title,status,file,owner}:
   R-10,API shape questions,in force,docs/requirements/api-design.md,api-design
   R-131,Error status is kept,in force,docs/requirements/api-design.md,api-design
   R-132,5xx body is generic,in force,docs/requirements/api-design.md,api-design
@@ -64,9 +64,10 @@ requirements[182]{id,title,status,file,owner}:
   R-184,Default of SDLC_CI,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-185,Only the newest check run of a job counts,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-187,GitHub token from the keyring of the host,in force,docs/requirements/github-pipeline.md,github-pipeline
-  R-189,Pod file of a web image,planned,docs/requirements/github-pipeline.md,github-pipeline
-  R-190,"Run, stop, and smoke check play the pod",planned,docs/requirements/github-pipeline.md,github-pipeline
+  R-189,Pod of a web image,in force,docs/requirements/github-pipeline.md,github-pipeline
+  R-190,Members of the pod,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-191,Integration tests with a service,planned,docs/requirements/github-pipeline.md,github-pipeline
+  R-193,Gradle tool image cached between the jobs,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-68,Go,in force,docs/requirements/go.md,go
   R-118,Smoke check of a binary,in force,docs/requirements/go.md,go
   R-174,Extra arguments of the Go runner,in force,docs/requirements/go.md,go
@@ -77,6 +78,9 @@ requirements[182]{id,title,status,file,owner}:
   R-157,JaCoCo coverage summary,in force,docs/requirements/jvm.md,jvm
   R-159,One Gradle cache for each project,in force,docs/requirements/jvm.md,jvm
   R-167,Extra arguments of the Gradle runner,in force,docs/requirements/jvm.md,jvm
+  R-192,Gradle tool image from the project Containerfile,in force,docs/requirements/jvm.md,jvm
+  R-194,One JaCoCo and test report over every Gradle module,in force,docs/requirements/jvm.md,jvm
+  R-195,Java code and JUnit test rules,in force,docs/requirements/jvm.md,jvm
   R-5,Only r-migrate-docs reads the old board,in force,docs/requirements/migrate-docs.md,migrate-docs
   R-29,r-migrate-docs scope,in force,docs/requirements/migrate-docs.md,migrate-docs
   R-36,Node and TypeScript,in force,docs/requirements/node.md,node
