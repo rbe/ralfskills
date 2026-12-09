@@ -2,7 +2,7 @@
 id: H-2026-12-09-pod-gradle-reports
 title: Pod of a web image, Gradle tool image and module reports, Java rules, short state report glossary
 status: started
-adrs: [R-74, R-179, R-189, R-190, R-192, R-193, R-194, R-195]
+adrs: [R-74, R-179, R-189, R-190, R-192, R-193, R-194, R-195, R-196]
 skills: [r-develop, r-review, r-record, r-github-pipeline, r-jvm, r-system-state-report]
 roadmap: []
 proposals: [P-2]
@@ -34,3 +34,7 @@ The odisee26 rollout found a defect: `testRepoReport` called `configureEach` ins
 ## Release
 
 Not invoked yet.
+
+## Follow-up v0.31.1
+
+The skills update of v0.31.0 opened bump pull requests in 8 projects. In 6 of them `workflow-sync` reported a conflict, because the template changed inside the Gradle blocks that these projects deleted. [R-196](../requirements/github-pipeline.md#r-196) makes `workflow-sync` drop such a block from both templates before the merge. The orchestrator ran the new target on the bump branch of dashboard: it merged without a conflict and added only the header lines and the report paths.
