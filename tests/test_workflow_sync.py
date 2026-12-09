@@ -97,6 +97,49 @@ class WorkflowSync(Project):
         self.assertTrue(text.endswith("# project line\n"))
         self.assertNotIn("# Node: keep", text)
 
+    def test_a_change_inside_a_block_the_project_deleted_merges_cleanly(self):
+        """id: R-196"""
+        template = (ROOT / "skills/r-github-pipeline/templates/ci.yml").read_text(
+            encoding="utf-8"
+        )
+        own = (
+            without_block(without_block(template, "Node"), "Gradle")
+            + "# project line\n"
+        )
+        self.write(".github/workflows/ci.yml", own)
+        self.commit()
+        marker = "# Gradle: keep for a Gradle project.\n"
+        self.assertIn(marker, template)
+        self.write(
+            str(TEMPLATES / "ci.yml"),
+            template.replace(marker, marker + "      # a new Gradle line\n").replace(
+                FIRST, "# One pipeline, changed by the new tag.\n", 1
+            ),
+        )
+        result = self.make("workflow-sync")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        text = self.read(".github/workflows/ci.yml")
+        self.assertTrue(text.startswith("# One pipeline, changed by the new tag.\n"))
+        self.assertNotIn("a new Gradle line", text)
+        self.assertNotIn("# Gradle: keep", text)
+        self.assertTrue(text.endswith("# project line\n"))
+
+    def test_a_kept_block_still_receives_the_change(self):
+        """id: R-196"""
+        template = (ROOT / "skills/r-github-pipeline/templates/ci.yml").read_text(
+            encoding="utf-8"
+        )
+        self.write(".github/workflows/ci.yml", self.project_ci())
+        self.commit()
+        marker = "# Gradle: keep for a Gradle project.\n"
+        self.write(
+            str(TEMPLATES / "ci.yml"),
+            template.replace(marker, marker + "      # a new Gradle line\n", 1),
+        )
+        result = self.make("workflow-sync")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("a new Gradle line", self.read(".github/workflows/ci.yml"))
+
     def test_a_conflicting_change_leaves_the_file_unchanged_and_fails(self):
         """id: R-183"""
         own = self.project_ci().replace(FIRST, "# A project first line.\n", 1)
