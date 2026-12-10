@@ -1,4 +1,4 @@
-requirements[187]{id,title,status,file,owner}:
+requirements[188]{id,title,status,file,owner}:
   R-10,API shape questions,in force,docs/requirements/api-design.md,api-design
   R-131,Error status is kept,in force,docs/requirements/api-design.md,api-design
   R-132,5xx body is generic,in force,docs/requirements/api-design.md,api-design
@@ -92,6 +92,7 @@ requirements[187]{id,title,status,file,owner}:
   R-151,Vitest facts,in force,docs/requirements/node.md,node
   R-181,Default of test-changed for Vitest,in force,docs/requirements/node.md,node
   R-165,Extra arguments of the Node runner,in force,docs/requirements/node.md,node
+  R-197,TypeScript typecheck in make lint,in force,docs/requirements/node.md,node
   R-102,Observability questions,in force,docs/requirements/observability.md,observability
   R-70,Onboard,in force,docs/requirements/onboard.md,onboard
   R-103,Performance questions,in force,docs/requirements/performance.md,performance
