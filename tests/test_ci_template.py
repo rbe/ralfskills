@@ -139,32 +139,42 @@ class WorkflowTemplate(unittest.TestCase):
         self.assertEqual(text.count("# Node: keep"), 1)
         self.assertIn('NODE_VERSION: "24"', text.split("# End of Node.")[0])
 
-    def test_the_gradle_blocks_cache_the_tool_image_tar_between_the_jobs(self):
+    def test_plain_steps_cache_the_tool_image_tar_between_the_jobs(self):
         """id: R-193"""
         env = self.text.split("\njobs:\n")[0]
         self.assertIn(
-            "GRADLE_IMAGE_TAR: /home/runner/.cache/ralfskills/gradle-tool-image.tar",
-            env,
+            "TOOL_IMAGE_TAR: /home/runner/.cache/ralfskills/tool-image.tar", env
         )
+        self.assertNotIn("GRADLE_IMAGE_TAR", self.text)
+        plain = strip_blocks(
+            self.text, "Node", "Deps", "Docs", "Gradle", "Release", "JAR"
+        )
+        for name in ("setup", "build", "test"):
+            job = jobs(plain)[name]
+            self.assertIn("name: Restore the tool image", job, name)
+            self.assertIn("actions/cache/restore@v6", job, name)
+            self.assertIn("hashFiles('tools/Containerfile') != ''", job, name)
+            self.assertIn("path: ${{ env.TOOL_IMAGE_TAR }}", job, name)
+            self.assertIn(
+                "key: tool-image-${{ runner.os }}-${{ hashFiles('tools/Containerfile', 'Makefile') }}",
+                job,
+                name,
+            )
+        self.assertIn("name: Save the tool image", self.jobs["setup"])
+        self.assertIn(
+            "steps.tool-image.outputs.cache-hit != 'true'", self.jobs["setup"]
+        )
+        for name in ("build", "test"):
+            self.assertNotIn("actions/cache/save", self.jobs[name])
+
+    def test_the_gradle_blocks_keep_only_the_gradle_dependency_cache(self):
+        """id: R-193"""
         for name in ("setup", "build", "test"):
             block = re.search(
                 r"(?ms)^ *# Gradle: keep.*?^ *# End of Gradle\.\n", self.jobs[name]
             ).group(0)
-            self.assertIn("name: Restore the Gradle tool image", block, name)
-            self.assertIn("actions/cache/restore@v6", block, name)
-            self.assertIn("hashFiles('gradle/Containerfile') != ''", block, name)
-            self.assertIn("path: ${{ env.GRADLE_IMAGE_TAR }}", block, name)
-            self.assertIn(
-                "key: gradle-tool-image-${{ runner.os }}-${{ hashFiles('gradle/Containerfile', 'Makefile') }}",
-                block,
-                name,
-            )
-        self.assertIn("name: Save the Gradle tool image", self.jobs["setup"])
-        self.assertIn(
-            "steps.gradle-tool-image.outputs.cache-hit != 'true'", self.jobs["setup"]
-        )
-        for name in ("build", "test"):
-            self.assertNotIn("actions/cache/save", self.jobs[name])
+            self.assertNotIn("tool image", block, name)
+            self.assertIn("name: Restore the Gradle cache", block, name)
 
     def test_the_test_report_artifact_holds_the_reports_of_every_module(self):
         """id: R-194"""

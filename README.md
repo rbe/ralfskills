@@ -61,6 +61,15 @@ The diagram is `docs/diagrams/board-map.svg`. A change that alters what it shows
 
 A choice that must hold becomes a requirement row, a sentence in an ADR, or a new ADR, as `r-record` decides. `r-develop` and `r-review` open each accepted ADR that names a skill the slice uses, so an agent follows the rules of this one project. Each id in a document is a link to its item, written by `make links`.
 
+## Images, tool images, and install
+
+A project is installable with `make setup && make build && make install`, and usable through its container image. Version 0.33.0 fixes one way to build, tag, install, and run the images ([R-198](docs/requirements/github-pipeline.md#r-198), [R-199](docs/requirements/project-setup.md#r-199), [R-200](docs/requirements/project-setup.md#r-200), [R-201](docs/requirements/github-pipeline.md#r-201)).
+
+- `make image` tags the local image `LOCAL_IMAGE` (default `localhost/NAME:local`) and `localhost/NAME:LOCAL_VERSION`. `LOCAL_VERSION` is the newest `v` tag without the `v`, else the short commit (`-dirty` for a changed tree), else `0.0.0-local`. It never tags the registry name `IMAGE`. `make run` runs `LOCAL_IMAGE`. Only `make publish-container` pushes `ghcr.io/OWNER/NAME` with the tags `<X.Y.Z>-<run>` and `latest`. The variable `CI_IMAGE` and the tag `:ci` are gone.
+- A project with `tools/Containerfile` has one tool image for every language: `tool-image.mk` of `r-project-setup` builds `localhost/NAME-tools:CHECKSUM`, and the contract targets build it first. A language runner uses `$(TOOL_IMAGE)`. `TOOL_IMAGE_TAR` is the file of the CI cache, and `templates/ci.yml` caches it in plain steps. `GRADLE_CONTAINERFILE`, `GRADLE_IMAGE_TAR`, `GRADLE_IMAGE_BUILD_ARGS`, and the target `gradle-image` are replaced by `TOOL_CONTAINERFILE`, `TOOL_IMAGE_TAR`, `TOOL_IMAGE_BUILD_ARGS`, and `tool-image`. The Containerfile moves from `gradle/` to `tools/`.
+- `PODMAN_SOCKET`, `PODMAN_SOCKET_ARGS`, and the target `podman-socket` are in `tools.mk` of `r-project-setup`, no longer in `jvm.mk`. A project adds `$(PODMAN_SOCKET_ARGS)` to `NODE_RUN_ARGS`, `PYTHON_RUN_ARGS`, `GO_RUN_ARGS`, `GRADLE_RUN_ARGS`, or `TOOL_RUN_ARGS`.
+- A project with no native install sets `INSTALL_LAUNCHER = 1`. `make install` then writes the launcher `PREFIX/bin/NAME`, and `make uninstall` removes it. The launcher runs the image of the variable `<NAME>_IMAGE`, else `LOCAL_IMAGE`, else `IMAGE:latest`. `LAUNCH_ARGS` adds `podman run` arguments, and an empty `HOST_PORT` publishes no port.
+
 ## Start
 
 The host needs GNU Make 3.81 or newer, Git, and Podman. It needs no other tool: no APM, no Python, no GitHub CLI, and no Homebrew. Every other tool runs in a Podman image behind a Make target.
