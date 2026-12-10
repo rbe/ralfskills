@@ -43,9 +43,9 @@ jobs:
           fetch-tags: true
       - run: make release-tag
       # The secret DISPATCH_TOKEN has Actions read and write on the
-      # repositories in the secret DISPATCH_REPOS. Both are secrets, so
-      # the public log shows no repository name.
+      # repositories in the variable DISPATCH_REPOS. The list is a
+      # variable, so the owner can edit it. The log shows its value.
       - run: make release-dispatch
         env:
           GH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
-          DISPATCH_REPOS: ${{ secrets.DISPATCH_REPOS }}
+          DISPATCH_REPOS: ${{ vars.DISPATCH_REPOS }}

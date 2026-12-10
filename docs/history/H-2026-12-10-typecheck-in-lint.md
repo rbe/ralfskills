@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-10-typecheck-in-lint
 title: The TypeScript typecheck runs in make lint
-status: started
+status: closed
 adrs: [R-197]
 skills: [r-develop, r-review, r-record, r-node]
 roadmap: []
@@ -24,4 +24,4 @@ proposals: []
 
 ## Release
 
-Not invoked yet.
+The owner merged ralfskills#84 on 10 December 2026, and CI tagged v0.32.0. The job `release-tag` started no skills update, because the owner had set `DISPATCH_REPOS` as a repository variable and the workflow read a secret. Claude started `skills-update` by `workflow_dispatch` in all 10 projects. The next pull request makes the workflow read the variable.
