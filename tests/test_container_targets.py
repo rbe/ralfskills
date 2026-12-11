@@ -269,6 +269,26 @@ class InstallLauncher(ContainerCase):
         result = self.make(before, "", "install", f"PREFIX={prefix}", *args)
         return result, prefix / "bin" / "app"
 
+    def test_install_finds_its_template_after_a_later_include(self):
+        """id: R-201"""
+        after = "include .claude/skills/r-node/node.mk\n"
+        result, launcher = self.install_after("INSTALL_LAUNCHER = 1\n", after)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(launcher.read_text(encoding="utf-8").startswith("#!/bin/sh\n"))
+
+    def test_install_fails_and_writes_nothing_when_the_template_is_missing(self):
+        """id: R-201"""
+        before = "INSTALL_LAUNCHER = 1\nLAUNCHER_TEMPLATE = missing.sh\n"
+        result, launcher = self.install(before)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("missing.sh is missing", result.stderr)
+        self.assertFalse(launcher.exists())
+
+    def install_after(self, before, after):
+        prefix = self.root / "prefix"
+        result = self.make(before, after, "install", f"PREFIX={prefix}")
+        return result, prefix / "bin" / "app"
+
     def test_install_writes_an_executable_launcher_with_the_values_filled_in(self):
         """id: R-201"""
         before = (

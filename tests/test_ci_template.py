@@ -152,11 +152,21 @@ class WorkflowTemplate(unittest.TestCase):
         for name in ("setup", "build", "test"):
             job = jobs(plain)[name]
             self.assertIn("name: Restore the tool image", job, name)
+            self.assertIn(
+                "run: make tool-image-sum",
+                job,
+                name,
+            )
+            self.assertLess(
+                job.index("id: tool-image-sum"),
+                job.index("name: Restore the tool image"),
+                name,
+            )
             self.assertIn("actions/cache/restore@v6", job, name)
             self.assertIn("hashFiles('tools/Containerfile') != ''", job, name)
             self.assertIn("path: ${{ env.TOOL_IMAGE_TAR }}", job, name)
             self.assertIn(
-                "key: tool-image-${{ runner.os }}-${{ hashFiles('tools/Containerfile', 'Makefile') }}",
+                "key: tool-image-${{ runner.os }}-${{ steps.tool-image-sum.outputs.sum }}",
                 job,
                 name,
             )
