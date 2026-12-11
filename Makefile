@@ -65,7 +65,8 @@ release-tag: ## Tag HEAD with v<version> of apm.yml when that version is higher 
 # (R-188). The CI job release-tag runs it after release-tag. When HEAD
 # carries the tag v<version> of apm.yml, it starts the job skills-update
 # of ci.yml on the default branch of each repository in DISPATCH_REPOS
-# (owner/name, separated by spaces). So a project takes a new tag within
+# (owner/name, separated by spaces or lines; it drops the carriage
+# returns of a variable edited on the GitHub web page). So a project takes a new tag within
 # minutes and does not wait for its nightly run. GH_TOKEN needs the
 # permission Actions read and write on those repositories. This
 # collection is public and its CI log too: the target prints positions,
@@ -83,8 +84,9 @@ release-dispatch: ## Start skills-update in each repository of DISPATCH_REPOS wh
 	if [ -z "$${DISPATCH_REPOS:-}" ]; then printf '%s\n' "release-dispatch: DISPATCH_REPOS is empty. Nothing started. The nightly skills-update takes $$tag."; exit 0; fi; \
 	if [ -z "$${GH_TOKEN:-}" ]; then printf '%s\n' "release-dispatch: GH_TOKEN is empty. Nothing started. The nightly skills-update takes $$tag."; exit 0; fi; \
 	$(THIS_MAKE) --no-print-directory gh-image; \
-	total=$$(printf '%s\n' $$DISPATCH_REPOS | grep -c .); n=0; failed=0; \
-	for repo in $$DISPATCH_REPOS; do \
+	repos=$$(printf '%s\n' "$$DISPATCH_REPOS" | tr -d '\r'); \
+	total=$$(printf '%s\n' $$repos | grep -c .); n=0; failed=0; \
+	for repo in $$repos; do \
 	  n=$$((n + 1)); \
 	  if def=$$($(GH) api "repos/$$repo" --jq .default_branch 2>/dev/null) \
 	    && $(GH) api -X POST "repos/$$repo/actions/workflows/ci.yml/dispatches" -f ref="$$def" -f 'inputs[job]=skills-update' >/dev/null 2>&1; then \

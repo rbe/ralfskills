@@ -96,6 +96,16 @@ class ReleaseDispatch(unittest.TestCase):
             "started skills-update in 2 repositories for v0.30.0", result.stdout
         )
 
+    def test_lines_with_carriage_returns_name_each_repository(self):
+        """id: R-188"""
+        self.git("tag", "-a", "v0.30.0", "-m", "RalfSkills v0.30.0")
+        result = self.dispatch(repos="o/one\r\no/legacy")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        posts = [c for c in self.calls() if c.startswith("api -X POST")]
+        self.assertEqual(len(posts), 2)
+        self.assertIn("repos/o/one/actions", posts[0])
+        self.assertIn("ref=master", posts[1])
+
     def test_the_output_names_no_repository(self):
         """id: R-188"""
         self.git("tag", "-a", "v0.30.0", "-m", "RalfSkills v0.30.0")
