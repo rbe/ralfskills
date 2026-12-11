@@ -96,6 +96,38 @@ class ToolImage(unittest.TestCase):
         mine = self.dry("probe", before="TOOL_IMAGE = localhost/mine:1\n")
         self.assertIn("podman run --rm localhost/mine:1 npm test", mine)
 
+    def test_inputs_count_in_the_checksum_and_the_context_can_be_the_root(self):
+        """id: R-199"""
+        self.containerfile()
+        (self.root / "uv.lock").write_text("a\n", encoding="utf-8")
+        before = "TOOL_IMAGE_INPUTS = uv.lock\nTOOL_IMAGE_CONTEXT = .\n"
+        first = self.make("-s", "tool-image-sum", before=before)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertRegex(first.stdout, r"^\d+\n$")
+        self.assertIn(
+            f"app-tools:{first.stdout.strip()}", self.dry("probe", before=before)
+        )
+        (self.root / "uv.lock").write_text("b\n", encoding="utf-8")
+        second = self.make("-s", "tool-image-sum", before=before)
+        self.assertNotEqual(first.stdout, second.stdout)
+        output = self.root / "github-output"
+        os.environ["GITHUB_OUTPUT"] = str(output)
+        try:
+            self.make("-s", "tool-image-sum", before=before)
+        finally:
+            os.environ.pop("GITHUB_OUTPUT")
+        self.assertEqual(
+            output.read_text(encoding="utf-8"), f"sum={second.stdout.strip()}\n"
+        )
+        out = self.make("-n", "tool-image", before=before).stdout
+        self.assertIn('-f "tools/Containerfile" "."', out)
+
+    def test_tool_image_sum_prints_nothing_without_a_containerfile(self):
+        """id: R-199"""
+        result = self.make("-s", "tool-image-sum")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "")
+
     def test_each_contract_target_ensures_the_tool_image_before_its_command(self):
         """id: R-199"""
         self.containerfile()
