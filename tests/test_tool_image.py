@@ -27,11 +27,11 @@ class ToolImage(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
 
-    def make(self, *args, tools=None, before="", jvm=False):
+    def make(self, *args, tools=None, before="", jvm=False, after=""):
         include = f"include {PROJECT}\n" + (f"include {JVM}\n" if jvm else "")
         body = "NODE_LIKE = podman run --rm\nSETUP_CMD = true\n"
         (self.root / "Makefile").write_text(
-            f"{before}{body}{include}{PROBE}{GRADLE_PROBE}", encoding="utf-8"
+            f"{before}{body}{include}{PROBE}{GRADLE_PROBE}{after}", encoding="utf-8"
         )
         env = {k: v for k, v in os.environ.items() if k not in ("TOOLS", "MAKEFLAGS")}
         if tools:
@@ -234,6 +234,31 @@ class ToolImage(unittest.TestCase):
         )
         self.assertLess(out.index("podman build"), out.index("podman run"))
         self.assertIn(f"{tag.group(1)} ./gradlew test", out)
+
+    def test_a_failed_tool_image_build_stops_the_recipe(self):
+        """id: R-199"""
+        self.containerfile()
+        fake = self.root / "fakebin"
+        fake.mkdir()
+        (fake / "podman").write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+        (fake / "podman").chmod(0o755)
+        after = "chain:\n\t@set -e; $(TOOL_IMAGE_ENSURE) && echo ran; echo after\n"
+        env_path = f"{fake}:{os.environ['PATH']}"
+        result = self.make("chain", f"PATH={env_path}", after=after)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertNotIn("after", result.stdout)
+
+    def test_gradle_podman_adds_the_host_network_only_once(self):
+        """id: R-116"""
+        before = "pprobe:\n\t$(GRADLE_PODMAN) test\n"
+        plain = self.make("-n", "pprobe", jvm=True, after=before)
+        self.assertEqual(plain.returncode, 0, plain.stderr)
+        self.assertEqual(plain.stdout.count("--network host"), 1, plain.stdout)
+        netted = self.make(
+            "-n", "pprobe", "PODMAN_NET_ARGS=--network host", jvm=True, after=before
+        )
+        self.assertEqual(netted.returncode, 0, netted.stderr)
+        self.assertEqual(netted.stdout.count("--network host"), 1, netted.stdout)
 
     def test_jvm_mk_without_a_containerfile_uses_the_jdk_image(self):
         """id: R-192"""

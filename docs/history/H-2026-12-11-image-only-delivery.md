@@ -20,6 +20,8 @@ proposals: []
 - [R-116](../requirements/jvm.md#r-116) and [R-192](../requirements/jvm.md#r-192): `jvm.mk` sets defaults for `GRADLE` and `GRADLE_PODMAN`.
 - [R-202](../requirements/github-pipeline.md#r-202): the targets `publish-github` and `cleanup-github-releases`, the Release blocks of `templates/ci.yml` and `templates/Makefile.image`, and their tests are removed.
 - [R-202](../requirements/github-pipeline.md#r-202): the Containerfile templates for Go, Python, Node, and Gradle compile nothing. `make build` writes the tested output to `build/dist`, and `IMAGE_PREPARE` copies it into `build/image-context`.
+- `GRADLE_PODMAN` adds `--network host` only when `PODMAN_NET_ARGS` names no network. Podman refused the second `--network` in the odisee26 rollout ([R-116](../requirements/jvm.md#r-116)).
+- `TOOL_IMAGE_ENSURE` exits the recipe shell when the build or the load fails. Inside an `&&` list, `set -e` did not stop the shell, and the next command ran ([R-199](../requirements/project-setup.md#r-199)).
 
 ## Review
 
