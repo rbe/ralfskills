@@ -434,6 +434,45 @@ class InstallLauncher(ContainerCase):
         self.assertIn("-p 127.0.0.1:8173:443 -e PORT=443 localhost/app:local", runs[0])
         self.assertTrue(runs[1].endswith(" x/y:1"), runs[1])
 
+    def test_the_launcher_exports_the_token_of_the_keyring_by_name(self):
+        """id: R-201"""
+        before = (
+            "INSTALL_LAUNCHER = 1\nHOST_PORT =\n"
+            "LAUNCH_PREPARE = $(GH_TOKEN_LAUNCH)\nLAUNCH_ARGS = -e GH_TOKEN\n"
+        )
+        result, launcher = self.install(before)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        text = launcher.read_text(encoding="utf-8")
+        self.assertNotIn("@LAUNCH_PREPARE@", text)
+        self.assertNotIn("secret-value", text)
+        shim = self.root / "shim"
+        shim.mkdir()
+        log = self.root / "podman.log"
+        (shim / "podman").write_text(
+            '#!/bin/sh\necho "$* token=$GH_TOKEN" >> "$PODMAN_LOG"\n'
+            'if [ "$1 $2" = "image exists" ]; then exit 0; fi\n',
+            encoding="utf-8",
+        )
+        (shim / "security").write_text(
+            "#!/bin/sh\nprintf 'go-keyring-base64:%s' "
+            '"$(printf secret-value | base64)"\n',
+            encoding="utf-8",
+        )
+        for tool in ("podman", "security"):
+            (shim / tool).chmod(0o755)
+        env = {"PATH": f"{shim}:{os.environ['PATH']}", "PODMAN_LOG": str(log)}
+        subprocess.run(["sh", str(launcher)], env=env, check=True)
+        subprocess.run(
+            ["sh", str(launcher)], env={**env, "GH_TOKEN": "mine"}, check=True
+        )
+        runs = [
+            line
+            for line in log.read_text(encoding="utf-8").splitlines()
+            if line.startswith("run")
+        ]
+        self.assertIn("-e GH_TOKEN localhost/app:local token=secret-value", runs[0])
+        self.assertTrue(runs[1].endswith("token=mine"), runs[1])
+
     def test_the_launcher_names_a_missing_podman(self):
         """id: R-201"""
         result, launcher = self.install("INSTALL_LAUNCHER = 1\n")

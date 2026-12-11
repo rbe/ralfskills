@@ -22,6 +22,7 @@ proposals: []
 - [R-202](../requirements/github-pipeline.md#r-202): the Containerfile templates for Go, Python, Node, and Gradle compile nothing. `make build` writes the tested output to `build/dist`, and `IMAGE_PREPARE` copies it into `build/image-context`.
 - `GRADLE_PODMAN` adds `--network host` only when `PODMAN_NET_ARGS` names no network. Podman refused the second `--network` in the odisee26 rollout ([R-116](../requirements/jvm.md#r-116)).
 - `TOOL_IMAGE_ENSURE` exits the recipe shell when the build or the load fails. Inside an `&&` list, `set -e` did not stop the shell, and the next command ran ([R-199](../requirements/project-setup.md#r-199)).
+- `LAUNCH_PREPARE` of `container.mk` and `GH_TOKEN_LAUNCH` of `sdlc.mk`: the launcher of gh-sweep reads the GitHub token from the keyring of the host and passes it by name ([R-201](../requirements/github-pipeline.md#r-201)).
 
 ## Review
 
