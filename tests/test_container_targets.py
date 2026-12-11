@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 INCLUDE = "include .claude/skills/r-github-pipeline/sdlc.mk\n"
 
 
-class ContainerTargets(unittest.TestCase):
+class ContainerCase(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
@@ -32,6 +32,8 @@ class ContainerTargets(unittest.TestCase):
             check=False,
         )
 
+
+class ContainerTargets(ContainerCase):
     def test_a_smoke_path_starts_the_image_and_reads_the_api_and_the_page(self):
         """id: R-178"""
         before = (
@@ -43,7 +45,7 @@ class ContainerTargets(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         out = result.stdout
         self.assertIn(
-            'podman run -d --name "$name" -e PORT=4173 -e ORGME_HTTPS=1 "localhost/app:ci"',
+            'podman run -d --name "$name" -e PORT=4173 -e ORGME_HTTPS=1 "localhost/app:local"',
             out,
         )
         self.assertIn("name=app-smoke", out)
@@ -73,7 +75,7 @@ class ContainerTargets(unittest.TestCase):
         """id: R-178"""
         result = self.make("SMOKE_ARGS = --help\n", "", "-n", "image-ci")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('podman run --rm "localhost/app:ci" --help', result.stdout)
+        self.assertIn('podman run --rm "localhost/app:local" --help', result.stdout)
         self.assertNotIn("curl", result.stdout)
 
     def test_run_builds_the_image_and_starts_it_in_a_pod_with_only_the_host_port(self):
@@ -91,7 +93,7 @@ class ContainerTargets(unittest.TestCase):
         )
         self.assertEqual(out.count(" -p "), 2, "only the pod publishes a port")
         self.assertIn(
-            'podman run -d --pod "app-pod" --name "app" -e PORT=4173 -e A=1 "ghcr.io/o/app"',
+            'podman run -d --pod "app-pod" --name "app" -e PORT=4173 -e A=1 "localhost/app:local"',
             out,
         )
         self.assertIn("app at https://127.0.0.1:8173", out)
@@ -202,6 +204,236 @@ class ContainerTargets(unittest.TestCase):
         result = self.make("", after, "run", "stop")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.split(), ["project-run", "project-stop"])
+        self.assertNotIn("overriding", result.stderr)
+
+
+class LocalTags(ContainerCase):
+    """The local tags of image: local and the version, never the ghcr name."""
+
+    def test_image_tags_the_local_names_and_not_the_registry_name(self):
+        """id: R-198"""
+        result = self.make("", "", "-n", "image", "LOCAL_VERSION=1.2.3")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(
+            '-t "localhost/app:local" -t "localhost/app:1.2.3"', result.stdout
+        )
+        self.assertNotIn('-t "ghcr.io', result.stdout)
+        self.assertNotIn(":ci", result.stdout)
+
+    def test_the_local_version_comes_from_git_describe_without_the_v(self):
+        """id: R-198"""
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.org"]
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        (self.root / "f").write_text("x", encoding="utf-8")
+        subprocess.run(["git", "add", "f"], cwd=self.root, check=True)
+        subprocess.run([*git, "commit", "-q", "-m", "m"], cwd=self.root, check=True)
+        subprocess.run([*git, "tag", "v4.5.6"], cwd=self.root, check=True)
+        result = self.make("", "", "-n", "image")
+        self.assertIn('-t "localhost/app:4.5.6"', result.stdout)
+
+    def test_the_local_version_falls_back_without_git(self):
+        """id: R-198"""
+        result = self.make("", "", "-n", "image", "GIT_DIR=/nonexistent")
+        self.assertIn('-t "localhost/app:0.0.0-local"', result.stdout)
+
+    def test_a_project_can_set_the_local_image(self):
+        """id: R-198"""
+        result = self.make("LOCAL_IMAGE = localhost/mine:dev\n", "", "-n", "image-ci")
+        self.assertIn('podman run --rm "localhost/mine:dev"', result.stdout)
+        self.assertIn(
+            'podman save -o "build/image/app-image.tar" "localhost/mine:dev"',
+            result.stdout,
+        )
+
+    def test_run_in_the_foreground_runs_the_local_image(self):
+        """id: R-198"""
+        result = self.make("RUN_IMAGE = 1\nRUN_INTERACTIVE = 1\n", "", "-n", "run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('-e PORT=443  "localhost/app:local"', result.stdout)
+        self.assertNotIn('PORT=443  "ghcr.io/o/app"', result.stdout)
+
+    def test_publish_tags_the_local_image_with_the_registry_name(self):
+        """id: R-198"""
+        container = (ROOT / "skills" / "r-github-pipeline" / "container.mk").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('podman tag "$(LOCAL_IMAGE)" "$(IMAGE):$$tag"', container)
+        self.assertNotIn("CI_IMAGE", container)
+
+
+class InstallLauncher(ContainerCase):
+    """make install writes an image launcher when INSTALL_LAUNCHER is 1."""
+
+    def install(self, before, *args):
+        prefix = self.root / "prefix"
+        result = self.make(before, "", "install", f"PREFIX={prefix}", *args)
+        return result, prefix / "bin" / "app"
+
+    def test_install_writes_an_executable_launcher_with_the_values_filled_in(self):
+        """id: R-201"""
+        before = (
+            "INSTALL_LAUNCHER = 1\nPORT = 4173\nHOST_PORT = 8173\n"
+            'LAUNCH_ARGS = -v "$${XDG_DATA_HOME:-$$HOME/.local/share}/app:/data:Z" -e A=1\n'
+        )
+        result, launcher = self.install(before)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(launcher.is_file())
+        self.assertTrue(os.access(launcher, os.X_OK))
+        self.assertEqual(launcher.stat().st_mode & 0o777, 0o755)
+        text = launcher.read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("#!/bin/sh\n"))
+        for placeholder in (
+            "@NAME@",
+            "@LOCAL_IMAGE@",
+            "@IMAGE@",
+            "@IMAGE_VAR@",
+            "@PORT@",
+            "@HOST_PORT@",
+            "@LAUNCH_ARGS@",
+        ):
+            self.assertNotIn(placeholder, text)
+        for part in (
+            'podman image exists "localhost/app:local"',
+            'image="ghcr.io/o/app:latest"',
+            '"${APP_IMAGE:-}"',
+            '-p "127.0.0.1:8173:4173" -e "PORT=4173"',
+            '-v "${XDG_DATA_HOME:-$HOME/.local/share}/app:/data:Z" -e A=1',
+        ):
+            self.assertIn(part, text)
+        syntax = subprocess.run(
+            ["sh", "-n", str(launcher)], capture_output=True, text=True
+        )
+        self.assertEqual(syntax.returncode, 0, syntax.stderr)
+
+    def test_the_image_variable_name_is_the_upper_case_name_with_underscores(self):
+        """id: R-201"""
+        prefix = self.root / "prefix"
+        (self.root / "Makefile").write_text(
+            "INSTALL_LAUNCHER = 1\n" + INCLUDE, encoding="utf-8"
+        )
+        env = {k: v for k, v in os.environ.items() if k not in ("MAKEFLAGS", "PORT")}
+        env["TOOLS"] = "host"
+        result = subprocess.run(
+            [
+                "make",
+                "--no-print-directory",
+                "install",
+                "NAME=my-tool",
+                "OWNER=o",
+                f"PREFIX={prefix}",
+            ],
+            cwd=self.root,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        text = (prefix / "bin" / "my-tool").read_text(encoding="utf-8")
+        self.assertIn('"${MY_TOOL_IMAGE:-}"', text)
+
+    def test_an_empty_host_port_gives_a_launcher_without_a_published_port(self):
+        """id: R-201"""
+        result, launcher = self.install("INSTALL_LAUNCHER = 1\nHOST_PORT =\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        text = launcher.read_text(encoding="utf-8")
+        self.assertIn('if [ -n "" ]; then', text)
+        shim = self.root / "shim"
+        shim.mkdir()
+        log = self.root / "podman.log"
+        (shim / "podman").write_text(
+            '#!/bin/sh\necho "$*" >> "$PODMAN_LOG"\n'
+            'if [ "$1 $2" = "image exists" ]; then exit 1; fi\n',
+            encoding="utf-8",
+        )
+        (shim / "podman").chmod(0o755)
+        env = {"PATH": f"{shim}:{os.environ['PATH']}", "PODMAN_LOG": str(log)}
+        run = subprocess.run(
+            ["sh", str(launcher), "--help"], env=env, capture_output=True, text=True
+        )
+        self.assertEqual(run.returncode, 0, run.stderr)
+        call = log.read_text(encoding="utf-8").splitlines()[-1]
+        self.assertTrue(call.startswith("run --rm"), call)
+        self.assertNotIn(" -p ", call)
+        self.assertTrue(call.endswith("ghcr.io/o/app:latest --help"), call)
+
+    def test_the_launcher_prefers_the_local_image_and_the_environment_variable(self):
+        """id: R-201"""
+        result, launcher = self.install("INSTALL_LAUNCHER = 1\nHOST_PORT = 8173\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        shim = self.root / "shim"
+        shim.mkdir()
+        log = self.root / "podman.log"
+        (shim / "podman").write_text(
+            '#!/bin/sh\necho "$*" >> "$PODMAN_LOG"\n'
+            'if [ "$1 $2" = "image exists" ]; then exit 0; fi\n',
+            encoding="utf-8",
+        )
+        (shim / "podman").chmod(0o755)
+        env = {"PATH": f"{shim}:{os.environ['PATH']}", "PODMAN_LOG": str(log)}
+        subprocess.run(["sh", str(launcher)], env=env, check=True)
+        subprocess.run(
+            ["sh", str(launcher)], env={**env, "APP_IMAGE": "x/y:1"}, check=True
+        )
+        runs = [
+            line
+            for line in log.read_text(encoding="utf-8").splitlines()
+            if line.startswith("run")
+        ]
+        self.assertIn("-p 127.0.0.1:8173:443 -e PORT=443 localhost/app:local", runs[0])
+        self.assertTrue(runs[1].endswith(" x/y:1"), runs[1])
+
+    def test_the_launcher_names_a_missing_podman(self):
+        """id: R-201"""
+        result, launcher = self.install("INSTALL_LAUNCHER = 1\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        empty = self.root / "empty"
+        empty.mkdir()
+        run = subprocess.run(
+            ["/bin/sh", str(launcher)],
+            env={"PATH": str(empty)},
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(run.returncode, 127)
+        self.assertIn("podman is not installed", run.stderr)
+
+    def test_destdir_is_honoured_and_uninstall_removes_the_launcher(self):
+        """id: R-201"""
+        dest = self.root / "stage"
+        result = self.make(
+            "INSTALL_LAUNCHER = 1\n",
+            "",
+            "install",
+            "PREFIX=/usr/local",
+            f"DESTDIR={dest}",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        launcher = dest / "usr" / "local" / "bin" / "app"
+        self.assertTrue(launcher.is_file())
+        gone = self.make(
+            "INSTALL_LAUNCHER = 1\n",
+            "",
+            "uninstall",
+            "PREFIX=/usr/local",
+            f"DESTDIR={dest}",
+        )
+        self.assertEqual(gone.returncode, 0, gone.stderr)
+        self.assertFalse(launcher.exists())
+
+    def test_without_install_launcher_container_mk_defines_no_install_target(self):
+        """id: R-201"""
+        for target in ("install", "uninstall"):
+            result = self.make("", "", "-n", target)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("No rule to make target", result.stderr)
+
+    def test_a_project_with_its_own_install_does_not_clash(self):
+        """id: R-201"""
+        after = "install:\n\t@echo own-install\nuninstall:\n\t@echo own-uninstall\n"
+        result = self.make("", after, "install", "uninstall")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.split(), ["own-install", "own-uninstall"])
         self.assertNotIn("overriding", result.stderr)
 
 
