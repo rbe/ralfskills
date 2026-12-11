@@ -96,8 +96,8 @@
 
   <rect class="hinge" x="340" y="360" width="400" height="74" rx="4"/>
   <text class="h acc" x="360" y="384">Make: the only interface</text>
-  <text class="c" x="360" y="405">setup · test-changed · gates · image · run</text>
-  <text class="m" x="360" y="424">Includes project.mk, sdlc.mk. make run starts a pod.</text>
+  <text class="c" x="360" y="405">setup · gates · image · run · install</text>
+  <text class="m" x="360" y="424">image tags NAME:local; run starts a pod.</text>
 
   <polyline class="arr" points="340,397 125,397 125,302" marker-end="url(#ah)"/>
   <text class="c" x="234" y="389" text-anchor="middle">make toon, links, ids, req</text>
@@ -110,7 +110,8 @@
 
   <rect class="box" x="340" y="500" width="400" height="70" rx="4"/>
   <text class="h" x="360" y="526">Podman images, or PATH with TOOLS=host</text>
-  <text class="t" x="360" y="549">ruff · python · go · node · gradle · apm · gh · curl</text>
+  <text class="t" x="360" y="545">ruff · python · go · node · gradle · apm · gh · curl</text>
+  <text class="m" x="360" y="562">tools/Containerfile: one tool image NAME-tools</text>
 
   <!-- GitHub -->
   <rect class="group" x="880" y="150" width="180" height="420" rx="4"/>
