@@ -87,6 +87,15 @@ class ToolImage(unittest.TestCase):
         ).group(1)
         self.assertEqual(len({first, second, third}), 3)
 
+    def test_an_upper_case_project_name_gives_a_lower_case_tool_image_tag(self):
+        """id: R-199"""
+        self.containerfile()
+        out = self.dry("probe", "NAME=EmailToDisk")
+        self.assertRegex(
+            out, r"podman run --rm localhost/emailtodisk-tools:\d+ npm test"
+        )
+        self.assertNotIn("EmailToDisk-tools", out)
+
     def test_a_project_can_name_another_containerfile_and_another_image(self):
         """id: R-199"""
         self.containerfile("ci/Tool.Containerfile")

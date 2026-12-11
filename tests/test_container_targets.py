@@ -252,6 +252,37 @@ class LocalTags(ContainerCase):
         self.assertIn('-e PORT=443  "localhost/app:local"', result.stdout)
         self.assertNotIn('PORT=443  "ghcr.io/o/app"', result.stdout)
 
+    def test_an_upper_case_project_name_gives_lower_case_image_tags(self):
+        """id: R-198"""
+        (self.root / "Makefile").write_text(
+            INCLUDE + "show:\n\t@echo $(IMAGE)\n", encoding="utf-8"
+        )
+        env = {k: v for k, v in os.environ.items() if k not in ("MAKEFLAGS",)}
+        env["TOOLS"] = "host"
+        run = [
+            "make",
+            "--no-print-directory",
+            "NAME=EmailToDisk",
+            "OWNER=Rbe",
+            "LOCAL_VERSION=1.2.3",
+        ]
+        image = subprocess.run(
+            [*run, "-n", "image"],
+            cwd=self.root,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(image.returncode, 0, image.stderr)
+        self.assertIn(
+            '-t "localhost/emailtodisk:local" -t "localhost/emailtodisk:1.2.3"',
+            image.stdout,
+        )
+        shown = subprocess.run(
+            [*run, "show"], cwd=self.root, env=env, capture_output=True, text=True
+        )
+        self.assertEqual(shown.stdout.strip(), "ghcr.io/rbe/emailtodisk")
+
     def test_publish_tags_the_local_image_with_the_registry_name(self):
         """id: R-198"""
         container = (ROOT / "skills" / "r-github-pipeline" / "container.mk").read_text(
