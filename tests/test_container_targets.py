@@ -252,6 +252,37 @@ class LocalTags(ContainerCase):
         self.assertIn('-e PORT=443  "localhost/app:local"', result.stdout)
         self.assertNotIn('PORT=443  "ghcr.io/o/app"', result.stdout)
 
+    def test_an_upper_case_project_name_gives_lower_case_image_tags(self):
+        """id: R-198"""
+        (self.root / "Makefile").write_text(
+            INCLUDE + "show:\n\t@echo $(IMAGE)\n", encoding="utf-8"
+        )
+        env = {k: v for k, v in os.environ.items() if k not in ("MAKEFLAGS",)}
+        env["TOOLS"] = "host"
+        run = [
+            "make",
+            "--no-print-directory",
+            "NAME=EmailToDisk",
+            "OWNER=Rbe",
+            "LOCAL_VERSION=1.2.3",
+        ]
+        image = subprocess.run(
+            [*run, "-n", "image"],
+            cwd=self.root,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(image.returncode, 0, image.stderr)
+        self.assertIn(
+            '-t "localhost/emailtodisk:local" -t "localhost/emailtodisk:1.2.3"',
+            image.stdout,
+        )
+        shown = subprocess.run(
+            [*run, "show"], cwd=self.root, env=env, capture_output=True, text=True
+        )
+        self.assertEqual(shown.stdout.strip(), "ghcr.io/rbe/emailtodisk")
+
     def test_publish_tags_the_local_image_with_the_registry_name(self):
         """id: R-198"""
         container = (ROOT / "skills" / "r-github-pipeline" / "container.mk").read_text(
@@ -402,6 +433,45 @@ class InstallLauncher(ContainerCase):
         ]
         self.assertIn("-p 127.0.0.1:8173:443 -e PORT=443 localhost/app:local", runs[0])
         self.assertTrue(runs[1].endswith(" x/y:1"), runs[1])
+
+    def test_the_launcher_exports_the_token_of_the_keyring_by_name(self):
+        """id: R-201"""
+        before = (
+            "INSTALL_LAUNCHER = 1\nHOST_PORT =\n"
+            "LAUNCH_PREPARE = $(GH_TOKEN_LAUNCH)\nLAUNCH_ARGS = -e GH_TOKEN\n"
+        )
+        result, launcher = self.install(before)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        text = launcher.read_text(encoding="utf-8")
+        self.assertNotIn("@LAUNCH_PREPARE@", text)
+        self.assertNotIn("secret-value", text)
+        shim = self.root / "shim"
+        shim.mkdir()
+        log = self.root / "podman.log"
+        (shim / "podman").write_text(
+            '#!/bin/sh\necho "$* token=$GH_TOKEN" >> "$PODMAN_LOG"\n'
+            'if [ "$1 $2" = "image exists" ]; then exit 0; fi\n',
+            encoding="utf-8",
+        )
+        (shim / "security").write_text(
+            "#!/bin/sh\nprintf 'go-keyring-base64:%s' "
+            '"$(printf secret-value | base64)"\n',
+            encoding="utf-8",
+        )
+        for tool in ("podman", "security"):
+            (shim / tool).chmod(0o755)
+        env = {"PATH": f"{shim}:{os.environ['PATH']}", "PODMAN_LOG": str(log)}
+        subprocess.run(["sh", str(launcher)], env=env, check=True)
+        subprocess.run(
+            ["sh", str(launcher)], env={**env, "GH_TOKEN": "mine"}, check=True
+        )
+        runs = [
+            line
+            for line in log.read_text(encoding="utf-8").splitlines()
+            if line.startswith("run")
+        ]
+        self.assertIn("-e GH_TOKEN localhost/app:local token=secret-value", runs[0])
+        self.assertTrue(runs[1].endswith("token=mine"), runs[1])
 
     def test_the_launcher_names_a_missing_podman(self):
         """id: R-201"""

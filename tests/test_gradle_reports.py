@@ -89,14 +89,15 @@ class GradleReports(unittest.TestCase):
         self.assertIn('jacoco_summary.py "$repo"', command.replace("$$", "$"))
         self.assertNotIn("jacocoTestReport", command)
 
-    def test_the_template_uses_the_tool_image_in_both_gradle_commands(self):
+    def test_jvm_mk_gives_both_gradle_commands_on_the_tool_image(self):
         """id: R-192"""
-        text = TEMPLATE.read_text(encoding="utf-8")
-        self.assertIn("$(GRADLE_RUN) $(GRADLE_TOOL_IMAGE) ./gradlew", text)
+        jvm = (ROOT / "skills" / "r-jvm" / "jvm.mk").read_text(encoding="utf-8")
         self.assertIn(
-            "$(GRADLE_TOOL_IMAGE) ./gradlew --console=plain\n\nSETUP_CMD", text
+            "GRADLE ?= $(GRADLE_RUN) $(GRADLE_TOOL_IMAGE) $(GRADLE_WRAPPER)", jvm
         )
-        self.assertNotIn("$(JDK_IMAGE) ./gradlew", text)
+        self.assertIn("$(GRADLE_TOOL_IMAGE) $(GRADLE_WRAPPER)\n", jvm)
+        text = TEMPLATE.read_text(encoding="utf-8")
+        self.assertNotRegex(text, r"(?m)^GRADLE(_PODMAN)? = ")
 
 
 if __name__ == "__main__":

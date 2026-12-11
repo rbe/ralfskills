@@ -81,7 +81,7 @@ class WorkflowTemplate(unittest.TestCase):
         self.assertIn("!cancelled()", report)
         self.assertIn(guard, report)
         self.assertNotIn("skills-update", self.jobs["report"].split("    if:")[0])
-        for name in ("build", "test", "docs", "publish-container", "publish-github"):
+        for name in ("build", "test", "docs", "publish-container"):
             job = self.jobs[name]
             self.assertRegex(job, r"(?m)^    needs: ", name)
             condition = if_line(job)
@@ -91,6 +91,12 @@ class WorkflowTemplate(unittest.TestCase):
         # A job after setup runs only on a push or for a named job.
         for name in ("build", "test", "docs"):
             self.assertIn("github.event_name == 'push'", if_line(self.jobs[name]))
+
+    def test_the_template_has_no_github_release_job(self):
+        """id: R-202"""
+        self.assertNotIn("publish-github", self.text)
+        self.assertNotIn("publish-github", self.jobs)
+        self.assertNotIn("gh release", self.text)
 
     def test_the_concurrency_group_keeps_the_scheduled_run_apart_from_a_push_run(self):
         """id: R-175"""
@@ -146,9 +152,7 @@ class WorkflowTemplate(unittest.TestCase):
             "TOOL_IMAGE_TAR: /home/runner/.cache/ralfskills/tool-image.tar", env
         )
         self.assertNotIn("GRADLE_IMAGE_TAR", self.text)
-        plain = strip_blocks(
-            self.text, "Node", "Deps", "Docs", "Gradle", "Release", "JAR"
-        )
+        plain = strip_blocks(self.text, "Node", "Deps", "Docs", "Gradle", "JAR")
         for name in ("setup", "build", "test"):
             job = jobs(plain)[name]
             self.assertIn("name: Restore the tool image", job, name)
@@ -201,9 +205,7 @@ class WorkflowTemplate(unittest.TestCase):
 
     def test_the_template_with_every_optional_block_deleted_is_the_image_pipeline(self):
         """id: R-177"""
-        plain = strip_blocks(
-            self.text, "Node", "Deps", "Docs", "Gradle", "Release", "JAR"
-        )
+        plain = strip_blocks(self.text, "Node", "Deps", "Docs", "Gradle", "JAR")
         self.assertNotIn("name: deps", plain)
         self.assertNotIn("- run: make docs", plain)
         self.assertIn("make skills-update-ci", plain)
