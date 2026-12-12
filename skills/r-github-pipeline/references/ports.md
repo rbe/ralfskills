@@ -13,7 +13,7 @@ A command-line tool binds no port and leaves `HOST_PORT` empty. A new project ta
 | emailtodisk (corpus serve) | http | 8080 | 8447 |
 | odisee26 | http | 8080 | 8448 |
 | erechnung (--serve) | http | 8080 | 8449 |
-| reelbox (HTTP API) | http | 8080 | 8450 |
+| reelbox (HTTP API, runs on the host) | http | none | 8450 |
 | gh-sweep | command line | none | none |
 | cloudsync | command line | none | none |
 
