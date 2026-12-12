@@ -30,7 +30,7 @@ Each tag `vX.Y.Z` of this collection has a row. A release note `vX.Y.Z.md` in th
 | v0.21.0 | 2026-12-06 | [v0.21.0.md](v0.21.0.md) | See the note. |
 | v0.20.0 | 2026-12-06 | [v0.20.0.md](v0.20.0.md) | See the note. |
 | v0.19.0 | 2026-12-05 | [v0.20.0.md](v0.20.0.md) | Hook variables such as `NODE_RUN_ARGS` and `GRADLE_RUN_ARGS`. |
-| v0.18.0 | 2026-12-05 | [v0.20.0.md](v0.20.0.md) | Committed TOON indexes and `make toon-check` ([R-6](../requirements/record.md#r-6)). A Makefile template for a shell project ([R-163](../requirements/shell.md#r-163), [R-164](../requirements/shell.md#r-164)). |
+| v0.18.0 | 2026-12-05 | [v0.20.0.md](v0.20.0.md) | Committed TOON indexes and `make toon-check` ([R-6](../requirements/record.md#r-6)). A Makefile template for a shell project ([R-163](../requirements/shell.md#r-163), R-164). |
 | v0.17.0 | 2026-11-29 | [v0.20.0.md](v0.20.0.md) | `r-system-state-report` saves its report in `docs/reports/` ([R-74](../requirements/system-state-report.md#r-74)). |
 | v0.16.0 | 2026-11-29 | [v0.16.0.md](v0.16.0.md) | See the note. |
 | v0.15.0 | 2026-11-28 | [v0.15.0.md](v0.15.0.md) | See the note. |
