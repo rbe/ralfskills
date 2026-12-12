@@ -1,4 +1,4 @@
-requirements[138]{id,title,status,file,owner}:
+requirements[139]{id,title,status,file,owner}:
   R-77,Board merge report,in force,docs/requirements/board-merge-report.md,board-merge-report
   R-78,Board merge,in force,docs/requirements/board-merge.md,board-merge
   R-16,APM skill package,in force,docs/requirements/collection.md,collection
@@ -106,6 +106,7 @@ requirements[138]{id,title,status,file,owner}:
   R-186,Runners of tools and languages,in force,docs/requirements/project-setup.md,project-setup
   R-199,One tool image for every language,in force,docs/requirements/project-setup.md,project-setup
   R-200,Podman socket for every runner,in force,docs/requirements/project-setup.md,project-setup
+  R-206,Output of a target in a log file,in force,docs/requirements/project-setup.md,project-setup
   R-4,Skill name matches directory,in force,docs/requirements/record.md,record
   R-65,Frontmatter is YAML,in force,docs/requirements/record.md,record
   R-20,record writes ids and documents,in force,docs/requirements/record.md,record

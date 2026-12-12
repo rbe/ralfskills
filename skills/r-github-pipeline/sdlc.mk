@@ -161,12 +161,12 @@ GIT_TAG = $(shell $(GIT_DESCRIBE) 2>/dev/null)
 
 # $(call SDLC_LOG,job,goal)
 # goal is an internal target with no comma. The line that calls this must
-# pass the goal as $(call SDLC_LOG,setup,_setup) and the helper runs
-# $${MAKE} so a dry run does not execute the goal.
+# pass the goal as $(call SDLC_LOG,setup,_setup). LOG_RUN_STATUS of
+# contract.mk runs it and writes build/logs/job.log, quiet outside CI.
+# A failed goal also gets a failed summary for the report job.
 define SDLC_LOG
-mkdir -p build/logs build/summaries; \
-{ $${MAKE} --no-print-directory $(2); echo $$? > build/logs/$(1).status; } 2>&1 | tee build/logs/$(1).log; \
-st=$$(cat build/logs/$(1).status); rm -f build/logs/$(1).status; \
+mkdir -p build/summaries; \
+$(call LOG_RUN_STATUS,$(1),$(2)); \
 if [ "$$st" -ne 0 ] && ! grep -q 'Status: failed' build/summaries/$(1).md 2>/dev/null; then \
   printf '# %s\n\nStatus: failed\n\nExit %s. See build/logs/%s.log.\n' '$(1)' "$$st" '$(1)' > build/summaries/$(1).md; \
 fi; \
