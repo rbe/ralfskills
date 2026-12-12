@@ -1,4 +1,4 @@
-requirements[194]{id,title,status,file,owner}:
+requirements[195]{id,title,status,file,owner}:
   R-10,API shape questions,in force,docs/requirements/api-design.md,api-design
   R-131,Error status is kept,in force,docs/requirements/api-design.md,api-design
   R-132,5xx body is generic,in force,docs/requirements/api-design.md,api-design
@@ -26,6 +26,7 @@ requirements[194]{id,title,status,file,owner}:
   R-105,Skill names start with r-,in force,docs/requirements/collection.md,collection
   R-108,Plugin r for agents and MCP servers,planned,docs/requirements/collection.md,collection
   R-124,Guard hooks,in force,docs/requirements/collection.md,collection
+  R-204,Release notes and reports in the repository,in force,docs/requirements/collection.md,collection
   R-104,Upgrade one component,in force,docs/requirements/component-upgrade.md,component-upgrade
   R-59,A slice that starts at develop,in force,docs/requirements/develop.md,develop
   R-54,Stages read the accepted ADRs,in force,docs/requirements/develop.md,develop

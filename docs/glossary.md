@@ -9,10 +9,13 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | gate | One of the six Make targets that must pass before a change is done. | `skills/r-project-setup/rules.md` |
 | glossary | This file: one row for each term that the user and the agents use. | `docs/glossary.md` |
 | history file | The report of one started slice, with the sections Plan, Develop, Review, and Release. | `docs/history/` |
-| launcher | The script that `make install` writes to `PREFIX/bin/NAME` when `INSTALL_LAUNCHER = 1`; it runs the image of the project. | `skills/r-github-pipeline/templates/launcher.sh` |
-| local image | The image that `make image` builds and tags `localhost/NAME:local` and `localhost/NAME:VERSION` (NAME in lower case); only `publish-container` gives it the registry name. | `skills/r-github-pipeline/container.mk` |
+| launcher | The script that `make install` writes to `PREFIX/bin/IMAGE_NAME` (the name in lower case) when `INSTALL_LAUNCHER = 1`; it runs the image of the project. | `skills/r-github-pipeline/templates/launcher.sh` |
+| local image | The image that `make image` builds and tags `localhost/NAME:local` only (NAME in lower case); only `publish-container` gives it the registry name. | `skills/r-github-pipeline/container.mk` |
 | owner | The human who decides the direction and answers the questions of a project. | none |
+| port table | The table of the container port and the host port of each project, from 8444 on. | `skills/r-github-pipeline/references/ports.md` |
 | proposal | The plan of one roadmap row, for work that waits. | `docs/proposals/` in a product repository |
+| release note | The note of one tag of this collection: what changed, and what a project changes when it takes the tag. | `docs/releases/` |
+| report | A record of one day about this collection or its projects, such as an adoption audit or a review. | `docs/reports/` |
 | requirement row | One rule or one piece of open work of this collection, with the status `in force` or `planned`. | `docs/requirements/` |
 | roadmap row | One piece of work, one defect, or one open question of a product repository. | `docs/ROADMAP.md` in a product repository |
 | skill | One directory `skills/r-<name>/` with a `SKILL.md` that an agent loads for one kind of work. | `skills/` |

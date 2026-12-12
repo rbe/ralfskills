@@ -1640,6 +1640,19 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
             self.assertIn(f"The diagram is `docs/diagrams/{name}`.", section)
             self.assertIn("\n1. ", section)
 
+    def test_the_version_has_a_release_note_and_every_report_is_listed(self):
+        """id: R-204"""
+        apm = (ROOT / "apm.yml").read_text(encoding="utf-8")
+        version = re.search(r"^version:\s*(\d+\.\d+\.\d+)\s*$", apm, re.M).group(1)
+        releases = ROOT / "docs" / "releases"
+        self.assertTrue((releases / f"v{version}.md").is_file())
+        self.assertIn(f"| v{version} |", (releases / "README.md").read_text("utf-8"))
+        reports = ROOT / "docs" / "reports"
+        listing = (reports / "README.md").read_text(encoding="utf-8")
+        for path in sorted(reports.glob("*.md")):
+            if path.name != "README.md":
+                self.assertIn(f"]({path.name})", listing)
+
     def skill_text(self, name):
         return (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
 
