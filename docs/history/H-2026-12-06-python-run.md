@@ -16,7 +16,7 @@ proposals: []
 
 ## Develop
 
-`podman-python.mk` has `PYTHON_RUN`, the runner without the command `python3`, and `$(PYTHON)` is `$(PYTHON_RUN) python3`. The runner carries `$(PODMAN_NET_ARGS)`, as `$(NODE)` does. In host mode `PYTHON_RUN` is `env` with `PYTHONDONTWRITEBYTECODE` and `PYTHONPATH`. [R-166](../requirements/project-setup.md#r-166) states both. `tests/test_run_arguments.py` checks the expanded variables with Make. The references of `r-project-setup` and `r-python` name the variable.
+`podman-python.mk` has `PYTHON_RUN`, the runner without the command `python3`, and `$(PYTHON)` is `$(PYTHON_RUN) python3`. The runner carries `$(PODMAN_NET_ARGS)`, as `$(NODE)` does. In host mode `PYTHON_RUN` is `env` with `PYTHONDONTWRITEBYTECODE` and `PYTHONPATH`. R-166 states both. `tests/test_run_arguments.py` checks the expanded variables with Make. The references of `r-project-setup` and `r-python` name the variable.
 
 ## Review
 

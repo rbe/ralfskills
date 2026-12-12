@@ -17,7 +17,7 @@ issues: []
 
 ## Develop
 
-Setup mode asks how the project ships in step 1. The Go template has the variable `BIN`. With `BIN` set, `make build` writes `build/<name>`. `make run ARGS='...'` runs the program in the container. D-10 and D-11 are Decided rows now. [R-60](../requirements/project-setup.md#r-60) and [R-68](../requirements/go.md#r-68) state the rules.
+Setup mode asks how the project ships in step 1. The Go template has the variable `BIN`. With `BIN` set, `make build` writes `build/<name>`. `make run ARGS='...'` runs the program in the container. D-10 and D-11 are Decided rows now. [R-60](../requirements/project-setup.md#r-60) and R-68 state the rules.
 
 ## Review
 

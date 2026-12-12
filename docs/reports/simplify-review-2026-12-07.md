@@ -50,7 +50,7 @@ Decision (Ralf, 2026-12-07): B. SKILLS\_TOKEN stays optional, so that other repo
 
 What holds now: two places give the Node recipe of make test-changed, with different test runners.
 
-- skills/r-node/node.mk:62-75 runs `vitest related` on the changed files ([R-181](../requirements/node.md#r-181)). It applies only when TEST\_CHANGED\_CMD is empty.
+- skills/r-node/node.mk:62-75 runs `vitest related` on the changed files (R-181). It applies only when TEST\_CHANGED\_CMD is empty.
 - skills/r-node/templates/Makefile.node:40-43 sets TEST\_CHANGED\_CMD to changed\_tests.py with `node --test`. A project made from this template therefore never uses the node.mk default.
 - skills/r-node/references/coverage.md:13 describes only the template recipe.
 
@@ -59,7 +59,7 @@ This breaks the rule that one place owns each rule. The Node projects dashboard,
 Choices:
 
 - A. node.mk owns the rule. Delete Makefile.node:40-43 and change coverage.md:13 to vitest related. Effect: one Node rule, 4 template lines go.
-- B. The template owns the rule. Delete the default in node.mk and [R-181](../requirements/node.md#r-181). Effect: the 3 Node projects switch from Vitest to node --test, which can change which tests run.
+- B. The template owns the rule. Delete the default in node.mk and R-181. Effect: the 3 Node projects switch from Vitest to node --test, which can change which tests run.
 
 Recommendation: A, because the 3 projects already run the vitest default.
 

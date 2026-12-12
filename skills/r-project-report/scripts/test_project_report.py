@@ -143,7 +143,7 @@ class RequirementIdTest(unittest.TestCase):
         self.assertIn("does not build a path", record)
 
     def test_a_test_in_another_language_names_its_id_in_a_comment(self):
-        """id: R-63"""
+        """id: R-1"""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             write(
@@ -173,7 +173,7 @@ class RequirementIdTest(unittest.TestCase):
             self.assertEqual(text.count("src/a.test.ts; src/a.test.ts"), 0)
 
     def test_a_test_inside_an_installed_skill_is_not_a_project_test(self):
-        """id: R-63"""
+        """id: R-1"""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             write(
@@ -341,7 +341,7 @@ class ChangedTestsTest(unittest.TestCase):
             )
 
     def test_a_go_package_covers_the_files_its_tests_ran(self):
-        """id: R-68"""
+        """id: R-155"""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             write(root, "go.mod", "module example.com/app\n\ngo 1.22\n")
@@ -402,7 +402,7 @@ class ChangedTestsTest(unittest.TestCase):
             self.assertTrue((root / "build/coverage/coverage.xml").is_file())
 
     def test_a_go_test_file_names_its_id_in_a_comment(self):
-        """id: R-63"""
+        """id: R-1"""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             write(root, "internal/fmt/fmt_test.go", "// id: D-1\npackage fmt\n")
@@ -414,7 +414,7 @@ class ChangedTestsTest(unittest.TestCase):
             self.assertIsNone(named["internal/ui/ui_test.go"])
 
     def test_a_bats_file_covers_the_scripts_its_tests_ran(self):
-        """id: R-164"""
+        """id: R-155"""
         report = (
             '<?xml version="1.0" ?>\n<coverage><packages><package name="bats">'
             "<classes>{classes}</classes></package></packages></coverage>\n"
@@ -503,7 +503,7 @@ class ChangedTestsTest(unittest.TestCase):
             self.assertEqual(chosen, ["tests/deep/helper.bats", "tests/tool.bats"])
 
     def test_a_bats_run_that_ran_no_script_fails_the_map(self):
-        """id: R-164"""
+        """id: R-155"""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             write(root, "tests/tool.bats", "# id: D-1\n")
@@ -524,7 +524,7 @@ class ChangedTestsTest(unittest.TestCase):
             self.assertIn("no bats test ran a script", errors.getvalue())
 
     def test_a_bats_test_file_names_its_id_in_a_comment(self):
-        """id: R-63 R-164"""
+        """id: R-1"""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             write(root, "tests/tool.bats", "#!/usr/bin/env bats\n# id: D-1\n\n@test")
@@ -3419,7 +3419,7 @@ class LanguageIncludeFileTest(unittest.TestCase):
     def test_the_shell_tools_are_pinned_and_kcov_runs_the_bats_of_the_bats_image(
         self,
     ):
-        """id: R-163 R-164"""
+        """id: R-163 R-155"""
         shell = self.read("r-shell/shell.mk")
         for line in (
             "SHFMT_IMAGE ?= docker.io/mvdan/shfmt:v3.10.0",

@@ -88,7 +88,7 @@ class TestChangedDefault(Project):
         return self.run_make(makefile, f"NODE_LOG={self.node_log}")
 
     def test_vitest_related_runs_over_the_changed_files_that_exist(self):
-        """id: R-181"""
+        """id: R-155"""
         self.change_files()
         for order in (
             ("project.mk", "node/node.mk"),
@@ -104,7 +104,7 @@ class TestChangedDefault(Project):
                 )
 
     def test_a_note_replaces_the_run_when_no_source_file_changed(self):
-        """id: R-181"""
+        """id: R-155"""
         (self.project / "README.md").write_text("doc\n", encoding="utf-8")
         result = self.run_default("project.mk", "node/node.mk")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -112,7 +112,7 @@ class TestChangedDefault(Project):
         self.assertEqual(self.node_calls(), [])
 
     def test_a_command_of_the_project_replaces_the_default(self):
-        """id: R-181"""
+        """id: R-155"""
         self.change_files()
         makefile = (
             "TEST_CHANGED_CMD = echo project-command\n"
@@ -125,7 +125,7 @@ class TestChangedDefault(Project):
         self.assertEqual(self.node_calls(), [])
 
     def test_a_project_without_node_has_no_default(self):
-        """id: R-181"""
+        """id: R-155"""
         result = self.run_make("include .claude/skills/r-project-setup/project.mk\n")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("test-changed: stub", result.stderr)
@@ -179,7 +179,7 @@ class TestChangedRunner(Project):
         self.assertEqual(self.node_calls(), [])
 
     def test_a_runner_of_a_node_project_replaces_the_vitest_default(self):
-        """id: R-181"""
+        """id: R-155"""
         self.change_files()
         result = self.run_runner(
             "SELECTED=test/a.test.js",
