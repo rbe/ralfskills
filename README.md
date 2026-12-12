@@ -32,6 +32,22 @@ The rules that hold for every skill stand once, in the `<general_rules>` block o
 
 `make toon` writes the ADR index and the skill index for a product repository. In this collection it writes `docs/requirements-index.toon`, with the file and the owner of each row, and the skill index, and it does not create `docs/adr/`. `project.mk` and `sdlc.mk` include these targets from `r-record` when the skill is installed, and `make setup` runs `make toon` after `make doctor`. Git holds the indexes, so an agent reads them without a run. `make test` runs `make toon-check`, which fails when a committed index differs from what `make toon` writes. Every Python command, including a one-off `make py ARGS='...'`, runs in Podman on the machine where Make runs. Set `PYTHON_IMAGE` before the include to pick the version. The host does not need Python.
 
+## Which skill uses which skill
+
+![Skill dependencies. r-onboard uses r-migrate-docs, r-github-pipeline, r-project-setup, and r-record. r-component-upgrade uses r-plan and the language skills. r-board-merge uses r-board-merge-report. r-system-state-report uses r-project-report. r-plan and r-review read the check skills. r-develop uses the language skills. r-review also uses r-project-report and r-github-pipeline. r-release uses r-github-pipeline. Makefiles of the language skills, r-github-pipeline, r-record, r-project-report, r-migrate-docs, and r-board-merge-report include makefiles of r-project-setup. r-skills-review uses no other skill.](docs/diagrams/skill-dependencies.svg)
+
+An arrow goes from a skill to a skill that it needs. A solid arrow means that a step of the skill reads or invokes the other skill. A dashed orange arrow means that a makefile includes a file of the other skill, or a recipe runs its script. A dashed arrow with two heads means that each skill uses a file of the other. Most skills ask `r-record` for ids and board documents, so a badge R replaces those arrows. A badge S marks a skill whose step invokes `r-project-setup`.
+
+1. `r-onboard` runs `r-migrate-docs`, `r-project-setup`, and `r-github-pipeline`, then asks `r-record` to write the rules that the project follows.
+2. `r-component-upgrade` reads `references/upgrade.md` of the language skill. A major version step runs `r-plan` first.
+3. `r-plan` asks the questions of each check skill, and `r-review` runs its checks, as `docs/skill-index.toon` lists. `r-develop` invokes the language skill of the files in hand.
+4. `r-review` runs `make project-report` of `r-project-report` and reads the contract reference of `r-github-pipeline`. `r-release` invokes `r-github-pipeline` when delivery changes.
+5. `r-board-merge` applies the findings of `r-board-merge-report`. `r-system-state-report` runs `make project-report`.
+6. `sdlc.mk` of `r-github-pipeline` includes `project.mk` of `r-project-setup`. Each Makefile template of a language skill includes `project.mk`, and its coverage command runs a script of `r-project-report`.
+7. `project.mk` includes `report.mk`, `index.mk`, `migrate.mk`, and `merge-report.mk` when their skill is installed. Each of these files includes a makefile of `r-project-setup`.
+
+The diagram is `docs/diagrams/skill-dependencies.svg`. A change that alters what it shows updates it in the same commit.
+
 ## The cycle
 
 A request goes through `r-plan`, `r-develop`, `r-review`, and `r-release`. A new or vague request starts at `r-plan`. A fix that names a source file, a failing test, or a roadmap defect starts at `r-develop`. `r-release` commits the slice on one branch, pushes it, merges it into the default branch when CI passed, and asks `r-record` to close the task. With `r-github-pipeline` installed, that merge publishes.
