@@ -4,6 +4,7 @@ Each tag `vX.Y.Z` of this collection has a row. A release note `vX.Y.Z.md` in th
 
 | Tag | Date | Note | Summary |
 | --- | --- | --- | --- |
+| v0.36.0 | 2026-12-12 | [v0.36.0.md](v0.36.0.md) | See the note. |
 | v0.35.1 | 2026-12-12 | [v0.35.1.md](v0.35.1.md) | See the note. |
 | v0.35.0 | 2026-12-12 | [v0.35.0.md](v0.35.0.md) | See the note. |
 | v0.34.0 | 2026-12-11 | [v0.34.0.md](v0.34.0.md) | See the note. |
