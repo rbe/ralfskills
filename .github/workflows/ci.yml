@@ -29,6 +29,8 @@ jobs:
       - run: make format
       - run: make lint
       - run: make test
+      # R-205: only the release pull request changes version in apm.yml.
+      - run: make release-check
 
   release-tag:
     needs: test
