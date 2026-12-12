@@ -92,6 +92,20 @@ class WorkflowTemplate(unittest.TestCase):
         for name in ("build", "test", "docs"):
             self.assertIn("github.event_name == 'push'", if_line(self.jobs[name]))
 
+    def test_build_uploads_the_image_or_the_jar_only_for_a_run_that_publishes(self):
+        """id: R-94"""
+        publish = " ".join(
+            if_line(self.jobs["publish-container"]).replace(">-", "").split()
+        )
+        build = self.jobs["build"]
+        for name in ("image", "jar"):
+            step = re.search(
+                rf"(?ms)^      - uses: actions/upload-artifact@v7\n((?:        .*\n)+?)          name: {name}\n",
+                build,
+            )
+            self.assertIsNotNone(step, name)
+            self.assertIn(f"        if: {publish}\n", step.group(1), name)
+
     def test_the_template_has_no_github_release_job(self):
         """id: R-202"""
         self.assertNotIn("publish-github", self.text)
