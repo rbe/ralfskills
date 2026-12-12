@@ -15,7 +15,7 @@ requirements[137]{id,title,status,file,owner}:
   R-35,Stages stay technology-agnostic,in force,docs/requirements/collection.md,collection
   R-66,Makefile templates of the language skills,in force,docs/requirements/collection.md,collection
   R-122,Include files of the language skills,in force,docs/requirements/collection.md,collection
-  R-108,Plugin r for agents and MCP servers,planned,docs/requirements/collection.md,collection
+  R-108,"Plugin r for agents, personas, and MCP servers",planned,docs/requirements/collection.md,collection
   R-124,Guard hooks,in force,docs/requirements/collection.md,collection
   R-204,Release notes and reports in the repository,in force,docs/requirements/collection.md,collection
   R-36,Language skills,in force,docs/requirements/collection.md,collection
@@ -52,7 +52,7 @@ requirements[137]{id,title,status,file,owner}:
   R-185,Only the newest check run of a job counts,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-187,GitHub token from the keyring of the host,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-190,Members of the pod,in force,docs/requirements/github-pipeline.md,github-pipeline
-  R-191,Integration tests with a service,planned,docs/requirements/github-pipeline.md,github-pipeline
+  R-191,Integration tests against the pod,planned,docs/requirements/github-pipeline.md,github-pipeline
   R-193,Tool image cached between the jobs,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-196,workflow-sync ignores the blocks a project deleted,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-198,Local image tags,in force,docs/requirements/github-pipeline.md,github-pipeline
