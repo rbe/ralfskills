@@ -42,7 +42,7 @@ class TargetLogTest(unittest.TestCase):
         )
 
     def test_a_passing_target_prints_one_line_and_keeps_its_output_in_the_log(self):
-        """id: R-205"""
+        """id: R-206"""
         root = self.project(["LINT_CMD = @printf 'first\\nsecond\\nthird\\n'"])
         result = self.make(root, "lint")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -53,7 +53,7 @@ class TargetLogTest(unittest.TestCase):
         self.assertEqual(log, "first\nsecond\nthird\n")
 
     def test_a_failing_target_prints_the_last_lines_of_its_log(self):
-        """id: R-205"""
+        """id: R-206"""
         root = self.project(
             [
                 "LINT_CMD = @i=1; while [ $$i -le 60 ]; do echo row$$i; i=$$((i+1)); done; exit 3"
@@ -72,7 +72,7 @@ class TargetLogTest(unittest.TestCase):
         self.assertIn("row60\n", log)
 
     def test_log_tail_sets_the_number_of_lines_of_a_failure(self):
-        """id: R-205"""
+        """id: R-206"""
         root = self.project(["LINT_CMD = @echo early; echo late; exit 1"])
         # The last line of the log is the error line of the inner make.
         result = self.make(root, "lint", "LOG_TAIL=2")
@@ -80,7 +80,7 @@ class TargetLogTest(unittest.TestCase):
         self.assertIn("late", result.stderr)
 
     def test_ci_prints_all_output_and_writes_the_log(self):
-        """id: R-205"""
+        """id: R-206"""
         root = self.project(["LINT_CMD = @printf 'first\\nsecond\\n'"])
         result = self.make(root, "lint", ci=True)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -90,21 +90,21 @@ class TargetLogTest(unittest.TestCase):
         self.assertEqual(log, "first\nsecond\n")
 
     def test_a_failing_target_in_ci_keeps_its_exit_code(self):
-        """id: R-205"""
+        """id: R-206"""
         root = self.project(["LINT_CMD = @echo broken; exit 4"])
         result = self.make(root, "lint", ci=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("broken", result.stdout)
 
     def test_a_dry_run_does_not_run_the_recipe(self):
-        """id: R-205"""
+        """id: R-206"""
         root = self.project(["LINT_CMD = touch ran.txt"])
         self.make(root, "-n", "lint")
         self.assertFalse((root / "ran.txt").exists())
         self.assertFalse((root / "build" / "logs" / "lint.log").exists())
 
     def test_sdlc_log_inside_a_logged_target_writes_to_the_log_of_that_target(self):
-        """id: R-205"""
+        """id: R-206"""
         root = self.project(
             [
                 "LINT_CMD = @$(call SDLC_LOG,lint,_project-lint)",
@@ -120,7 +120,7 @@ class TargetLogTest(unittest.TestCase):
         self.assertEqual(log.count("inner-output"), 1, log)
 
     def test_every_agent_target_runs_its_recipe_through_log_run(self):
-        """id: R-205"""
+        """id: R-206"""
         setup = ROOT / "skills" / "r-project-setup"
         text = (setup / "contract.mk").read_text(encoding="utf-8")
         text += (setup / "test-changed.mk").read_text(encoding="utf-8")

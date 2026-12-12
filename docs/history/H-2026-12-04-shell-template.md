@@ -16,7 +16,7 @@ proposals: []
 
 ## Develop
 
-`r-shell` now has `shell.mk`, the template `templates/Makefile.shell`, and the references `tooling.md`, `coverage.md`, and `upgrade.md`. The template sets `SHELL_FILES`, runs shfmt, shellcheck, bats, and kcov in pinned Podman images, and has `install` and `uninstall`. `bash -n` is the build. kcov v42 runs the bats of the bats image, which the recipe mounts into the kcov container, because the kcov image has no bats and the tag v43 does not exist. `shell_cover_map.py` in `r-project-report` writes the coverage map and the Cobertura file, so `make test-changed` selects bats files. The project report reads the `# id:` line of a `.bats` file. The new rows are [R-163](../requirements/shell.md#r-163) and [R-164](../requirements/shell.md#r-164). `r-project-setup`, `r-onboard`, and the README name the shell template. The trial in a scratch project passed all six gates in Podman.
+`r-shell` now has `shell.mk`, the template `templates/Makefile.shell`, and the references `tooling.md`, `coverage.md`, and `upgrade.md`. The template sets `SHELL_FILES`, runs shfmt, shellcheck, bats, and kcov in pinned Podman images, and has `install` and `uninstall`. `bash -n` is the build. kcov v42 runs the bats of the bats image, which the recipe mounts into the kcov container, because the kcov image has no bats and the tag v43 does not exist. `shell_cover_map.py` in `r-project-report` writes the coverage map and the Cobertura file, so `make test-changed` selects bats files. The project report reads the `# id:` line of a `.bats` file. The new rows are [R-163](../requirements/shell.md#r-163) and R-164. `r-project-setup`, `r-onboard`, and the README name the shell template. The trial in a scratch project passed all six gates in Podman.
 
 ## Review
 

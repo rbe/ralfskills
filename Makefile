@@ -10,7 +10,7 @@ PYTHON_IMAGE = docker.io/library/python:3.13
 # No install step. Ruff and editorconfig-checker are container images.
 SETUP_CMD = true
 BUILD_CMD = true
-UNIT_TESTS = skills/r-record/scripts/test_record.py skills/r-project-report/scripts/test_project_report.py skills/r-board-merge-report/scripts/test_board_numbers.py skills/r-project-setup/scripts/test_check_docs.py skills/r-project-setup/scripts/test_render_docs.py tests/test_hooks.py tests/test_gates.py tests/test_run_arguments.py tests/test_artifact_cleanup.py tests/test_skills_bump.py tests/test_skills_update_ci.py tests/test_test_changed.py tests/test_container_targets.py tests/test_tool_image.py tests/test_gradle_reports.py tests/test_ci_template.py tests/test_release_tag.py tests/test_release_dispatch.py tests/test_workflow_sync.py tests/test_keyring_token.py tests/test_typecheck.py tests/test_target_logs.py
+UNIT_TESTS = skills/r-record/scripts/test_record.py skills/r-project-report/scripts/test_project_report.py skills/r-board-merge-report/scripts/test_board_numbers.py skills/r-project-setup/scripts/test_check_docs.py skills/r-project-setup/scripts/test_render_docs.py tests/test_hooks.py tests/test_gates.py tests/test_run_arguments.py tests/test_artifact_cleanup.py tests/test_skills_bump.py tests/test_skills_update_ci.py tests/test_test_changed.py tests/test_container_targets.py tests/test_tool_image.py tests/test_gradle_reports.py tests/test_ci_template.py tests/test_release_tag.py tests/test_release_check.py tests/test_release_dispatch.py tests/test_workflow_sync.py tests/test_keyring_token.py tests/test_typecheck.py tests/test_target_logs.py
 TEST_CMD = $(PYTHON) -m unittest $(UNIT_TESTS)
 TEST_CHANGED_CMD = $(PYTHON) skills/r-project-report/scripts/changed_tests.py
 FORMAT_CMD = $(RUFF) format --check
@@ -35,8 +35,8 @@ include skills/r-board-merge-report/merge-report.mk
 include skills/r-github-pipeline/gh.mk
 
 # release-tag belongs to this collection only. It is no skill. The CI job
-# release-tag runs it on a push to main. The merge of the pull request that
-# raises version in apm.yml (R-173) therefore creates the tag vX.Y.Z, and
+# release-tag runs it on a push to main. The merge of the release pull
+# request, which raises version in apm.yml (R-205), creates the tag vX.Y.Z, and
 # the owner no longer tags by hand. A tag pushed with the token of the
 # workflow starts no other workflow. RELEASE_REMOTE is the remote that
 # receives the tag.
@@ -60,6 +60,30 @@ release-tag: ## Tag HEAD with v<version> of apm.yml when that version is higher 
 	git -c user.name="$$name" -c user.email="$$email" tag -a "$$tag" -m "RalfSkills $$tag" HEAD; \
 	git push "$(RELEASE_REMOTE)" "refs/tags/$$tag"; \
 	printf '%s\n' "release-tag: created and pushed $$tag."
+
+# release-check belongs to this collection only (R-205). A pull request
+# of a change leaves version in apm.yml as it is. Only the release pull
+# request changes it, together with docs/releases/ and nothing else. The
+# target compares HEAD with DIFF_BASE of tools.mk, the merge base with
+# the default branch. On main after the merge, that base is HEAD, so the
+# diff is empty.
+
+.PHONY: release-check
+
+# help-group: Delivery
+release-check: ## Fail when the branch changes version in apm.yml and also a file other than apm.yml and docs/releases/
+	@set -eu; \
+	read_version() { sed -n 's/^version:[[:space:]]*\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)[[:space:]]*$$/\1/p' | head -n 1; }; \
+	base=$$($(DIFF_BASE)); \
+	old=$$(git show "$$base:apm.yml" 2>/dev/null | read_version || true); \
+	new=$$(git show HEAD:apm.yml | read_version); \
+	if [ "$$old" = "$$new" ]; then printf '%s\n' "release-check: version $$new is unchanged. This is no release pull request."; exit 0; fi; \
+	others=$$(git diff --name-only "$$base" HEAD -- . ':(exclude)apm.yml' ':(exclude)docs/releases/'); \
+	if [ -n "$$others" ]; then \
+	  printf '%s\n' "release-check: the branch changes version from $$old to $$new and also these files:" $$others "Only the release pull request changes version, and it changes only apm.yml and docs/releases/ (R-205)." >&2; \
+	  exit 1; \
+	fi; \
+	printf '%s\n' "release-check: release pull request from $$old to $$new."
 
 # release-dispatch belongs to this collection only, as release-tag does
 # (R-188). The CI job release-tag runs it after release-tag. When HEAD

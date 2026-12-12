@@ -1,4 +1,4 @@
-requirements[152]{id,title,status,file,owner}:
+requirements[139]{id,title,status,file,owner}:
   R-77,Board merge report,in force,docs/requirements/board-merge-report.md,board-merge-report
   R-78,Board merge,in force,docs/requirements/board-merge.md,board-merge
   R-16,APM skill package,in force,docs/requirements/collection.md,collection
@@ -15,18 +15,17 @@ requirements[152]{id,title,status,file,owner}:
   R-35,Stages stay technology-agnostic,in force,docs/requirements/collection.md,collection
   R-66,Makefile templates of the language skills,in force,docs/requirements/collection.md,collection
   R-122,Include files of the language skills,in force,docs/requirements/collection.md,collection
-  R-108,Plugin r for agents and MCP servers,planned,docs/requirements/collection.md,collection
+  R-108,"Plugin r for agents, personas, and MCP servers",planned,docs/requirements/collection.md,collection
   R-124,Guard hooks,in force,docs/requirements/collection.md,collection
   R-204,Release notes and reports in the repository,in force,docs/requirements/collection.md,collection
+  R-205,Release only on request,in force,docs/requirements/collection.md,collection
+  R-36,Language skills,in force,docs/requirements/collection.md,collection
   R-104,Upgrade one component,in force,docs/requirements/component-upgrade.md,component-upgrade
   R-59,A slice that starts at develop,in force,docs/requirements/develop.md,develop
   R-54,Stages read the accepted ADRs,in force,docs/requirements/develop.md,develop
   R-47,"Method, name, and test hygiene",in force,docs/requirements/develop.md,develop
   R-8,Fast feedback in develop,in force,docs/requirements/develop.md,develop
   R-34,Installed languages are the stack,in force,docs/requirements/develop.md,develop
-  R-144,Regression test fails first,in force,docs/requirements/develop.md,develop
-  R-145,No mock of the step under test,in force,docs/requirements/develop.md,develop
-  R-146,Temporary block in a document,in force,docs/requirements/develop.md,develop
   R-160,A project does not test the collection,in force,docs/requirements/develop.md,develop
   R-169,Pin a tag or a merged commit,in force,docs/requirements/develop.md,develop
   R-42,What a shipment contains,in force,docs/requirements/github-pipeline.md,github-pipeline
@@ -54,29 +53,22 @@ requirements[152]{id,title,status,file,owner}:
   R-185,Only the newest check run of a job counts,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-187,GitHub token from the keyring of the host,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-190,Members of the pod,in force,docs/requirements/github-pipeline.md,github-pipeline
-  R-191,Integration tests with a service,planned,docs/requirements/github-pipeline.md,github-pipeline
+  R-191,Integration tests against the pod,planned,docs/requirements/github-pipeline.md,github-pipeline
   R-193,Tool image cached between the jobs,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-196,workflow-sync ignores the blocks a project deleted,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-198,Local image tags,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-201,Install with an image launcher,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-202,Delivery is the image from the tested build output,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-203,Launcher check under bash 3.2,in force,docs/requirements/github-pipeline.md,github-pipeline
-  R-68,Go,in force,docs/requirements/go.md,go
   R-118,Smoke check of a binary,in force,docs/requirements/go.md,go
-  R-174,Extra arguments of the Go runner,in force,docs/requirements/go.md,go
-  R-39,JVM languages,in force,docs/requirements/jvm.md,jvm
   R-116,Gradle in Podman reaches Podman,in force,docs/requirements/jvm.md,jvm
   R-128,Maven mirror on request,in force,docs/requirements/jvm.md,jvm
   R-159,One Gradle cache for each project,in force,docs/requirements/jvm.md,jvm
-  R-167,Extra arguments of the Gradle runner,in force,docs/requirements/jvm.md,jvm
   R-192,Gradle tool image from the project Containerfile,in force,docs/requirements/jvm.md,jvm
   R-194,One JaCoCo and test report over every Gradle module,in force,docs/requirements/jvm.md,jvm
   R-195,Java code and JUnit test rules,in force,docs/requirements/jvm.md,jvm
-  R-36,Node and TypeScript,in force,docs/requirements/node.md,node
   R-150,Checklist for a new package,in force,docs/requirements/node.md,node
   R-151,Vitest facts,in force,docs/requirements/node.md,node
-  R-181,Default of test-changed for Vitest,in force,docs/requirements/node.md,node
-  R-165,Extra arguments of the Node runner,in force,docs/requirements/node.md,node
   R-197,TypeScript typecheck in make lint,in force,docs/requirements/node.md,node
   R-70,Onboard,in force,docs/requirements/onboard.md,onboard
   R-49,Plan closes a slice,in force,docs/requirements/plan.md,plan
@@ -86,7 +78,7 @@ requirements[152]{id,title,status,file,owner}:
   R-30,Optional subskills,in force,docs/requirements/plan.md,plan
   R-50,When to use an outside project,in force,docs/requirements/plan.md,plan
   R-3,Generated project report,in force,docs/requirements/project-report.md,project-report
-  R-63,Test ids in every language,in force,docs/requirements/project-report.md,project-report
+  R-155,Coverage map and test-changed in each language,in force,docs/requirements/project-report.md,project-report
   R-60,Entry file template,in force,docs/requirements/project-setup.md,project-setup
   R-109,Agents section,in force,docs/requirements/project-setup.md,project-setup
   R-111,Drift check of the skill text,in force,docs/requirements/project-setup.md,project-setup
@@ -111,13 +103,10 @@ requirements[152]{id,title,status,file,owner}:
   R-125,One docs renderer,in force,docs/requirements/project-setup.md,project-setup
   R-127,Gate stamp and pre-push hook,in force,docs/requirements/project-setup.md,project-setup
   R-129,Host mode for a machine without Podman,in force,docs/requirements/project-setup.md,project-setup
-  R-166,Extra arguments of the Python runner,in force,docs/requirements/project-setup.md,project-setup
-  R-186,Runner of a tool without a language skill,in force,docs/requirements/project-setup.md,project-setup
+  R-186,Runners of tools and languages,in force,docs/requirements/project-setup.md,project-setup
   R-199,One tool image for every language,in force,docs/requirements/project-setup.md,project-setup
   R-200,Podman socket for every runner,in force,docs/requirements/project-setup.md,project-setup
-  R-205,Output of a target in a log file,in force,docs/requirements/project-setup.md,project-setup
-  R-37,Python through Make,in force,docs/requirements/python.md,python
-  R-155,pytest coverage map,in force,docs/requirements/python.md,python
+  R-206,Output of a target in a log file,in force,docs/requirements/project-setup.md,project-setup
   R-4,Skill name matches directory,in force,docs/requirements/record.md,record
   R-65,Frontmatter is YAML,in force,docs/requirements/record.md,record
   R-20,record writes ids and documents,in force,docs/requirements/record.md,record
@@ -146,8 +135,6 @@ requirements[152]{id,title,status,file,owner}:
   R-143,Incident review,in force,docs/requirements/review.md,review
   R-162,Review opens the pull request,in force,docs/requirements/review.md,review
   R-168,Merge order in each pull request,in force,docs/requirements/review.md,review
-  R-38,POSIX shell in Make,in force,docs/requirements/shell.md,shell
   R-163,Shell project,in force,docs/requirements/shell.md,shell
-  R-164,Shell coverage and test ids,in force,docs/requirements/shell.md,shell
   R-107,Skills review,in force,docs/requirements/skills-review.md,skills-review
   R-74,System state report,in force,docs/requirements/system-state-report.md,system-state-report

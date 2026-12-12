@@ -2,7 +2,7 @@
 id: H-2026-12-12-make-output-in-logs
 title: Output of a Make target in a log file
 status: started
-adrs: [R-205, R-127]
+adrs: [R-206, R-127]
 skills: [r-develop, r-review, r-record, r-shell]
 roadmap: []
 proposals: []
