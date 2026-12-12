@@ -637,6 +637,16 @@ class InstallLauncher(ContainerCase):
         without = self.make("", "", "-n", "image-ci")
         self.assertNotIn("launcher-check", without.stdout)
 
+    def test_the_launcher_check_refuses_a_relabelled_mount_of_the_caller_directory(
+        self,
+    ):
+        """id: R-201"""
+        before = 'INSTALL_LAUNCHER = 1\nLAUNCH_ARGS = -v "$$PWD:/work:Z" -w /work\n'
+        result = self.make(before, "", "launcher-check")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("LAUNCH_ARGS mounts $PWD with :Z or :z", result.stderr)
+        self.assertIn("--security-opt label=disable", result.stderr)
+
     def test_a_project_with_its_own_install_does_not_clash(self):
         """id: R-201"""
         after = "install:\n\t@echo own-install\nuninstall:\n\t@echo own-uninstall\n"
