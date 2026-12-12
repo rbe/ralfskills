@@ -97,7 +97,7 @@
   <rect class="hinge" x="340" y="360" width="400" height="74" rx="4"/>
   <text class="h acc" x="360" y="384">Make: the only interface</text>
   <text class="c" x="360" y="405">setup · gates · image · run · install</text>
-  <text class="m" x="360" y="424">image tags NAME:local; run starts a pod.</text>
+  <text class="m" x="360" y="424">image tags only NAME:local; run binds the host port of ports.md.</text>
 
   <polyline class="arr" points="340,397 125,397 125,302" marker-end="url(#ah)"/>
   <text class="c" x="234" y="389" text-anchor="middle">make toon, links, ids, req</text>
@@ -130,7 +130,7 @@
 
   <rect class="box" x="895" y="510" width="150" height="50" rx="4"/>
   <text class="t" x="970" y="531" text-anchor="middle">API · registry</text>
-  <text class="t" x="970" y="548" text-anchor="middle">releases</text>
+  <text class="t" x="970" y="548" text-anchor="middle">image registry</text>
 
   <line class="arr" x1="740" y1="225" x2="893" y2="225" marker-end="url(#ah)"/>
   <text class="c" x="817" y="217" text-anchor="middle">git push</text>
