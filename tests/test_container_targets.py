@@ -218,6 +218,16 @@ class ContainerTargets(ContainerCase):
         self.assertTrue(all(int(h) >= 8444 for h in hosts), hosts)
         self.assertTrue(all(i in ("8443", "8080") for i, _ in ports), ports)
 
+    def test_multiarch_host_installs_qemu_user_binfmt_with_a_fallback(self):
+        """id: R-126"""
+        result = self.make("", "", "-n", "multiarch-host")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("apt-get install -y qemu-user-binfmt \\", result.stdout)
+        self.assertIn(
+            "|| sudo DEBIAN_FRONTEND=noninteractive apt-get install -y qemu-user-static binfmt-support",
+            result.stdout,
+        )
+
     def test_stop_removes_the_pod_and_the_container(self):
         """id: R-179"""
         result = self.make("RUN_IMAGE = 1\n", "", "-n", "stop")

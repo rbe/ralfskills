@@ -111,7 +111,8 @@
 # and pushes it with `podman manifest push --all`, so the published image
 # is rebuilt for PLATFORMS at publish time. The version label is the
 # publish version. With more than one platform, publish-container first
-# runs multiarch-host. On Linux it installs qemu-user-static when the
+# runs multiarch-host. On Linux it installs MULTIARCH_PACKAGES
+# (qemu-user-binfmt, else qemu-user-static) when the
 # kernel has no binfmt entry for a foreign platform. On macOS the Podman
 # machine needs nothing. A missing tool stops the target with its name.
 #
@@ -190,7 +191,11 @@ SMOKE_CMD ?= $(if $(strip $(SMOKE_PATH)),$(SMOKE_HTTP_CMD),podman run --rm "$(LO
 IMAGE_CONTEXT ?= .
 IMAGE_PREPARE ?= true
 PLATFORMS ?= linux/amd64,linux/arm64
-MULTIARCH_PACKAGES ?= qemu-user-static binfmt-support
+# Ubuntu 26.04 ships the static QEMU with binfmt entries as qemu-user-binfmt;
+# qemu-user-static is only a virtual package there. Older releases have
+# no qemu-user-binfmt, so the fallback installs the old pair.
+MULTIARCH_PACKAGES ?= qemu-user-binfmt
+MULTIARCH_PACKAGES_FALLBACK ?= qemu-user-static binfmt-support
 PUBLISH_PREPARE ?= if ! podman image inspect "$(LOCAL_IMAGE)" >/dev/null 2>&1; then \
 	  test -f "build/image/$(NAME)-image.tar"; \
 	  podman load -i "build/image/$(NAME)-image.tar"; \
@@ -244,7 +249,8 @@ multiarch-host: ## Make the host able to build the foreign platforms of PLATFORM
 	[ -n "$$missing" ] || exit 0; \
 	if command -v sudo >/dev/null 2>&1 && command -v apt-get >/dev/null 2>&1; then \
 	  sudo apt-get update; \
-	  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y $(MULTIARCH_PACKAGES); \
+	  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y $(MULTIARCH_PACKAGES) \
+	    || sudo DEBIAN_FRONTEND=noninteractive apt-get install -y $(MULTIARCH_PACKAGES_FALLBACK); \
 	else \
 	  printf '%s\n' "multiarch-host: no qemu binfmt entry for$$missing. Install $(MULTIARCH_PACKAGES), or set PLATFORMS= for a single-arch publish." >&2; \
 	  exit 1; \
