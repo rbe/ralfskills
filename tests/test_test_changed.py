@@ -18,7 +18,8 @@ echo "$@" >> "$NODE_LOG"
 
 
 def git_env():
-    return support.git_env("t", TOOLS="host")
+    # LOG_QUIET=0 shows the output of test-changed, as CI does (R-205).
+    return support.git_env("t", TOOLS="host", LOG_QUIET="0")
 
 
 class Project(unittest.TestCase):
@@ -128,7 +129,8 @@ class TestChangedDefault(Project):
         """id: R-181"""
         result = self.run_make("include .claude/skills/r-project-setup/project.mk\n")
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("test-changed: stub", result.stderr)
+        # With LOG_QUIET=0 the log tee sends stderr to stdout.
+        self.assertIn("test-changed: stub", result.stdout + result.stderr)
 
 
 # Stands in for changed_tests.py --print: prints SELECTED, one test a
@@ -175,7 +177,7 @@ class TestChangedRunner(Project):
         """id: R-2"""
         result = self.run_runner("SELECTED=t/a.bats", "SELECT_FAILS=1")
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("no coverage map", result.stderr)
+        self.assertIn("no coverage map", result.stdout + result.stderr)
         self.assertEqual(self.node_calls(), [])
 
     def test_a_runner_of_a_node_project_replaces_the_vitest_default(self):

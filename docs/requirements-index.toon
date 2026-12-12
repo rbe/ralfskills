@@ -1,4 +1,4 @@
-requirements[151]{id,title,status,file,owner}:
+requirements[152]{id,title,status,file,owner}:
   R-77,Board merge report,in force,docs/requirements/board-merge-report.md,board-merge-report
   R-78,Board merge,in force,docs/requirements/board-merge.md,board-merge
   R-16,APM skill package,in force,docs/requirements/collection.md,collection
@@ -115,6 +115,7 @@ requirements[151]{id,title,status,file,owner}:
   R-186,Runner of a tool without a language skill,in force,docs/requirements/project-setup.md,project-setup
   R-199,One tool image for every language,in force,docs/requirements/project-setup.md,project-setup
   R-200,Podman socket for every runner,in force,docs/requirements/project-setup.md,project-setup
+  R-205,Output of a target in a log file,in force,docs/requirements/project-setup.md,project-setup
   R-37,Python through Make,in force,docs/requirements/python.md,python
   R-155,pytest coverage map,in force,docs/requirements/python.md,python
   R-4,Skill name matches directory,in force,docs/requirements/record.md,record
