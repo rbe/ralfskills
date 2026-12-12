@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-12-no-old-board
 title: The collection drops the old board and merges repeated rows
-status: open
+status: closed
 adrs: [R-3, R-4, R-24, R-30, R-56, R-58, R-61, R-71, R-75, R-76, R-77, R-94, R-98, R-168, R-178, R-179, R-180, R-194]
 skills: [r-develop, r-review, r-record]
 roadmap: []
@@ -26,4 +26,4 @@ Deleted rows: R-5, R-21, and R-29 of the old board, R-147 to R-149, and R-131 to
 
 ## Release
 
-Not invoked yet.
+The owner merged ralfskills#97 on 12 December 2026. `apm.yml` kept 0.35.1, so no tag was created. The task was closed after the merge in a second pull request. The projects drop `r-migrate-docs` before the next tag.
