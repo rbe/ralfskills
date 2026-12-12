@@ -16,7 +16,7 @@ The owner decided the rule to stay inside the GitHub quotas. `r-plan` was not in
 
 ## Develop
 
-[R-121](../requirements/github-pipeline.md#r-121) is the rule. In the three workflow templates, a `publish-*` job runs on a push to the default branch only when `vars.AUTO_PUBLISH == 'true'`, and always on `workflow_dispatch`. No Make target reads the flag. `publish-client.yml` stays tag and dispatch only. [R-94](../requirements/github-pipeline.md#r-94), [R-57](../requirements/release.md#r-57), `r-release`, the references, and the `CLAUDE.md` template changed. The template says `with a manual publish`.
+R-121 is the rule. In the three workflow templates, a `publish-*` job runs on a push to the default branch only when `vars.AUTO_PUBLISH == 'true'`, and always on `workflow_dispatch`. No Make target reads the flag. `publish-client.yml` stays tag and dispatch only. [R-94](../requirements/github-pipeline.md#r-94), [R-57](../requirements/release.md#r-57), `r-release`, the references, and the `CLAUDE.md` template changed. The template says `with a manual publish`.
 
 ## Review
 

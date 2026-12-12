@@ -15,7 +15,7 @@ Each tag `vX.Y.Z` of this collection has a row. A release note `vX.Y.Z.md` in th
 | v0.31.0 | 2026-12-09 | [v0.31.md](v0.31.md) | See the note. |
 | v0.30.0 | 2026-12-08 |  | The CI of the collection starts `skills-update` in the projects when it creates a tag ([R-188](../requirements/collection.md#r-188)). |
 | v0.29.0 | 2026-12-07 |  | `make gh-token` reads the GitHub token from the keyring of the host, and `$(GH_TOKEN_FROM_KEYRING)` passes it as `GH_TOKEN` ([R-187](../requirements/github-pipeline.md#r-187)). |
-| v0.28.0 | 2026-12-07 |  | `$(TOOL_RUN)` runs a tool that no language skill covers ([R-186](../requirements/project-setup.md#r-186)). `COVERAGE_CMD` of the Gradle template runs `jacoco_summary.py` ([R-157](../requirements/jvm.md#r-157)). |
+| v0.28.0 | 2026-12-07 |  | `$(TOOL_RUN)` runs a tool that no language skill covers ([R-186](../requirements/project-setup.md#r-186)). `COVERAGE_CMD` of the Gradle template runs `jacoco_summary.py` (R-157). |
 | v0.27.0 | 2026-12-07 | [v0.27.0.md](v0.27.0.md) | See the note. |
 | v0.26.4 | 2026-12-07 |  | The README and `r-github-pipeline` describe workflow-sync, SKILLS_TOKEN, and CHECKS_TOKEN. |
 | v0.26.3 | 2026-12-07 | [v0.26.md](v0.26.md) | See the note. |

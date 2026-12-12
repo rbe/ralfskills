@@ -16,7 +16,7 @@ The owner answered the open points. The id counters of `docs/ids.yaml` replace t
 
 ## Develop
 
-`NAME` is derived once from the remote `origin`, or else from the directory name. `PACKAGE` defaults to `GITHUB_REPOSITORY`. `container.mk` passes `PODMAN_NET_ARGS` to `podman build`. [R-42](../requirements/github-pipeline.md#r-42), [R-46](../requirements/github-pipeline.md#r-46), and [R-71](../requirements/project-setup.md#r-71) say what the files now do. The new planned row [R-86](../requirements/board-merge-report.md#r-86) waits for an owner decision.
+`NAME` is derived once from the remote `origin`, or else from the directory name. `PACKAGE` defaults to `GITHUB_REPOSITORY`. `container.mk` passes `PODMAN_NET_ARGS` to `podman build`. [R-42](../requirements/github-pipeline.md#r-42), [R-46](../requirements/github-pipeline.md#r-46), and [R-71](../requirements/project-setup.md#r-71) say what the files now do. The new planned row R-86 waits for an owner decision.
 
 ## Review
 

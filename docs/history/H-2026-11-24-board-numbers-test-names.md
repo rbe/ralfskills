@@ -12,11 +12,11 @@ proposals: []
 
 ## Plan
 
-The owner decided the planned row [R-86](../requirements/board-merge-report.md#r-86) with choice 1. `make board-numbers` prints the names of the tests of an id, not only their count.
+The owner decided the planned row R-86 with choice 1. `make board-numbers` prints the names of the tests of an id, not only their count.
 
 ## Develop
 
-`board_numbers.py` has a new last column `names`. It lists each test that carries the id, as `file::name`. The column `tests` keeps the count. [R-86](../requirements/board-merge-report.md#r-86) is `in force`, and [R-77](../requirements/board-merge-report.md#r-77) names the column.
+`board_numbers.py` has a new last column `names`. It lists each test that carries the id, as `file::name`. The column `tests` keeps the count. R-86 is `in force`, and [R-77](../requirements/board-merge-report.md#r-77) names the column.
 
 ## Review
 

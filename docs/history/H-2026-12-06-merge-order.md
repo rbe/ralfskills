@@ -16,7 +16,7 @@ The slice starts from P-1. On 6 December 2026 the owner chose all five recommend
 
 ## Develop
 
-`r-review` step 15 writes the block `Merge order`, described in `references/merge-order.md`. `r-develop` and `r-release` have the pin, draft, merge commit, and tag rules. [R-168](../requirements/review.md#r-168) to [R-172](../requirements/review.md#r-172) are in force. Five tests in `test_project_report.py` name them. python: the language skill for the test file.
+`r-review` step 15 writes the block `Merge order`, described in `references/merge-order.md`. `r-develop` and `r-release` have the pin, draft, merge commit, and tag rules. [R-168](../requirements/review.md#r-168) to R-172 are in force. Five tests in `test_project_report.py` name them. python: the language skill for the test file.
 
 ## Review
 

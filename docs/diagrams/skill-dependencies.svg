@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="660" viewBox="0 0 1080 660" role="img" aria-label="Skill dependencies. r-onboard uses r-migrate-docs, r-github-pipeline, r-project-setup and r-record. r-component-upgrade uses r-plan and the language skills. r-board-merge uses r-board-merge-report. r-system-state-report uses r-project-report. r-plan reads the check skills. r-develop uses the language skills. r-review reads the check skills, r-project-report and r-github-pipeline. r-release uses r-github-pipeline. r-github-pipeline uses the language templates and includes the makefiles of r-project-setup. The language skills, r-record, r-project-report, r-migrate-docs and r-board-merge-report include makefiles of r-project-setup. The language skills run the coverage scripts of r-project-report. Most skills ask r-record for ids and board documents. r-skills-review uses no other skill.">
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="660" viewBox="0 0 1080 660" role="img" aria-label="Skill dependencies. r-onboard uses r-github-pipeline, r-project-setup and r-record. r-component-upgrade uses r-plan and the language skills. r-board-merge uses r-board-merge-report. r-system-state-report uses r-project-report. r-plan reads the check skills. r-develop uses the language skills. r-review reads the check skills, r-project-report and r-github-pipeline. r-release uses r-github-pipeline. r-github-pipeline uses the language templates and includes the makefiles of r-project-setup. The language skills, r-record, r-project-report and r-board-merge-report include makefiles of r-project-setup. The language skills run the coverage scripts of r-project-report. Most skills ask r-record for ids and board documents. r-skills-review uses no other skill.">
   <title>Which skill uses which skill</title>
 <style>
   svg { --bg: #f5f6f8; --surface: #ffffff; --fg: #1b2230; --muted: #586377; --line: #c3cad6; --accent: #a8500a; --accent-bg: #fbeedd; }
@@ -40,8 +40,6 @@
       <text class="row" x="20" y="432">BASE SKILLS</text>
 
       <!-- ===== Edges (drawn first, boxes cover the ends) ===== -->
-      <!-- r-onboard -> r-migrate-docs -->
-      <line class="dep" x1="110" y1="72" x2="110" y2="158" marker-end="url(#dh)"/>
       <!-- r-onboard -> r-github-pipeline -->
       <polyline class="dep" points="170,72 170,118 765,118 765,158" marker-end="url(#dh)"/>
       <!-- r-component-upgrade -> r-plan -->
@@ -83,8 +81,6 @@
       <line class="mk" x1="145" y1="484" x2="145" y2="538" marker-start="url(#dha)" marker-end="url(#dha)"/>
       <!-- r-project-report <-> r-project-setup -->
       <line class="mk" x1="930" y1="484" x2="930" y2="538" marker-start="url(#dha)" marker-end="url(#dha)"/>
-      <!-- r-migrate-docs <-> r-project-setup -->
-      <line class="mk" x1="48" y1="204" x2="48" y2="538" marker-start="url(#dha)" marker-end="url(#dha)"/>
       <!-- r-board-merge-report <-> r-project-setup -->
       <line class="mk" x1="1048" y1="204" x2="1048" y2="538" marker-start="url(#dha)" marker-end="url(#dha)"/>
 
@@ -102,8 +98,6 @@
       <text class="c" x="975" y="56" text-anchor="middle">r-board-merge</text>
 
       <!-- ===== Row B: stages and helpers ===== -->
-      <rect class="box" x="40" y="160" width="140" height="42" rx="4"/>
-      <text class="c" x="110" y="186" text-anchor="middle">r-migrate-docs</text>
       <rect class="box" x="200" y="160" width="90" height="42" rx="4"/>
       <text class="c" x="245" y="186" text-anchor="middle">r-plan</text>
       <rect class="box" x="310" y="160" width="80" height="42" rx="4"/>
