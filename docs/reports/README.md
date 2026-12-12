@@ -6,6 +6,7 @@ The reports of 26 November to 11 December 2026 were written first as pages or do
 
 | Report | Date | What it holds |
 | --- | --- | --- |
+| [token-cost-2026-12-12.md](token-cost-2026-12-12.md) | 2026-12-12 | Token cost of RalfSkills for agents: the largest reads, make output, and the TOON indexes |
 | [adoption-2026-12-12-v18.md](adoption-2026-12-12-v18.md) | 2026-12-12 | Adoption audit, version 18: the pins, pull requests, CI, and images of the 10 projects at v0.35.1 |
 | [adoption-2026-12-11-v17.md](adoption-2026-12-11-v17.md) | 2026-12-11 | Adoption audit, version 17: image-only delivery, the lower-case image name, v0.34.0 |
 | [ghcr-launcher-2026-12-11.md](ghcr-launcher-2026-12-11.md) | 2026-12-11 | GHCR publish gaps, launcher failures, and the port table proposal |
