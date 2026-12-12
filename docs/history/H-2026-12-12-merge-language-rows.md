@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-12-merge-language-rows
 title: The collection merges runner, language, coverage, and test rows
-status: open
+status: closed
 adrs: [R-1, R-36, R-47, R-52, R-108, R-155, R-169, R-186, R-191]
 skills: [r-develop, r-review, r-record]
 roadmap: []
@@ -23,3 +23,5 @@ Merged rows: R-165, R-166, R-167, and R-174 into [R-186](../requirements/project
 `make gates` passed with `TOOLS=host` in a cloud session on 12 December 2026, with 472 tests. Podman did not run.
 
 ## Release
+
+The owner merged ralfskills#105 on 12 December 2026. It did not raise `version`, so no tag was created. The task was closed after the merge in a second pull request.
