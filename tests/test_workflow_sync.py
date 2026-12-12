@@ -205,7 +205,7 @@ class DefaultOfSdlcCi(Project):
         return result.stdout.split()
 
     def test_the_default_holds_docs_when_render_docs_is_one(self):
-        """id: R-184"""
+        """id: R-98"""
         self.assertEqual(
             self.targets("1"),
             "setup build editorconfig format lint test integration coverage "
@@ -213,7 +213,7 @@ class DefaultOfSdlcCi(Project):
         )
 
     def test_the_default_leaves_docs_out_when_render_docs_is_not_one(self):
-        """id: R-184"""
+        """id: R-98"""
         for value in ("", "0"):
             self.assertEqual(
                 self.targets(value),
@@ -222,7 +222,7 @@ class DefaultOfSdlcCi(Project):
             )
 
     def test_a_project_value_of_sdlc_ci_is_kept(self):
-        """id: R-184"""
+        """id: R-98"""
         self.assertEqual(self.targets("", "SDLC_CI = setup docs\n"), ["setup", "docs"])
 
 

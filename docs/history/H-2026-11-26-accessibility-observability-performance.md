@@ -16,7 +16,7 @@ On 2026-11-26 the owner chose to extend `ux-ui-design` with accessibility checks
 
 ## Develop
 
-`ux-ui-design` has two more questions and nine checks. [R-33](../requirements/ux-ui-design.md#r-33) holds the new text. [R-102](../requirements/observability.md#r-102) is the rule for `observability`, and [R-103](../requirements/performance.md#r-103) the rule for `performance`. The baseline rule moved there from [R-48](../requirements/review.md#r-48). [R-30](../requirements/plan.md#r-30) and the entry files name the two new skills.
+`ux-ui-design` has two more questions and nine checks. R-33 holds the new text. R-102 is the rule for `observability`, and R-103 the rule for `performance`. The baseline rule moved there from [R-48](../requirements/review.md#r-48). [R-30](../requirements/plan.md#r-30) and the entry files name the two new skills.
 
 ## Review
 

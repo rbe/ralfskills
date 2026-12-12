@@ -101,7 +101,7 @@ class ContainerTargets(ContainerCase):
         self.assertNotIn("podman image exists", out)
 
     def test_pod_names_a_pod_and_without_members_starts_none(self):
-        """id: R-189"""
+        """id: R-179"""
         result = self.make("RUN_IMAGE = 1\nPOD = mypod\n", "", "-n", "run")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('podman pod create --name "mypod"', result.stdout)

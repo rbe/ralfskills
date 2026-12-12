@@ -17,7 +17,7 @@ issues: []
 
 ## Develop
 
-The skill `system-state-report` was copied and changed in six places. The communication contract replaces two shorter paragraphs, and D-14 records that choice. [R-51](../requirements/collection.md#r-51) says no `SKILL.md` restates the contract. [R-74](../requirements/system-state-report.md#r-74) states the skill.
+The skill `system-state-report` was copied and changed in six places. The communication contract replaces two shorter paragraphs, and D-14 records that choice. R-51 says no `SKILL.md` restates the contract. [R-74](../requirements/system-state-report.md#r-74) states the skill.
 
 ## Review
 

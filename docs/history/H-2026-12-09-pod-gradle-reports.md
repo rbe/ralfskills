@@ -18,7 +18,7 @@ Two choices were made by the agent without a card. CI keeps the tool image in th
 
 ## Develop
 
-- [R-189](../requirements/github-pipeline.md#r-189) and [R-190](../requirements/github-pipeline.md#r-190): `run` of `container.mk` starts the image in the pod `POD`, and `POD_MEMBERS_CMD` adds containers. [R-179](../requirements/github-pipeline.md#r-179) names the pod.
+- R-189 and [R-190](../requirements/github-pipeline.md#r-190): `run` of `container.mk` starts the image in the pod `POD`, and `POD_MEMBERS_CMD` adds containers. [R-179](../requirements/github-pipeline.md#r-179) names the pod.
 - [R-192](../requirements/jvm.md#r-192) and [R-193](../requirements/github-pipeline.md#r-193): `jvm.mk` builds or loads the image of `gradle/Containerfile`, and the workflow template caches its tar between the jobs.
 - [R-194](../requirements/jvm.md#r-194): `reports.gradle` adds `jacocoRepoReport` and `testRepoReport`, and the template `COVERAGE_CMD` uses them.
 - [R-195](../requirements/jvm.md#r-195): `references/java.md` holds the Java and JUnit rules.

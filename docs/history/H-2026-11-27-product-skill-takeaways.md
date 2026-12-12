@@ -16,7 +16,7 @@ The owner approved the 13 takeaways of the cleanup review of one product skill s
 
 ## Develop
 
-`r-api-design` has five new questions and checks. `r-privacy` has two checks. `r-ux-ui-design` has one question and five checks. `r-review` has an incident section. `r-develop` has three rules. `r-node` has the upgrade order, the risks, the file list of a Node major change, a package checklist, and the Vitest facts. `make ids` now checks the frontmatter and the status of each ADR file. Each rule is one row, [R-131](../requirements/api-design.md#r-131) to [R-152](../requirements/record.md#r-152).
+`r-api-design` has five new questions and checks. `r-privacy` has two checks. `r-ux-ui-design` has one question and five checks. `r-review` has an incident section. `r-develop` has three rules. `r-node` has the upgrade order, the risks, the file list of a Node major change, a package checklist, and the Vitest facts. `make ids` now checks the frontmatter and the status of each ADR file. Each rule is one row, R-131 to R-152.
 
 ## Review
 

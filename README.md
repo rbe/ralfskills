@@ -11,12 +11,11 @@ Install so the files land in `.claude/skills/`. That is the APM target `claude`.
 An agent reads `CLAUDE.md`, loads the skill that the task needs, and types only `make` and Git. Make runs every tool in a Podman image. GitHub Actions runs the same Make targets. The orange box is the one point that every command passes. So a gate gives the same result on a laptop and on GitHub. The dashed arrow means that the makefiles come from the installed skills.
 
 1. You ask for a change. The agent reads `CLAUDE.md`, which holds the general rules and the names of the skills.
-2. The agent runs `make old-board`. If old documents such as `docs/DECISIONS.md` exist, the only skill is `r-migrate-docs`.
-3. `r-plan` asks you questions, one at a time, and names the boundary of the change. A request that names a file or a failing test starts at `r-develop`.
-4. `r-develop` changes the code and the tests with the language skill. It runs `make coverage` and `make test-changed` for fast feedback. `r-review` runs `make gates` once: the six gates, then a stamp `build/gates.ok`. `make setup`, `make gates`, and `make test-changed` install a git pre-push hook. The hook refuses a push when the stamp is missing, or when the pushed commit differs from the stamped content outside the board files. Each target starts a Podman image. On a machine without Podman, such as a cloud session, `TOOLS=host make setup` installs the pinned tools, and `TOOLS=host` runs them from `PATH`.
-5. `r-review` runs the gates again and checks the change against the accepted rules of the board.
-6. `r-release` commits and pushes. The push starts the workflow, and the workflow runs the same targets. `make ci-status` reads the result.
-7. In each stage, `r-record` writes the ids and the board documents under `docs/`.
+2. `r-plan` asks you questions, one at a time, and names the boundary of the change. A request that names a file or a failing test starts at `r-develop`.
+3. `r-develop` changes the code and the tests with the language skill. It runs `make coverage` and `make test-changed` for fast feedback. `r-review` runs `make gates` once: the six gates, then a stamp `build/gates.ok`. `make setup`, `make gates`, and `make test-changed` install a git pre-push hook. The hook refuses a push when the stamp is missing, or when the pushed commit differs from the stamped content outside the board files. Each target starts a Podman image. On a machine without Podman, such as a cloud session, `TOOLS=host make setup` installs the pinned tools, and `TOOLS=host` runs them from `PATH`.
+4. `r-review` runs the gates again and checks the change against the accepted rules of the board.
+5. `r-release` commits and pushes. The push starts the workflow, and the workflow runs the same targets. `make ci-status` reads the result.
+6. In each stage, `r-record` writes the ids and the board documents under `docs/`.
 
 The diagram is `docs/diagrams/collection-map.svg`. A change that alters what it shows updates it in the same commit.
 
@@ -24,7 +23,7 @@ The diagram is `docs/diagrams/collection-map.svg`. A change that alters what it 
 
 The skills are the folders under [`skills/`](skills/). Each folder has a `SKILL.md` whose `description` says what the skill covers and when to use it. `CLAUDE.md` names the stages, the other skills, the language skills, and the subskills.
 
-The `name` in each skill's frontmatter matches its directory. A project installs the stages, `r-record`, `r-project-setup`, `r-project-report`, the language skills it uses, and the subskills it wants. It installs `r-github-pipeline` when it publishes through GitHub. It installs `r-migrate-docs` when the old board is still present, and it runs that skill before the others.
+The `name` in each skill's frontmatter matches its directory. A project installs the stages, `r-record`, `r-project-setup`, `r-project-report`, the language skills it uses, and the subskills it wants. It installs `r-github-pipeline` when it publishes through GitHub.
 
 `r-project-setup` and `r-github-pipeline` each have setup mode and report mode, written in the skill. Setup mode changes only what is missing or off the contract. Report mode names what matches and what is missing, and it changes nothing.
 
@@ -34,17 +33,17 @@ The rules that hold for every skill stand once, in the `<general_rules>` block o
 
 ## Which skill uses which skill
 
-![Skill dependencies. r-onboard uses r-migrate-docs, r-github-pipeline, r-project-setup, and r-record. r-component-upgrade uses r-plan and the language skills. r-board-merge uses r-board-merge-report. r-system-state-report uses r-project-report. r-plan and r-review read the check skills. r-develop uses the language skills. r-review also uses r-project-report and r-github-pipeline. r-release uses r-github-pipeline. Makefiles of the language skills, r-github-pipeline, r-record, r-project-report, r-migrate-docs, and r-board-merge-report include makefiles of r-project-setup. r-skills-review uses no other skill.](docs/diagrams/skill-dependencies.svg)
+![Skill dependencies. r-onboard uses r-github-pipeline, r-project-setup, and r-record. r-component-upgrade uses r-plan and the language skills. r-board-merge uses r-board-merge-report. r-system-state-report uses r-project-report. r-plan and r-review read the check skills. r-develop uses the language skills. r-review also uses r-project-report and r-github-pipeline. r-release uses r-github-pipeline. Makefiles of the language skills, r-github-pipeline, r-record, r-project-report, and r-board-merge-report include makefiles of r-project-setup. r-skills-review uses no other skill.](docs/diagrams/skill-dependencies.svg)
 
 An arrow goes from a skill to a skill that it needs. A solid arrow means that a step of the skill reads or invokes the other skill. A dashed orange arrow means that a makefile includes a file of the other skill, or a recipe runs its script. A dashed arrow with two heads means that each skill uses a file of the other. Most skills ask `r-record` for ids and board documents, so a badge R replaces those arrows. A badge S marks a skill whose step invokes `r-project-setup`.
 
-1. `r-onboard` runs `r-migrate-docs`, `r-project-setup`, and `r-github-pipeline`, then asks `r-record` to write the rules that the project follows.
+1. `r-onboard` runs `r-project-setup` and `r-github-pipeline`, then asks `r-record` to write the rules that the project follows.
 2. `r-component-upgrade` reads `references/upgrade.md` of the language skill. A major version step runs `r-plan` first.
 3. `r-plan` asks the questions of each check skill, and `r-review` runs its checks, as `docs/skill-index.toon` lists. `r-develop` invokes the language skill of the files in hand.
 4. `r-review` runs `make project-report` of `r-project-report` and reads the contract reference of `r-github-pipeline`. `r-release` invokes `r-github-pipeline` when delivery changes.
 5. `r-board-merge` applies the findings of `r-board-merge-report`. `r-system-state-report` runs `make project-report`.
 6. `sdlc.mk` of `r-github-pipeline` includes `project.mk` of `r-project-setup`. Each Makefile template of a language skill includes `project.mk`, and its coverage command runs a script of `r-project-report`.
-7. `project.mk` includes `report.mk`, `index.mk`, `migrate.mk`, and `merge-report.mk` when their skill is installed. Each of these files includes a makefile of `r-project-setup`.
+7. `project.mk` includes `report.mk`, `index.mk`, and `merge-report.mk` when their skill is installed. Each of these files includes a makefile of `r-project-setup`.
 
 The diagram is `docs/diagrams/skill-dependencies.svg`. A change that alters what it shows updates it in the same commit.
 
@@ -105,12 +104,11 @@ The host needs GNU Make 3.81 or newer, Git, and Podman. It needs no other tool: 
 `r-onboard` does these steps, and each one is a skill that you can also start alone:
 
 1. It checks that Make, Git, and Podman run on the machine, with `make -f .claude/skills/r-project-setup/doctor.mk doctor`. Once the Makefile has the include, `make doctor` is the same check, and `make setup` runs it first.
-2. It reads the project: the language, the old board, the remote, and the tests. It asks you only what the files do not tell, such as how the project ships.
-3. It runs `r-migrate-docs` when `docs/BUGS.md`, `docs/WAVES.md`, `docs/FEATURES.md`, `docs/DECISIONS.md`, `docs/KNOWN_ISSUES.md`, or their directories, or `AGENTS.md` exist, and commits the new board. `make old-board` tests those eight paths and a `docs/ROADMAP.md` in the old line form, which has a line that starts with `- `. It fails when one of these nine checks finds something. In a project with an old board, `make old-board` fails first, as designed, and the only skill is then `r-migrate-docs`.
-4. It runs `r-project-setup` in report mode, then in setup mode. Setup mode asks how the project ships, copies the Makefile template of the language, and runs the tooling target of that language: `make node-tooling`, `make python-tooling`, `make jvm-tooling`, `make go-tooling`, or `make shell-tooling`. It writes `CLAUDE.md`, `.editorconfig`, and `.gitignore`, and commits with `.claude/skills/`, `apm.yml`, and `apm.lock.yaml`.
-5. When the project publishes through GitHub, it runs `r-github-pipeline`: one workflow, a `Containerfile`, and the targets of the pipeline.
-6. It records each rule the project already follows as an ADR or a requirement row, and gives each existing test the `id:` of the row it proves.
-7. It runs every gate. It stops when one fails.
+2. It reads the project: the language, the remote, and the tests. It asks you only what the files do not tell, such as how the project ships.
+3. It runs `r-project-setup` in report mode, then in setup mode. Setup mode asks how the project ships, copies the Makefile template of the language, and runs the tooling target of that language: `make node-tooling`, `make python-tooling`, `make jvm-tooling`, `make go-tooling`, or `make shell-tooling`. It writes `CLAUDE.md`, `.editorconfig`, and `.gitignore`, and commits with `.claude/skills/`, `apm.yml`, and `apm.lock.yaml`.
+4. When the project publishes through GitHub, it runs `r-github-pipeline`: one workflow, a `Containerfile`, and the targets of the pipeline.
+5. It records each rule the project already follows as an ADR or a requirement row, and gives each existing test the `id:` of the row it proves.
+6. It runs every gate. It stops when one fails.
 
 Then the first slice starts with `r-plan`. From here on, a person and the agent type only `make <target>` and Git commands. A typed tool of POSIX `sh`, such as `tail` or `grep`, may only shorten or search output, and writes no file.
 
@@ -193,7 +191,6 @@ The workflow of `r-github-pipeline` runs on a push to any branch. Its `setup` jo
 3. Run the test on the work branch. The pull request targets read the base branch from `DEFAULT_BRANCH`. Without it, they use the default branch of the repository and would open the pull request into `main`. A value on the command line replaces the value that Make finds. Set `GH_TOKEN` or `GITHUB_TOKEN` in the environment.
 
    ```sh
-   make old-board
    make editorconfig
    make format
    make lint
@@ -206,7 +203,7 @@ The workflow of `r-github-pipeline` runs on a push to any branch. Its `setup` jo
    make pull-request-merge WAIT=1 DEFAULT_BRANCH=claude/framework-test-base
    ```
 
-   If `make old-board` fails, run the skill `r-migrate-docs` first, as `CLAUDE.md` says. `make ci-status WAIT=1` fails unless the run of the pushed commit passed. `make pull-request-merge` merges only when every check of the pull request passed. The merge is a push to the base branch, so it starts a second run. Pass `DEFAULT_BRANCH=claude/framework-test-base` to `make coverage` and `make test-changed` too when you want them to compare with the base branch.
+   `make ci-status WAIT=1` fails unless the run of the pushed commit passed. `make pull-request-merge` merges only when every check of the pull request passed. The merge is a push to the base branch, so it starts a second run. Pass `DEFAULT_BRANCH=claude/framework-test-base` to `make coverage` and `make test-changed` too when you want them to compare with the base branch.
 
 4. Use the branches again for the next test:
 
@@ -257,13 +254,12 @@ dependencies:
         - r-skills-review         # finds overlaps between skills
         - r-component-upgrade     # updates one component to a newer version
         - r-github-pipeline   # when the project publishes through GitHub
-        - r-migrate-docs      # when the old board is still present
         - r-node              # or r-python, r-jvm, r-go: the language skills the project uses
         - r-shell
         - r-security
 ```
 
-A Make-only repository leaves `r-github-pipeline` out. A repository that still has `docs/BUGS.md`, `docs/WAVES.md`, `docs/FEATURES.md`, `docs/DECISIONS.md`, `docs/KNOWN_ISSUES.md`, `docs/bugs/`, `docs/waves/`, or `docs/features/` adds `r-migrate-docs` and runs it first.
+A Make-only repository leaves `r-github-pipeline` out.
 
 `apm install` does not write `CLAUDE.md`. `apm compile` for the target `claude` keeps a `CLAUDE.md` that a person wrote and prints a warning. That was tested with APM 0.36.1. `r-project-setup` owns the entry file. APM adds `apm_modules/` to `.gitignore`. It also creates `.apm-local/`, which has its own `.gitignore`.
 

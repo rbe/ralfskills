@@ -17,7 +17,7 @@ issues: []
 
 ## Develop
 
-[R-1](../requirements/record.md#r-1) to [R-64](../requirements/project-report.md#r-64) are the requirement rows. [R-16](../requirements/collection.md#r-16) to [R-52](../requirements/collection.md#r-52) are the owner's list. [R-57](../requirements/release.md#r-57) to [R-64](../requirements/project-report.md#r-64) are new. `make decision-log` writes the decision log. Row D-7 was deleted. Python and shell are the language skills.
+[R-1](../requirements/record.md#r-1) to R-64 are the requirement rows. [R-16](../requirements/collection.md#r-16) to [R-52](../requirements/collection.md#r-52) are the owner's list. [R-57](../requirements/release.md#r-57) to R-64 are new. `make decision-log` writes the decision log. Row D-7 was deleted. Python and shell are the language skills.
 
 ## Review
 

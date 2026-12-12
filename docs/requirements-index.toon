@@ -1,12 +1,5 @@
-requirements[195]{id,title,status,file,owner}:
-  R-10,API shape questions,in force,docs/requirements/api-design.md,api-design
-  R-131,Error status is kept,in force,docs/requirements/api-design.md,api-design
-  R-132,5xx body is generic,in force,docs/requirements/api-design.md,api-design
-  R-133,Missing record answers 404,in force,docs/requirements/api-design.md,api-design
-  R-134,Record verbs and statuses,in force,docs/requirements/api-design.md,api-design
-  R-135,"One error handler, no HTML on the API",in force,docs/requirements/api-design.md,api-design
+requirements[151]{id,title,status,file,owner}:
   R-77,Board merge report,in force,docs/requirements/board-merge-report.md,board-merge-report
-  R-86,Test names in the output of `make board-numbers`,in force,docs/requirements/board-merge-report.md,board-merge-report
   R-78,Board merge,in force,docs/requirements/board-merge.md,board-merge
   R-16,APM skill package,in force,docs/requirements/collection.md,collection
   R-17,Install path and agent-agnostic text,in force,docs/requirements/collection.md,collection
@@ -22,8 +15,6 @@ requirements[195]{id,title,status,file,owner}:
   R-35,Stages stay technology-agnostic,in force,docs/requirements/collection.md,collection
   R-66,Makefile templates of the language skills,in force,docs/requirements/collection.md,collection
   R-122,Include files of the language skills,in force,docs/requirements/collection.md,collection
-  R-51,Communication contract,in force,docs/requirements/collection.md,collection
-  R-105,Skill names start with r-,in force,docs/requirements/collection.md,collection
   R-108,Plugin r for agents and MCP servers,planned,docs/requirements/collection.md,collection
   R-124,Guard hooks,in force,docs/requirements/collection.md,collection
   R-204,Release notes and reports in the repository,in force,docs/requirements/collection.md,collection
@@ -49,9 +40,7 @@ requirements[195]{id,title,status,file,owner}:
   R-99,CI status and pull request targets,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-115,Ports of the host and the container,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-117,Publish the client package,in force,docs/requirements/github-pipeline.md,github-pipeline
-  R-119,Smoke check of a web image,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-120,Check a tag before it is pushed,in force,docs/requirements/github-pipeline.md,github-pipeline
-  R-121,Only a human publishes a large artifact by default,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-123,No CI run for a push of board files only,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-126,Images for two platforms,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-154,Gradle cache and Maven mirror in CI,in force,docs/requirements/github-pipeline.md,github-pipeline
@@ -62,10 +51,8 @@ requirements[195]{id,title,status,file,owner}:
   R-179,Run and stop targets for the image,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-161,One token for private git dependencies,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-183,Workflow files follow the templates,in force,docs/requirements/github-pipeline.md,github-pipeline
-  R-184,Default of SDLC_CI,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-185,Only the newest check run of a job counts,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-187,GitHub token from the keyring of the host,in force,docs/requirements/github-pipeline.md,github-pipeline
-  R-189,Pod of a web image,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-190,Members of the pod,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-191,Integration tests with a service,planned,docs/requirements/github-pipeline.md,github-pipeline
   R-193,Tool image cached between the jobs,in force,docs/requirements/github-pipeline.md,github-pipeline
@@ -80,64 +67,45 @@ requirements[195]{id,title,status,file,owner}:
   R-39,JVM languages,in force,docs/requirements/jvm.md,jvm
   R-116,Gradle in Podman reaches Podman,in force,docs/requirements/jvm.md,jvm
   R-128,Maven mirror on request,in force,docs/requirements/jvm.md,jvm
-  R-156,JaCoCo paths from the repository root,in force,docs/requirements/jvm.md,jvm
-  R-157,JaCoCo coverage summary,in force,docs/requirements/jvm.md,jvm
   R-159,One Gradle cache for each project,in force,docs/requirements/jvm.md,jvm
   R-167,Extra arguments of the Gradle runner,in force,docs/requirements/jvm.md,jvm
   R-192,Gradle tool image from the project Containerfile,in force,docs/requirements/jvm.md,jvm
   R-194,One JaCoCo and test report over every Gradle module,in force,docs/requirements/jvm.md,jvm
   R-195,Java code and JUnit test rules,in force,docs/requirements/jvm.md,jvm
-  R-5,Only r-migrate-docs reads the old board,in force,docs/requirements/migrate-docs.md,migrate-docs
-  R-29,r-migrate-docs scope,in force,docs/requirements/migrate-docs.md,migrate-docs
   R-36,Node and TypeScript,in force,docs/requirements/node.md,node
-  R-147,Order of a major upgrade,in force,docs/requirements/node.md,node
-  R-148,Risks of a major upgrade,in force,docs/requirements/node.md,node
-  R-149,Files of a Node major change,in force,docs/requirements/node.md,node
   R-150,Checklist for a new package,in force,docs/requirements/node.md,node
   R-151,Vitest facts,in force,docs/requirements/node.md,node
   R-181,Default of test-changed for Vitest,in force,docs/requirements/node.md,node
   R-165,Extra arguments of the Node runner,in force,docs/requirements/node.md,node
   R-197,TypeScript typecheck in make lint,in force,docs/requirements/node.md,node
-  R-102,Observability questions,in force,docs/requirements/observability.md,observability
   R-70,Onboard,in force,docs/requirements/onboard.md,onboard
-  R-103,Performance questions,in force,docs/requirements/performance.md,performance
   R-49,Plan closes a slice,in force,docs/requirements/plan.md,plan
   R-7,Boundary and pattern,in force,docs/requirements/plan.md,plan
   R-14,Costly choices wait,in force,docs/requirements/plan.md,plan
   R-22,When setup and pipeline run,in force,docs/requirements/plan.md,plan
-  R-25,One home for the grill,in force,docs/requirements/plan.md,plan
   R-30,Optional subskills,in force,docs/requirements/plan.md,plan
   R-50,When to use an outside project,in force,docs/requirements/plan.md,plan
-  R-32,Privacy questions,in force,docs/requirements/privacy.md,privacy
-  R-136,Outside text stays in the log,in force,docs/requirements/privacy.md,privacy
-  R-137,Refused import row is named by line,in force,docs/requirements/privacy.md,privacy
   R-3,Generated project report,in force,docs/requirements/project-report.md,project-report
   R-63,Test ids in every language,in force,docs/requirements/project-report.md,project-report
-  R-64,Project report target in a product,in force,docs/requirements/project-report.md,project-report
   R-60,Entry file template,in force,docs/requirements/project-setup.md,project-setup
   R-109,Agents section,in force,docs/requirements/project-setup.md,project-setup
   R-111,Drift check of the skill text,in force,docs/requirements/project-setup.md,project-setup
   R-112,Stage addenda,in force,docs/requirements/project-setup.md,project-setup
   R-76,"General rules, tag shape, and reference files",in force,docs/requirements/project-setup.md,project-setup
-  R-21,Old board stops other skills,in force,docs/requirements/project-setup.md,project-setup
   R-71,Shared contract targets,in force,docs/requirements/project-setup.md,project-setup
   R-73,Doctor and src layout,in force,docs/requirements/project-setup.md,project-setup
   R-9,Existing formatter and linter,in force,docs/requirements/project-setup.md,project-setup
   R-12,Diff coverage,in force,docs/requirements/project-setup.md,project-setup
-  R-40,Podman is the engine,in force,docs/requirements/project-setup.md,project-setup
   R-41,XDG local paths,in force,docs/requirements/project-setup.md,project-setup
-  R-43,Host Python is Make,in force,docs/requirements/project-setup.md,project-setup
   R-11,Help is the default goal,in force,docs/requirements/project-setup.md,project-setup
   R-44,Make 3.81 and POSIX sh,in force,docs/requirements/project-setup.md,project-setup
-  R-23,Makefile include and project targets,in force,docs/requirements/project-setup.md,project-setup
   R-45,Make contract,in force,docs/requirements/project-setup.md,project-setup
   R-87,Setup mode and report mode,in force,docs/requirements/project-setup.md,project-setup
   R-88,Command variables,in force,docs/requirements/project-setup.md,project-setup
   R-89,Host tools in a recipe,in force,docs/requirements/project-setup.md,project-setup
   R-90,Targets of the Make contract,in force,docs/requirements/project-setup.md,project-setup
-  R-180,Move the skills pin to the newest tag,in force,docs/requirements/project-setup.md,project-setup
+  R-180,Skill targets and the pin to the newest tag,in force,docs/requirements/project-setup.md,project-setup
   R-91,Login and registry,in force,docs/requirements/project-setup.md,project-setup
-  R-92,Makefiles of skills and old board,in force,docs/requirements/project-setup.md,project-setup
   R-75,Make and Podman are the only interface,in force,docs/requirements/project-setup.md,project-setup
   R-2,Full suite and changed tests,in force,docs/requirements/project-setup.md,project-setup
   R-125,One docs renderer,in force,docs/requirements/project-setup.md,project-setup
@@ -155,9 +123,8 @@ requirements[195]{id,title,status,file,owner}:
   R-24,Product document homes,in force,docs/requirements/record.md,record
   R-67,Board templates,in force,docs/requirements/record.md,record
   R-53,Where a choice that must hold goes,in force,docs/requirements/record.md,record
-  R-55,An ADR may replace a skill rule,in force,docs/requirements/record.md,record
   R-56,ADR status and replacement,in force,docs/requirements/record.md,record
-  R-61,ADR body,in force,docs/requirements/record.md,record
+  R-61,ADR body and divergence,in force,docs/requirements/record.md,record
   R-26,Four history sections,in force,docs/requirements/record.md,record
   R-58,Closing a task,in force,docs/requirements/record.md,record
   R-27,Links are id keys,in force,docs/requirements/record.md,record
@@ -169,28 +136,17 @@ requirements[195]{id,title,status,file,owner}:
   R-28,This collection's board,in force,docs/requirements/record.md,record
   R-1,Tests name a requirement,in force,docs/requirements/record.md,record
   R-84,make req reads one row,in force,docs/requirements/record.md,record
-  R-106,Close compacts the board,in force,docs/requirements/record.md,record
   R-130,Board check in make test,in force,docs/requirements/record.md,record
-  R-152,ADR frontmatter check,in force,docs/requirements/record.md,record
   R-153,Glossary of terms,in force,docs/requirements/record.md,record
   R-114,Stage only named files,in force,docs/requirements/release.md,release
   R-57,Release ships the slice,in force,docs/requirements/release.md,release
   R-170,Merge commit for a pinned branch,in force,docs/requirements/release.md,release
-  R-171,Tag steps in the merge order,in force,docs/requirements/release.md,release
   R-48,Review findings,in force,docs/requirements/review.md,review
   R-143,Incident review,in force,docs/requirements/review.md,review
   R-162,Review opens the pull request,in force,docs/requirements/review.md,review
   R-168,Merge order in each pull request,in force,docs/requirements/review.md,review
-  R-172,Owner steps come first,in force,docs/requirements/review.md,review
-  R-31,Security questions,in force,docs/requirements/security.md,security
   R-38,POSIX shell in Make,in force,docs/requirements/shell.md,shell
   R-163,Shell project,in force,docs/requirements/shell.md,shell
   R-164,Shell coverage and test ids,in force,docs/requirements/shell.md,shell
   R-107,Skills review,in force,docs/requirements/skills-review.md,skills-review
   R-74,System state report,in force,docs/requirements/system-state-report.md,system-state-report
-  R-33,Interaction questions,in force,docs/requirements/ux-ui-design.md,ux-ui-design
-  R-138,UI languages are named,in force,docs/requirements/ux-ui-design.md,ux-ui-design
-  R-139,Date-only value is not parsed as Date,in force,docs/requirements/ux-ui-design.md,ux-ui-design
-  R-140,Visible text is not built from pieces,in force,docs/requirements/ux-ui-design.md,ux-ui-design
-  R-141,Decimal input is a text input,in force,docs/requirements/ux-ui-design.md,ux-ui-design
-  R-142,Format tests pin the locale,in force,docs/requirements/ux-ui-design.md,ux-ui-design
