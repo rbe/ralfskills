@@ -15,6 +15,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | port table | The table of the container port and the host port of each project, from 8444 on. | `skills/r-github-pipeline/references/ports.md` |
 | proposal | The plan of one roadmap row, for work that waits. | `docs/proposals/` in a product repository |
 | release note | The note of one tag of this collection: what changed, and what a project changes when it takes the tag. | `docs/releases/` |
+| release pull request | The one pull request that raises `version` in `apm.yml` of this collection and adds the release note; an agent opens it only when the owner asks for a release. | `docs/requirements/collection.md` |
 | report | A record of one day about this collection or its projects, such as an adoption audit or a review. | `docs/reports/` |
 | requirement row | One rule or one piece of open work of this collection, with the status `in force` or `planned`. | `docs/requirements/` |
 | roadmap row | One piece of work, one defect, or one open question of a product repository. | `docs/ROADMAP.md` in a product repository |
