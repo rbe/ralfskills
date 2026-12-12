@@ -2,6 +2,7 @@
 """The HTTP smoke check, run, and stop of container.mk, read from make -n."""
 
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -66,7 +67,7 @@ class ContainerTargets(ContainerCase):
             "image-ci",
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('"https://127.0.0.1:443/health"', result.stdout)
+        self.assertIn('"https://127.0.0.1:8443/health"', result.stdout)
         self.assertIn("grep -qF 'up'", result.stdout)
         self.assertIn(" c:1 ", result.stdout)
         self.assertIn("[ -n '' ]", result.stdout)
@@ -147,7 +148,7 @@ class ContainerTargets(ContainerCase):
             "PODMAN_LOG": str(log),
         }
         (self.root / "Makefile").write_text(
-            "RUN_IMAGE = 1\nIMAGE_PREPARE = true\n"
+            "RUN_IMAGE = 1\nIMAGE_PREPARE = true\nHOST_PORT = 8444\n"
             "POD_MEMBERS_CMD = printf 'a gone:1\\nb have:1\\n'\n"
             "POD_MEMBER_ARGS = -e M=$$name\n" + INCLUDE,
             encoding="utf-8",
@@ -190,6 +191,33 @@ class ContainerTargets(ContainerCase):
         allowed = self.make("RUN_IMAGE = 1\n", "", "-n", "run", "HOST_PORT=1025")
         self.assertEqual(allowed.returncode, 0, allowed.stderr)
 
+    def test_run_without_a_host_port_names_the_port_table(self):
+        """id: R-115"""
+        result = self.make("RUN_IMAGE = 1\n", "", "run")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("set HOST_PORT", result.stderr)
+        self.assertIn("references/ports.md", result.stderr)
+        self.assertNotIn("podman", result.stdout)
+
+    def test_the_port_inside_defaults_to_8443(self):
+        """id: R-115"""
+        result = self.make("RUN_IMAGE = 1\nHOST_PORT = 8444\n", "", "-n", "run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('-p "127.0.0.1:8444:8443"', result.stdout)
+        self.assertIn("-e PORT=8443", result.stdout)
+
+    def test_the_port_table_gives_each_project_its_own_host_port(self):
+        """id: R-115"""
+        table = (
+            ROOT / "skills" / "r-github-pipeline" / "references" / "ports.md"
+        ).read_text(encoding="utf-8")
+        ports = re.findall(r"^\| [^|]+ \| [^|]+ \| (\d+) \| (\d+|none) \|", table, re.M)
+        self.assertGreater(len(ports), 5)
+        hosts = [h for _, h in ports if h != "none"]
+        self.assertEqual(len(hosts), len(set(hosts)), hosts)
+        self.assertTrue(all(int(h) >= 8444 for h in hosts), hosts)
+        self.assertTrue(all(i in ("8443", "8080") for i, _ in ports), ports)
+
     def test_stop_removes_the_pod_and_the_container(self):
         """id: R-179"""
         result = self.make("RUN_IMAGE = 1\n", "", "-n", "stop")
@@ -208,19 +236,18 @@ class ContainerTargets(ContainerCase):
 
 
 class LocalTags(ContainerCase):
-    """The local tags of image: local and the version, never the ghcr name."""
+    """The local tag of image: local only, never a version or the ghcr name."""
 
-    def test_image_tags_the_local_names_and_not_the_registry_name(self):
+    def test_image_tags_only_the_local_name(self):
         """id: R-198"""
-        result = self.make("", "", "-n", "image", "LOCAL_VERSION=1.2.3")
+        result = self.make("", "", "-n", "image")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(
-            '-t "localhost/app:local" -t "localhost/app:1.2.3"', result.stdout
-        )
+        self.assertIn('-t "localhost/app:local" "."', result.stdout)
+        self.assertEqual(result.stdout.count('-t "'), 1, result.stdout)
         self.assertNotIn('-t "ghcr.io', result.stdout)
         self.assertNotIn(":ci", result.stdout)
 
-    def test_the_local_version_comes_from_git_describe_without_the_v(self):
+    def test_a_git_tag_adds_no_version_tag_to_the_local_image(self):
         """id: R-198"""
         git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.org"]
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
@@ -229,12 +256,13 @@ class LocalTags(ContainerCase):
         subprocess.run([*git, "commit", "-q", "-m", "m"], cwd=self.root, check=True)
         subprocess.run([*git, "tag", "v4.5.6"], cwd=self.root, check=True)
         result = self.make("", "", "-n", "image")
-        self.assertIn('-t "localhost/app:4.5.6"', result.stdout)
-
-    def test_the_local_version_falls_back_without_git(self):
-        """id: R-198"""
-        result = self.make("", "", "-n", "image", "GIT_DIR=/nonexistent")
-        self.assertIn('-t "localhost/app:0.0.0-local"', result.stdout)
+        self.assertNotIn("4.5.6", result.stdout)
+        self.assertNotIn(
+            "LOCAL_VERSION",
+            (ROOT / "skills" / "r-github-pipeline" / "container.mk").read_text(
+                encoding="utf-8"
+            ),
+        )
 
     def test_a_project_can_set_the_local_image(self):
         """id: R-198"""
@@ -247,10 +275,15 @@ class LocalTags(ContainerCase):
 
     def test_run_in_the_foreground_runs_the_local_image(self):
         """id: R-198"""
-        result = self.make("RUN_IMAGE = 1\nRUN_INTERACTIVE = 1\n", "", "-n", "run")
+        result = self.make(
+            "RUN_IMAGE = 1\nRUN_INTERACTIVE = 1\nHOST_PORT = 8444\n", "", "-n", "run"
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('-e PORT=443  "localhost/app:local"', result.stdout)
-        self.assertNotIn('PORT=443  "ghcr.io/o/app"', result.stdout)
+        self.assertIn(
+            '-p "127.0.0.1:8444:8443" -e PORT=8443  "localhost/app:local"',
+            result.stdout,
+        )
+        self.assertNotIn('PORT=8443  "ghcr.io/o/app"', result.stdout)
 
     def test_an_upper_case_project_name_gives_lower_case_image_tags(self):
         """id: R-198"""
@@ -264,7 +297,6 @@ class LocalTags(ContainerCase):
             "--no-print-directory",
             "NAME=EmailToDisk",
             "OWNER=Rbe",
-            "LOCAL_VERSION=1.2.3",
         ]
         image = subprocess.run(
             [*run, "-n", "image"],
@@ -275,7 +307,7 @@ class LocalTags(ContainerCase):
         )
         self.assertEqual(image.returncode, 0, image.stderr)
         self.assertIn(
-            '-t "localhost/emailtodisk:local" -t "localhost/emailtodisk:1.2.3"',
+            '-t "localhost/emailtodisk:local" "."',
             image.stdout,
         )
         shown = subprocess.run(
@@ -431,7 +463,10 @@ class InstallLauncher(ContainerCase):
             for line in log.read_text(encoding="utf-8").splitlines()
             if line.startswith("run")
         ]
-        self.assertIn("-p 127.0.0.1:8173:443 -e PORT=443 localhost/app:local", runs[0])
+        self.assertIn(
+            "--name app-launcher -p 127.0.0.1:8173:8443 -e PORT=8443 localhost/app:local",
+            runs[0],
+        )
         self.assertTrue(runs[1].endswith(" x/y:1"), runs[1])
 
     def test_the_launcher_exports_the_token_of_the_keyring_by_name(self):
@@ -517,6 +552,79 @@ class InstallLauncher(ContainerCase):
             result = self.make("", "", "-n", target)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("No rule to make target", result.stderr)
+
+    def test_the_launcher_file_and_container_use_the_lower_case_name(self):
+        """id: R-201"""
+        prefix = self.root / "prefix"
+        (self.root / "Makefile").write_text(
+            "INSTALL_LAUNCHER = 1\nHOST_PORT = 8447\n" + INCLUDE, encoding="utf-8"
+        )
+        env = {k: v for k, v in os.environ.items() if k not in ("MAKEFLAGS", "PORT")}
+        env["TOOLS"] = "host"
+        result = subprocess.run(
+            [
+                "make",
+                "--no-print-directory",
+                "install",
+                "NAME=EmailToDisk",
+                "OWNER=o",
+                f"PREFIX={prefix}",
+            ],
+            cwd=self.root,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((prefix / "bin" / "EmailToDisk").exists())
+        text = (prefix / "bin" / "emailtodisk").read_text(encoding="utf-8")
+        self.assertIn('--name "emailtodisk-launcher"', text)
+        self.assertIn('"${EMAILTODISK_IMAGE:-}"', text)
+
+    def test_a_command_line_launcher_runs_without_a_container_name(self):
+        """id: R-201"""
+        result, launcher = self.install("INSTALL_LAUNCHER = 1\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        last = launcher.read_text(encoding="utf-8").strip().splitlines()[-1]
+        self.assertEqual(last, 'exec podman run --rm $tty  "$image" "$@"')
+
+    def test_the_launcher_stops_with_a_message_when_no_image_exists(self):
+        """id: R-201"""
+        result, launcher = self.install("INSTALL_LAUNCHER = 1\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        shim = self.root / "shim"
+        shim.mkdir()
+        log = self.root / "podman.log"
+        (shim / "podman").write_text(
+            '#!/bin/sh\necho "$*" >> "$PODMAN_LOG"\n'
+            'case "$1" in image|pull) exit 1 ;; esac\n',
+            encoding="utf-8",
+        )
+        (shim / "podman").chmod(0o755)
+        env = {"PATH": f"{shim}:{os.environ['PATH']}", "PODMAN_LOG": str(log)}
+        run = subprocess.run(
+            ["sh", str(launcher)], env=env, capture_output=True, text=True
+        )
+        self.assertEqual(run.returncode, 1)
+        self.assertIn(
+            "app: no image. Run make image in the checkout of app", run.stderr
+        )
+        calls = log.read_text(encoding="utf-8")
+        self.assertIn("pull -q ghcr.io/o/app:latest", calls)
+        self.assertNotIn("run ", calls)
+
+    def test_image_ci_runs_the_launcher_check_under_bash_3_2(self):
+        """id: R-203"""
+        result = self.make("INSTALL_LAUNCHER = 1\n", "", "-n", "image-ci")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("launcher-check", result.stdout)
+        check = self.make("INSTALL_LAUNCHER = 1\n", "", "-n", "launcher-check")
+        self.assertEqual(check.returncode, 0, check.stderr)
+        self.assertIn("docker.io/library/bash:3.2", check.stdout)
+        self.assertIn('bash --posix "/check/bin/app" --version', check.stdout)
+        without = self.make("", "", "-n", "image-ci")
+        self.assertNotIn("launcher-check", without.stdout)
 
     def test_a_project_with_its_own_install_does_not_clash(self):
         """id: R-201"""

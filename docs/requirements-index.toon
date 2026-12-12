@@ -1,4 +1,4 @@
-requirements[193]{id,title,status,file,owner}:
+requirements[194]{id,title,status,file,owner}:
   R-10,API shape questions,in force,docs/requirements/api-design.md,api-design
   R-131,Error status is kept,in force,docs/requirements/api-design.md,api-design
   R-132,5xx body is generic,in force,docs/requirements/api-design.md,api-design
@@ -46,7 +46,7 @@ requirements[193]{id,title,status,file,owner}:
   R-97,Divergences from the pipeline rules,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-98,Targets and variables of sdlc.mk,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-99,CI status and pull request targets,in force,docs/requirements/github-pipeline.md,github-pipeline
-  R-115,Host ports above 1024,in force,docs/requirements/github-pipeline.md,github-pipeline
+  R-115,Ports of the host and the container,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-117,Publish the client package,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-119,Smoke check of a web image,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-120,Check a tag before it is pushed,in force,docs/requirements/github-pipeline.md,github-pipeline
@@ -72,6 +72,7 @@ requirements[193]{id,title,status,file,owner}:
   R-198,Local image tags,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-201,Install with an image launcher,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-202,Delivery is the image from the tested build output,in force,docs/requirements/github-pipeline.md,github-pipeline
+  R-203,Launcher check under bash 3.2,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-68,Go,in force,docs/requirements/go.md,go
   R-118,Smoke check of a binary,in force,docs/requirements/go.md,go
   R-174,Extra arguments of the Go runner,in force,docs/requirements/go.md,go
