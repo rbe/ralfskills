@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-12-release-on-request
 title: The collection raises its version only in a release pull request on request
-status: open
+status: closed
 adrs: [R-173, R-182, R-204, R-205]
 skills: [r-develop, r-review, r-record]
 roadmap: []
@@ -23,3 +23,5 @@ proposals: []
 `make gates` passed in Podman in a cloud session on 12 December 2026, with 476 tests. The four tests of `tests/test_release_check.py` passed. `make release-check` on this branch printed that version 0.36.0 is unchanged.
 
 ## Release
+
+The owner merged ralfskills#104 on 12 December 2026. `apm.yml` kept 0.36.0, so no tag was created. The task was closed after the merge in a second pull request.
