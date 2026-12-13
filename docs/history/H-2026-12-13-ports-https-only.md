@@ -20,7 +20,7 @@ proposals: []
 
 ## Review
 
-Not invoked yet.
+`make gates` passed with `TOOLS=host` in the cloud session. `test_project_report.py` checks the new sentence of `SKILL.md`.
 
 ## Release
 
