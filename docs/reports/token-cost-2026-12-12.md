@@ -59,6 +59,8 @@ P6 and P7 are still open, and I still recommend to leave them.
 
 I recommend P8 first. It is one rule, and it removes the largest remaining part of the CI logs in every mode. P9 is second. P10 helps only when an agent builds an image locally.
 
+You accepted P8, P9, and P10 on 13 December 2026. ralfskills#122 adds the rules [R-209](../requirements/github-pipeline.md#r-209), [R-210](../requirements/github-pipeline.md#r-210), and [R-211](../requirements/shell.md#r-211). The projects change their Containerfiles in their own pull requests.
+
 ### Other costs that stay
 
 - The full project report of emailtodisk has 139,143 tokens. An agent reads `build/project-gaps.md` first and searches the full report only for a detail.
