@@ -1,16 +1,57 @@
-# The project report is the largest token cost of RalfSkills. TOON saves little over a Markdown table.
+# P1 to P5 are merged. A review in RalfSkills now reads 1,101 tokens of gap lists instead of a report of 31,063 tokens.
 
 You asked two things: which parts of RalfSkills cost the most tokens for an agent, and whether the TOON files are used and lower the cost.
 
-State: RalfSkills `main` at b39b988 (v0.35.1 plus #97 and #98), and the default branches of emailtodisk, finanzdesk, gh-sweep, cloudsync, odisee26, dashboard, and erechnung on 2026-12-12, 18:10 UTC. This report proposes changes. Nothing is changed yet.
+State of this update: RalfSkills `main` at 8cc2f42 (v0.37.0 plus #111 and later pull requests), and the default branches of emailtodisk, finanzdesk, and odisee26 on 2026-12-13, 10:40 UTC. The sections after "Update of 13 December 2026" keep the first measurement of 12 December 2026 as the baseline.
 
-## What you decide
+## Update of 13 December 2026
 
-- **A.** Do you agree with proposals P1 to P4? They save the most tokens and change no rule of a project.
-- **B.** Do you want P5? It changes the Agents section of `rules.md`, so it is your decision.
-- **C.** P6 and P7 save less than 2,500 tokens for each task. I recommend to leave them.
+You accepted P1, P2, P3, P4, and P5. P6 and P7 are not done.
 
-## Summary
+| Id | Pull request | State |
+| --- | --- | --- |
+| P1 | ralfskills#111 | merged, not yet released |
+| P2 | ralfskills#111 | merged, not yet released |
+| P3 | odisee26#124 | merged, active in odisee26 |
+| P4 | ralfskills#103 | released in v0.37.0 |
+| P5 | ralfskills#111 | merged, not yet released |
+| P6 | none | open, I recommend to leave it |
+| P7 | none | open, I recommend to leave it |
+
+The projects get P1, P2, and P5 with the next RalfSkills release. Until then, their `make project-report` writes the old report.
+
+### Measured again
+
+| Cost | 12 December | 13 December | How I measured on 13 December |
+| --- | --- | --- | --- |
+| What `r-review` reads of the project report, RalfSkills | 31,063 | 1,101 (`build/project-gaps.md`) | I ran the report script of `main`. |
+| The same, emailtodisk | 384,506 | 122 | I ran the report script of `main` in the emailtodisk checkout. |
+| The same, finanzdesk | 18,073 | 172 | the same |
+| The same, odisee26 | 11,173 | 79 | the same |
+| Full report, RalfSkills | 31,063 | 31,959 | The map table still names the tests. The file has more rows now. |
+| Full report, emailtodisk | 384,506 | 139,143 | The two reviews fell from 129,181 and 129,809 to 5,253 and 5,880 tokens. |
+| Full report, finanzdesk | 18,073 | 13,974 | |
+| Full report, odisee26 | 11,173 | 8,577 | |
+| odisee26 `setup` job in CI | 168,935 | 4,484 | I downloaded the log of the push run of `ee397d3`. The run before #124 had 169,630. |
+| odisee26 `test` job in CI | 48,083 | 49,437 | No change. The `apt-get` lines of the image build are still there. |
+| `make gates` in RalfSkills, terminal output | 2,702 (before P4) | 1,181 | I ran `make gates` in this cloud session. |
+| `CLAUDE.md` and `rules.md` of the 11 repositories | 23,209 | 22,568 | I counted the files. |
+| `docs/requirements-index.toon` | 3,830 | 3,612 (141 rows) | I counted the file. |
+| All 25 skill bodies | 22,688 | 22,937 | I counted the files. |
+
+A typical feature task in RalfSkills now reads about 27,000 tokens of RalfSkills text and tool output, not 57,000. The gaps file replaces the 31,000 tokens of the full report. This is an estimate from the read steps of the stage skills. I did not record a real task.
+
+### What stays large
+
+- In CI, the jobs print the full output, because P4 keeps the full output when `CI` is set. The odisee26 `test` job still prints 49,437 tokens, and most of it is `apt-get` lines. An agent sees this output only when it reads a CI log.
+- The full project report of emailtodisk has 139,143 tokens. The agent reads it only for a detail, with `grep`.
+- 11 repositories in one cloud environment load 22,568 tokens at each session start. That is a setting of the environment, not of RalfSkills.
+
+### What you decide
+
+Nothing now. P6 and P7 save less than 2,500 tokens for each task. I recommend to leave them.
+
+## Summary of 12 December 2026
 
 | Rank | Cost | Tokens for one read | Who reads it |
 | --- | --- | --- | --- |
