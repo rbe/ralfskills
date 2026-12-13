@@ -40,8 +40,8 @@ An arrow goes from a skill to a skill that it needs. A solid arrow means that a 
 1. `r-onboard` runs `r-project-setup` and `r-github-pipeline`, then asks `r-record` to write the rules that the project follows.
 2. `r-component-upgrade` reads `references/upgrade.md` of the language skill. A major version step runs `r-plan` first.
 3. `r-plan` asks the questions of each check skill, and `r-review` runs its checks, as `docs/skill-index.toon` lists. `r-develop` invokes the language skill of the files in hand.
-4. `r-review` runs `make project-report` of `r-project-report` and reads the contract reference of `r-github-pipeline`. `r-release` invokes `r-github-pipeline` when delivery changes.
-5. `r-board-merge` applies the findings of `r-board-merge-report`. `r-system-state-report` runs `make project-report`.
+4. `r-review` runs `make project-gaps` of `r-project-report` and reads the contract reference of `r-github-pipeline`. `r-release` invokes `r-github-pipeline` when delivery changes.
+5. `r-board-merge` applies the findings of `r-board-merge-report`. `r-system-state-report` runs `make project-gaps`.
 6. `sdlc.mk` of `r-github-pipeline` includes `project.mk` of `r-project-setup`. Each Makefile template of a language skill includes `project.mk`, and its coverage command runs a script of `r-project-report`.
 7. `project.mk` includes `report.mk`, `index.mk`, and `merge-report.mk` when their skill is installed. Each of these files includes a makefile of `r-project-setup`.
 
