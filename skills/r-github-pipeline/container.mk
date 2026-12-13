@@ -73,6 +73,10 @@
 #                 It must be above 1024, so no root privileges are
 #                 needed. run fails before the build when it is empty or
 #                 lower. A command-line tool leaves it empty
+#   HOST_PORTS_FREE  the host ports that no project binds: 8080 and
+#                 8443. The owner keeps them free to develop and test
+#                 other projects. run, install, and image-ci fail when
+#                 HOST_PORT is one of them. A project does not set it
 #   RUN_ARGS      extra podman run arguments of run, such as -e and -v
 #   RUN_PREPARE   shell commands that run before run starts the
 #                 container, such as mkdir -p data
@@ -157,6 +161,10 @@ SMOKE_RUN_ARGS ?=
 CURL_IMAGE ?= docker.io/curlimages/curl:8.17.0
 PORT ?= 8443
 HOST_PORT ?=
+HOST_PORTS_FREE := 8080 8443
+# HOST_PORT_FREE_CHECK is one line of shell. It stops when HOST_PORT is a
+# port of HOST_PORTS_FREE. $(1) is the target that names the error.
+HOST_PORT_FREE_CHECK = for free in $(HOST_PORTS_FREE); do if [ "$(HOST_PORT)" = "$$free" ]; then printf '%s\n' "$(1): HOST_PORT $(HOST_PORT) stays free on the host for other projects. references/ports.md of r-github-pipeline gives each project its port." >&2; exit 1; fi; done
 RUN_ARGS ?=
 RUN_PREPARE ?= true
 RUN_INTERACTIVE ?=
@@ -243,6 +251,7 @@ image: ## Build the image
 
 image-ci: ## Build the image, run the smoke check, save the image tar
 	@set -eu; \
+	$(call HOST_PORT_FREE_CHECK,image-ci); \
 	$(THIS_MAKE) --no-print-directory image; \
 	$(SMOKE_CMD); \
 	$(if $(filter 1,$(INSTALL_LAUNCHER)),$(THIS_MAKE) --no-print-directory launcher-check;) \
@@ -365,7 +374,8 @@ stop: ## Remove the pod and the container that run started
 check-host-port:
 	@set -eu; \
 	case "$(HOST_PORT)" in '') printf '%s\n' "run: set HOST_PORT before the include. references/ports.md of r-github-pipeline gives each project its port." >&2; exit 1 ;; *[!0-9]*) printf '%s\n' "run: HOST_PORT '$(HOST_PORT)' is not a number." >&2; exit 1 ;; esac; \
-	if [ "$(HOST_PORT)" -le 1024 ]; then printf '%s\n' "run: HOST_PORT $(HOST_PORT) must be above 1024, so no root privileges are needed." >&2; exit 1; fi
+	if [ "$(HOST_PORT)" -le 1024 ]; then printf '%s\n' "run: HOST_PORT $(HOST_PORT) must be above 1024, so no root privileges are needed." >&2; exit 1; fi; \
+	$(call HOST_PORT_FREE_CHECK,run)
 
 endif
 
@@ -392,6 +402,7 @@ LAUNCHER_CHECK_DIR = build/launcher-check
 # help-group: Delivery
 install: ## Write the launcher PREFIX/bin/NAME (in lower case) that runs the image
 	@set -eu; \
+	$(call HOST_PORT_FREE_CHECK,install); \
 	if [ ! -f "$(LAUNCHER_TEMPLATE)" ]; then printf '%s\n' "install: the template $(LAUNCHER_TEMPLATE) is missing." >&2; exit 1; fi; \
 	mkdir -p "$(dir $(LAUNCHER_FILE))"; \
 	sed -e 's|@NAME@|$(IMAGE_NAME)|g' -e 's|@LOCAL_IMAGE@|$(LOCAL_IMAGE)|g' \

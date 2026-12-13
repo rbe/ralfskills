@@ -216,8 +216,40 @@ class ContainerTargets(ContainerCase):
         hosts = [h for _, h in ports if h != "none"]
         self.assertEqual(len(hosts), len(set(hosts)), hosts)
         self.assertTrue(all(int(h) >= 8444 for h in hosts), hosts)
-        # One divergence: emailtodisk listens on its host port inside too.
+        self.assertFalse({"8080", "8443"} & set(hosts), hosts)
+        # Two divergences: emailtodisk and erechnung listen on their host port inside too.
         self.assertTrue(all(i in ("8443", "8080", h) for i, h in ports), ports)
+
+    def test_run_install_and_image_ci_refuse_the_free_host_ports_8080_and_8443(self):
+        """id: R-115"""
+        for port in ("8080", "8443"):
+            with self.subTest(port=port):
+                run = self.make("RUN_IMAGE = 1\n", "", "run", f"HOST_PORT={port}")
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn(
+                    f"run: HOST_PORT {port} stays free on the host", run.stderr
+                )
+                self.assertNotIn("podman", run.stdout)
+                install = self.make(
+                    "INSTALL_LAUNCHER = 1\n",
+                    "",
+                    "install",
+                    f"HOST_PORT={port}",
+                    f"PREFIX={self.root}/p",
+                )
+                self.assertNotEqual(install.returncode, 0)
+                self.assertIn(
+                    f"install: HOST_PORT {port} stays free on the host", install.stderr
+                )
+                self.assertFalse((self.root / "p" / "bin" / "app").exists())
+                image_ci = self.make("", "", "image-ci", f"HOST_PORT={port}")
+                self.assertNotEqual(image_ci.returncode, 0)
+                self.assertIn(
+                    f"image-ci: HOST_PORT {port} stays free on the host",
+                    image_ci.stderr,
+                )
+        allowed = self.make("RUN_IMAGE = 1\n", "", "-n", "run", "HOST_PORT=8444")
+        self.assertEqual(allowed.returncode, 0, allowed.stderr)
 
     def test_multiarch_host_installs_qemu_user_binfmt_with_a_fallback(self):
         """id: R-126"""
