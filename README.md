@@ -55,7 +55,7 @@ A request goes through `r-plan`, `r-develop`, `r-review`, and `r-release`. A new
 
 A product repository keeps three kinds of document beside the code. The roadmap lists the things to do. The rules say what must hold. The history reports what was done. The code and the tests are the current state. An arrow from a stage or from `r-record` is a write. Each stage box names what the stage reads. A stage never writes a board document itself. It asks `r-record`.
 
-1. Idea. You name a feature, a defect, or an open question. `r-plan` asks `r-record` for a row in `docs/ROADMAP.md`. A large item gets a detailed plan in `docs/proposals/`.
+1. Idea. You name a feature, a defect, or an open question. `r-plan` asks `r-record` for a roadmap file in `docs/roadmap/`. A large item gets a detailed plan in `docs/proposals/`.
 2. Plan. `r-plan` reads the roadmap and the rules and asks you one question at a time. It names the slice: what changes, who owns the state, and which pattern applies. `r-record` starts the history file with the Plan section.
 3. Decide. If the plan makes a choice that must hold later, `r-record` writes it as a rule: a requirement row, a sentence in a fitting ADR, or a new ADR.
 4. Implement. `r-develop` reads the rules, writes the code, and writes the tests. Each test names the rule that it proves in a line `id:`. The history file gets the Develop section.
@@ -68,7 +68,7 @@ The diagram is `docs/diagrams/board-map.svg`. A change that alters what it shows
 
 | Document | Holds |
 | --- | --- |
-| `docs/ROADMAP.md` | The things to do, one row each: id, kind (feature, defect, or question), title, and proposal. A row is not done. `r-record` deletes it when the slice closes |
+| `docs/roadmap/<id>.md` | The things to do, one file each: id, title, kind (feature, defect, or question), and proposals. A row is not done. `r-record` deletes the file when the slice closes. `make roadmap` prints all files as one table |
 | `docs/proposals/<id>.md` | The detailed plan of one roadmap row |
 | `docs/adr/` and `docs/requirements/` | The rules in force. A product repository keeps ADRs and may keep requirement rows. This collection keeps only `docs/requirements/`, one file `<skill>.md` for each skill that owns rows, and `collection.md` for the rows with no owning skill. A row is `planned` (open work) or `in force`. `make req ID=R-45` prints one row, and `make req Q=<word>` finds rows |
 | `docs/history/<id>.md` | The report of one slice. It is complete at any time and holds nothing that waits for a decision or for work |
@@ -140,13 +140,13 @@ To take a newer version:
 
 1. Change `ref` to the new tag. Skip this step when the project has no `ref`.
 2. Run `make skills-update`. `make skills-update DRY_RUN=1` shows the plan and changes nothing. The target runs `apm update --yes` in Podman, so it asks no question. `APM_VERSION` and `APM_IMAGE` in `tools.mk` of `r-project-setup` pin APM, and every project uses that one version. `apm install --update` is deprecated since APM 0.36.1.
-3. Run `make toon` and `make links`, because a new skill can add rows to the indexes and the links. Commit the indexes.
+3. Run `make toon` and `make links`, because a new skill can add rows to the indexes and the links. Commit the skill index.
 4. Run the gates of `CLAUDE.md`, and `make ci` when the project has a workflow.
 5. Commit `.claude/skills/`, `apm.yml`, and `apm.lock.yaml` together, on the default branch.
 
 APM 0.36.1 does not overwrite a skill file that a person changed in `.claude/skills/`. If such a file exists, `make skills-update` fails and names the file. Restore the file with `git restore <file>`, then run the target again. The target can also refuse when `.claude/skills/` holds files that APM did not install. APM calls them unmanaged. Run `make apm ARGS='install --force'`. That overwrites those files with the files of the collection. Keep project rules in a project skill or in `CLAUDE.md`, not in an installed file. A new Makefile template does not change the `Makefile` of the project. Run `r-project-setup` in report mode to see what a new version adds.
 
-A project may hold documents with ids above the counters of `docs/ids.yaml`. Then `make ids` fails. Raise the counter of each such kind with `make id-raise KIND=<kind> TO=<n>`, where `<n>` is the highest number that a document uses.
+A project that still has `docs/ids.yaml` or a table in `docs/ROADMAP.md` uses the old board. Run `make board-migrate` once and commit the result. It writes one file in `docs/roadmap/` for each roadmap row, deletes `docs/ROADMAP.md` and `docs/ids.yaml`, and rewrites the links. Each old id stays valid. Until then, `make ids` fails only on a repeated id, so the old board still passes.
 
 ### Automatic update
 
