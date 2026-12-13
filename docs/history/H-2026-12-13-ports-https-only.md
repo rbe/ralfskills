@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-13-ports-https-only
 title: The port table says https for every project with a server
-status: started
+status: closed
 adrs: []
 skills: [r-github-pipeline, r-record]
 roadmap: []
