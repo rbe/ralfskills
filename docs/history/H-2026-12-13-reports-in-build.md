@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-13-reports-in-build
 title: Reports in build, release notes in GitHub Releases
-status: started
+status: closed
 adrs: [R-2026-12-13-dn7, R-2026-12-13-93f, R-205, R-74, R-60]
 skills: [r-adoption-report, r-token-cost-report, r-system-state-report, r-project-setup]
 roadmap: []
@@ -24,4 +24,4 @@ proposals: []
 
 ## Release
 
-Not invoked yet.
+The merge of the branch `claude/project-thread-e71y7d` into `main` ships this slice.

@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-12-releases-and-reports
 title: Release notes, reports, and diagrams in the repository
-status: started
+status: closed
 adrs: [R-204, R-101]
 skills: [r-develop, r-review, r-record]
 roadmap: []
