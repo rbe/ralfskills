@@ -6,15 +6,15 @@ Install so the files land in `.claude/skills/`. That is the APM target `claude`.
 
 ## How the parts work together
 
-![The agent reads CLAUDE.md and loads a skill. The skill tells the agent to type make targets and Git commands. Make runs every tool in a Podman image, or from PATH in host mode. r-record writes the board and the glossary under docs. A Git push passes the pre-push hook and starts the GitHub workflow, and the workflow runs the same make targets. make run starts the image in a pod. The workflow updates the skills every night, and when the collection gets a new tag.](docs/diagrams/collection-map.svg)
+![The agent reads CLAUDE.md and loads a skill. The skill tells the agent to type make targets and Git commands. Make runs every tool in a Podman image, or from PATH in host mode. r-record writes the board and the glossary under docs. A Git push passes the pre-push hook and starts the GitHub workflow, and the workflow runs the same make targets. make run starts the image in a pod, and make pod-test tests it in a test pod. make all runs clean, setup, build, image, and install. The workflow updates the skills every night, and when the collection gets a new tag.](docs/diagrams/collection-map.svg)
 
 An agent reads `CLAUDE.md`, loads the skill that the task needs, and types only `make` and Git. Make runs every tool in a Podman image. GitHub Actions runs the same Make targets. The orange box is the one point that every command passes. So a gate gives the same result on a laptop and on GitHub. The dashed arrow means that the makefiles come from the installed skills.
 
 1. You ask for a change. The agent reads `CLAUDE.md`, which holds the general rules and the names of the skills.
 2. `r-plan` asks you questions, one at a time, and names the boundary of the change. A request that names a file or a failing test starts at `r-develop`.
 3. `r-develop` changes the code and the tests with the language skill. It runs `make coverage` and `make test-changed` for fast feedback. `r-review` runs `make gates` once: the six gates, then a stamp `build/gates.ok`. `make setup`, `make gates`, and `make test-changed` install a git pre-push hook. The hook refuses a push when the stamp is missing, or when the pushed commit differs from the stamped content outside the board files. Each target starts a Podman image. On a machine without Podman, such as a cloud session, `TOOLS=host make setup` installs the pinned tools, and `TOOLS=host` runs them from `PATH`.
-4. `r-review` runs the gates again and checks the change against the accepted rules of the board.
-5. `r-release` commits and pushes. The push starts the workflow, and the workflow runs the same targets. `make ci-status` reads the result.
+4. `r-review` checks the change against the accepted rules of the board. `make pull-request` closes the task on the branch, pushes it, and opens the pull request. The push starts the workflow, and the workflow runs the same targets.
+5. You test the pull request. `r-release` reads the result with `make ci-status` and merges the branch into the default branch when CI passed.
 6. In each stage, `r-record` writes the ids and the board documents under `docs/`.
 
 The diagram is `docs/diagrams/collection-map.svg`. A change that alters what it shows updates it in the same commit.
@@ -60,7 +60,7 @@ A product repository keeps three kinds of document beside the code. The roadmap 
 3. Decide. If the plan makes a choice that must hold later, `r-record` writes it as a rule: a requirement row, a sentence in a fitting ADR, or a new ADR.
 4. Implement. `r-develop` reads the rules, writes the code, and writes the tests. Each test names the rule that it proves in a line `id:`. The history file gets the Develop section.
 5. Review. `r-review` runs the gates and the installed checks and compares the change with the rules. A finding goes to the history file. A defect that stays open becomes a new roadmap row.
-6. Release. `r-release` commits, pushes, and merges when CI passed. `r-record` closes the slice: the history file gets the status `closed`, the roadmap row and the proposal are deleted, and the history file shrinks to at most 150 words. Only `r-board-merge` deletes a closed history file, and only when the owner chooses it.
+6. Close and release. `r-review` runs `make pull-request`, which closes the slice on the branch before it opens the pull request. `make history-close` of `r-record` gives the history file the status `closed` and deletes the roadmap row and the proposal. It refuses a history file over 150 words. After your test, `r-release` merges the branch when CI passed. Only `r-board-merge` deletes a closed history file, and only when the owner chooses it.
 
 The diagram is `docs/diagrams/board-map.svg`. A change that alters what it shows updates it in the same commit.
 
@@ -85,7 +85,7 @@ A person and an agent type only `make` and Git. Make runs every other tool in a 
 | 1 | `make setup` | Checks Make, Git, and Podman with `make doctor`. Builds the tool image when the project has `tools/Containerfile`. Installs the dependencies |
 | 2 | `make build` | Writes the tested output, such as a binary, a JAR, or a bundle, to `build/dist` |
 | 3 | `make test-changed` and `make coverage` | Run the tests that cover the diff, and report the lines that the change touched. `r-develop` uses them for fast feedback |
-| 4 | `make gates` | Runs the six gates `editorconfig`, `format`, `lint`, `test`, `integration`, and `coverage`, then writes the stamp `build/gates.ok`. `r-review` runs it once |
+| 4 | `make gates` | Runs the six gates `editorconfig`, `format`, `lint`, `test`, `integration`, and `coverage`, then writes the stamp `build/gates.ok`. `r-review` runs it once. If the project sets `POD_TEST_CMD`, `make integration` also runs `make pod-test`: the tests run against the image and its members in the pod `NAME-test-pod` ([R-191](docs/requirements/github-pipeline.md#r-191)) |
 | 5 | `git push` | The pre-push hook refuses the push when the stamp is missing, or when the pushed content differs from the stamped content outside the board files. The push starts `.github/workflows/ci.yml` |
 | 6 | `make image` | Builds the local image `localhost/NAME:local` from `build/dist`. The Containerfile compiles nothing ([R-202](docs/requirements/github-pipeline.md#r-202)) |
 | 7 | `make run` or `make install` | `make run` starts the local image in a pod. `make install` writes the launcher `~/.local/bin/NAME`, which runs the image with Podman |
