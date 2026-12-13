@@ -216,7 +216,8 @@ class ContainerTargets(ContainerCase):
         hosts = [h for _, h in ports if h != "none"]
         self.assertEqual(len(hosts), len(set(hosts)), hosts)
         self.assertTrue(all(int(h) >= 8444 for h in hosts), hosts)
-        # One divergence: emailtodisk listens on its host port inside too.
+        self.assertFalse({"8080", "8443"} & set(hosts), hosts)
+        # Two divergences: emailtodisk and erechnung listen on their host port inside too.
         self.assertTrue(all(i in ("8443", "8080", h) for i, h in ports), ports)
 
     def test_multiarch_host_installs_qemu_user_binfmt_with_a_fallback(self):
