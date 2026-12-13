@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-13-conflict-free-board
 title: Parallel pull requests do not conflict in board files
-status: started
+status: closed
 adrs: [R-13, R-2026-12-13-ns3, R-58, R-67]
 skills: [r-develop, r-review, r-record, r-python]
 roadmap: []
@@ -24,4 +24,4 @@ proposals: []
 
 ## Release
 
-Not invoked yet.
+The merge of the branch `claude/project-thread-idswcu` into `main` ships this slice.
