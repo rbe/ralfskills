@@ -242,6 +242,20 @@ class CollectionWorkflow(unittest.TestCase):
         self.assertIn("      - run: make release-tag\n", tag)
         self.assertNotIn("contents: write", found["test"])
 
+    def test_the_release_job_writes_the_github_release_after_the_tag(self):
+        """id: R-205"""
+        tag = jobs(COLLECTION_CI.read_text(encoding="utf-8"))["release-tag"]
+        self.assertIn("      pull-requests: read\n", tag)
+        self.assertLess(
+            tag.index("      - run: make release-tag\n"),
+            tag.index("      - run: make release-notes\n"),
+        )
+        self.assertLess(
+            tag.index("      - run: make release-notes\n"),
+            tag.index("      - run: make release-dispatch\n"),
+        )
+        self.assertIn("GH_TOKEN: ${{ github.token }}", tag)
+
 
 if __name__ == "__main__":
     unittest.main()

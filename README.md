@@ -33,7 +33,7 @@ The rules that hold for every skill stand once, in the `<general_rules>` block o
 
 ## Which skill uses which skill
 
-![Skill dependencies. r-onboard uses r-github-pipeline, r-project-setup, and r-record. r-component-upgrade uses r-plan and the language skills. r-board-merge uses r-board-merge-report. r-system-state-report uses r-project-report. r-plan and r-review read the check skills. r-develop uses the language skills. r-review also uses r-project-report and r-github-pipeline. r-release uses r-github-pipeline. Makefiles of the language skills, r-github-pipeline, r-record, r-project-report, and r-board-merge-report include makefiles of r-project-setup. r-skills-review uses no other skill.](docs/diagrams/skill-dependencies.svg)
+![Skill dependencies. r-onboard uses r-github-pipeline, r-project-setup, and r-record. r-component-upgrade uses r-plan and the language skills. r-board-merge uses r-board-merge-report. r-system-state-report uses r-project-report. r-plan and r-review read the check skills. r-develop uses the language skills. r-review also uses r-project-report and r-github-pipeline. r-release uses r-github-pipeline. Makefiles of the language skills, r-github-pipeline, r-record, r-project-report, and r-board-merge-report include makefiles of r-project-setup. r-skills-review uses no other skill. r-adoption-report and r-token-cost-report use no other skill.](docs/diagrams/skill-dependencies.svg)
 
 An arrow goes from a skill to a skill that it needs. A solid arrow means that a step of the skill reads or invokes the other skill. A dashed orange arrow means that a makefile includes a file of the other skill, or a recipe runs its script. A dashed arrow with two heads means that each skill uses a file of the other. Most skills ask `r-record` for ids and board documents, so a badge R replaces those arrows. A badge S marks a skill whose step invokes `r-project-setup`.
 
@@ -41,7 +41,7 @@ An arrow goes from a skill to a skill that it needs. A solid arrow means that a 
 2. `r-component-upgrade` reads `references/upgrade.md` of the language skill. A major version step runs `r-plan` first.
 3. `r-plan` asks the questions of each check skill, and `r-review` runs its checks, as `docs/skill-index.toon` lists. `r-develop` invokes the language skill of the files in hand.
 4. `r-review` runs `make project-gaps` of `r-project-report` and reads the contract reference of `r-github-pipeline`. `r-release` invokes `r-github-pipeline` when delivery changes.
-5. `r-board-merge` applies the findings of `r-board-merge-report`. `r-system-state-report` runs `make project-gaps`.
+5. `r-board-merge` applies the findings of `r-board-merge-report`. `r-system-state-report` runs `make project-gaps`. `r-adoption-report` and `r-token-cost-report` use no other skill.
 6. `sdlc.mk` of `r-github-pipeline` includes `project.mk` of `r-project-setup`. Each Makefile template of a language skill includes `project.mk`, and its coverage command runs a script of `r-project-report`.
 7. `project.mk` includes `report.mk`, `index.mk`, and `merge-report.mk` when their skill is installed. Each of these files includes a makefile of `r-project-setup`.
 
@@ -160,16 +160,16 @@ A project that publishes through GitHub follows the newest tag without a person.
 
 ## Release
 
-The version of this collection is the field `version` in the root `apm.yml`, as [R-173](docs/requirements/collection.md#r-173) says. A pull request of a change leaves `version` as it is. Only when the owner asks for a release does an agent open the release pull request, as [R-205](docs/requirements/collection.md#r-205) says. It raises `version` to the number of the next tag and adds the release note and its row, and it changes no other file. `make release-check` fails on a branch that changes `version` and also another file. The CI runs it on every push. The workflow `.github/workflows/ci.yml` of this collection runs the checks on every push. After the checks pass on a push to `main`, the job `release-tag` runs `make release-tag`. If the tag `v<version>` does not exist and the version is higher than the newest `v*` tag, the target creates the annotated tag `v<version>` on `HEAD` and pushes it. So the merge of the release pull request creates the tag, and the owner no longer tags by hand. A merge that does not raise `version` creates no tag. A tag that the workflow pushes starts no other workflow, which is intended, because the collection ships no image.
+The version of this collection is the field `version` in the root `apm.yml`, as [R-173](docs/requirements/collection.md#r-173) says. A pull request of a change leaves `version` as it is. Only when the owner asks for a release does an agent open the release pull request, as [R-205](docs/requirements/collection.md#r-205) says. It raises `version` to the number of the next tag and changes no other file. Its description is the release note. `make release-check` fails on a branch that changes `version` and also another file. The CI runs it on every push. The workflow `.github/workflows/ci.yml` of this collection runs the checks on every push. After the checks pass on a push to `main`, the job `release-tag` runs `make release-tag`. If the tag `v<version>` does not exist and the version is higher than the newest `v*` tag, the target creates the annotated tag `v<version>` on `HEAD` and pushes it. So the merge of the release pull request creates the tag, and the owner no longer tags by hand. A merge that does not raise `version` creates no tag. A tag that the workflow pushes starts no other workflow, which is intended, because the collection ships no image.
 
-After `release-tag`, the same job runs `make release-dispatch`, as [R-188](docs/requirements/collection.md#r-188) says. If `HEAD` carries the tag `v<version>`, the target starts the job `skills-update` of `ci.yml` on the default branch of each project. So a project opens its update pull request a few minutes after the tag, and does not wait for its nightly run. The target reads the repository variable `DISPATCH_REPOS` and the repository secret `DISPATCH_TOKEN` of this collection. `DISPATCH_REPOS` lists the projects as `owner/name`, separated by spaces. It is a variable, so the owner can edit the list, and the public log shows it. `DISPATCH_TOKEN` is a fine-grained token with the permission Actions read and write on those projects. Without the two the target starts nothing and says so, and the nightly run takes the tag.
+After `release-tag`, the same job runs `make release-notes`, as [R-205](docs/requirements/collection.md#r-205) says. If `HEAD` carries the tag `v<version>` and GitHub has no release of it, the target creates the GitHub Release of the tag. Its text is the description of the release pull request, up to the first line `---`. The job gives the target the token of the workflow, with the permissions Contents write and Pull requests read.
+
+Then the same job runs `make release-dispatch`, as [R-188](docs/requirements/collection.md#r-188) says. If `HEAD` carries the tag `v<version>`, the target starts the job `skills-update` of `ci.yml` on the default branch of each project. So a project opens its update pull request a few minutes after the tag, and does not wait for its nightly run. The target reads the repository variable `DISPATCH_REPOS` and the repository secret `DISPATCH_TOKEN` of this collection. `DISPATCH_REPOS` lists the projects as `owner/name`, separated by spaces. It is a variable, so the owner can edit the list, and the public log shows it. `DISPATCH_TOKEN` is a fine-grained token with the permission Actions read and write on those projects. Without the two the target starts nothing and says so, and the nightly run takes the tag.
 
 ## Release notes and reports
 
-The release notes and the reports are files of this repository, as [R-204](docs/requirements/collection.md#r-204) says. A page outside the repository, such as a diagram page on claude.ai, is a copy of them.
-
-- [`docs/releases/`](docs/releases/README.md) holds a note `vX.Y.Z.md` for most tags since v0.10.0, and an index with one row for each tag. The release pull request adds the note and the row.
-- [`docs/reports/`](docs/reports/README.md) holds the reports about the collection and the projects that use it: the adoption audits, the reviews, and the state reports of `r-system-state-report`. A report is a record of one day. A newer report replaces it, and nobody edits an old one.
+- The release note of a tag is the text of its GitHub Release. `make release-notes` writes it from the description of the release pull request. Git holds no note file.
+- A report is a snapshot of one day. A report skill writes it into `build/reports/` only when the owner asks, and Git does not hold it: `r-adoption-report` writes `adoption-YYYY-MM-DD.md`, `r-token-cost-report` writes `token-cost-YYYY-MM-DD.md`, and `r-system-state-report` writes `state-YYYY-MM-DD.md`. A copy outside the repository, such as a page on claude.ai, is made only on request.
 - `docs/diagrams/` holds the three diagrams of this README.
 
 ## Test the collection in a test repository
@@ -273,6 +273,7 @@ dependencies:
         - r-board-merge           # applies the findings the owner chose
         - r-skills-review         # finds overlaps between skills
         - r-component-upgrade     # updates one component to a newer version
+        - r-token-cost-report     # counts the tokens an agent reads, on request
         - r-github-pipeline   # when the project publishes through GitHub
         - r-node              # or r-python, r-jvm, r-go: the language skills the project uses
         - r-shell

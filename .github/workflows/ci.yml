@@ -1,7 +1,8 @@
 # The checks of the collection. The collection ships no image, so there
 # is no publish job. The job release-tag tags the version of apm.yml
-# after a merge to main, and release-dispatch then starts skills-update
-# in the projects: see those targets of the Makefile.
+# after a merge to main, release-notes writes its GitHub Release, and
+# release-dispatch then starts skills-update in the projects: see
+# those targets of the Makefile.
 # Every step is checkout or make. Podman is on the runner.
 
 name: CI
@@ -38,12 +39,18 @@ jobs:
     runs-on: ubuntu-26.04
     permissions:
       contents: write
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           fetch-tags: true
       - run: make release-tag
+      # R-205: the description of the release pull request becomes the
+      # text of the GitHub Release of the new tag.
+      - run: make release-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
       # The secret DISPATCH_TOKEN has Actions read and write on the
       # repositories in the variable DISPATCH_REPOS. The list is a
       # variable, so the owner can edit it. The log shows its value.

@@ -1,6 +1,6 @@
 # Releases
 
-Each tag `vX.Y.Z` of this collection has a row. A release note `vX.Y.Z.md` in this folder says what changed and what a project changes when it takes the tag. The release pull request adds the note and the row of the new tag, as [R-204](../requirements/collection.md#r-204) and [R-205](../requirements/collection.md#r-205) say. A pull request of a change adds no note. `git rev-parse vX.Y.Z^{commit}` prints the commit of a tag. A note that covers several tags is named after their common prefix, such as `v0.26.md`. Tags before v0.10.0, and some later tags, have no note: the summary column then holds one line, and `git log` holds the rest.
+Each tag `vX.Y.Z` of this collection has a row. A release note `vX.Y.Z.md` in this folder says what changed and what a project changes when it takes the tag. The release pull request adds the note and the row of the new tag, as R-204 and [R-205](../requirements/collection.md#r-205) say. A pull request of a change adds no note. `git rev-parse vX.Y.Z^{commit}` prints the commit of a tag. A note that covers several tags is named after their common prefix, such as `v0.26.md`. Tags before v0.10.0, and some later tags, have no note: the summary column then holds one line, and `git log` holds the rest.
 
 | Tag | Date | Note | Summary |
 | --- | --- | --- | --- |

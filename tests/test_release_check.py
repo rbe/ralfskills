@@ -64,15 +64,22 @@ class ReleaseCheck(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("unchanged", result.stdout)
 
-    def test_a_release_pull_request_with_only_the_version_and_the_note_passes(self):
+    def test_a_release_pull_request_with_only_the_version_passes(self):
         """id: R-205"""
         self.write("apm.yml", "name: ralfskills\nversion: 0.37.0\n")
-        self.write("docs/releases/v0.37.0.md", "# v0.37.0\n")
-        self.write("docs/releases/README.md", "| v0.37.0 |\n")
-        self.commit("apm.yml", "docs/releases")
+        self.commit("apm.yml")
         result = self.release_check()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("from 0.36.0 to 0.37.0", result.stdout)
+
+    def test_a_release_pull_request_with_a_note_file_fails(self):
+        """id: R-205"""
+        self.write("apm.yml", "name: ralfskills\nversion: 0.37.0\n")
+        self.write("docs/releases/v0.37.0.md", "# v0.37.0\n")
+        self.commit("apm.yml", "docs/releases")
+        result = self.release_check()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("docs/releases/v0.37.0.md", result.stderr)
 
     def test_a_change_that_also_raises_the_version_fails_and_names_the_file(self):
         """id: R-205"""
