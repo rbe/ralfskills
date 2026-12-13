@@ -137,6 +137,19 @@ class PullRequestCloses(unittest.TestCase):
         )
         self.assertIn("-X POST repos/o/r/pulls", self.gh_log.read_text())
 
+    def test_pull_request_pushes_a_branch_without_a_history_file(self):
+        """id: R-162"""
+        self.write("notes.md", "A change without a task.\n")
+        self.git("add", "--", "notes.md")
+        self.git("commit", "-q", "-m", "notes")
+        result = self.make("pull-request")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.git("rev-parse", "origin/task").stdout,
+            self.git("rev-parse", "HEAD").stdout,
+        )
+        self.assertIn("-X POST repos/o/r/pulls", self.gh_log.read_text())
+
     def test_pull_request_opens_no_pull_request_when_the_close_stops(self):
         """id: R-162"""
         self.commit_task(history("task", review="Not invoked yet."))
