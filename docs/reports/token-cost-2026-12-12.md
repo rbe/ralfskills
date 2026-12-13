@@ -1,10 +1,73 @@
-# The `apt-get` output is not solved in CI. Package installs are 22 % of all CI log tokens, and `> /dev/null` on each install removes them.
+# The `apt-get` output is solved. Package installs in CI fell from 58,914 to 488 tokens, and all CI logs together fell by 33 %.
 
-You asked two things: which parts of RalfSkills cost the most tokens for an agent, and whether the TOON files are used and lower the cost. On 13 December 2026 you asked what is left to optimize, and whether the `apt-get` output is solved.
+You asked two things: which parts of RalfSkills cost the most tokens for an agent, and whether the TOON files are used and lower the cost. On 13 December 2026 you asked what is left to optimize, and whether the `apt-get` output is solved. Later that day you asked again, for the current `main`.
 
-State of this update: RalfSkills `main` at e2fa262 (v0.38.0), and the last green push run of `CI` on the default branch of 9 projects, on 2026-12-13, 11:45 UTC. All 10 projects pin v0.38.0. The sections below keep the earlier measurements as the baseline.
+State of this update: RalfSkills `main` at 539174e (after v0.39.0), and the last push run of `CI` on the default branch of 9 projects in which the jobs ran, from 13:05 to 15:11 UTC on 2026-12-13. All 10 projects pin v0.39.0. The sections below keep the earlier measurements as the baseline.
 
-## What is left, 13 December 2026, v0.38.0
+## Update of 13 December 2026, 15:45 UTC, v0.39.0
+
+### Is the `apt-get` output still a problem?
+
+No. I downloaded the CI logs and counted the output inside each `RUN` step of an image build that installs packages with `apt-get`, `apk`, or `pip`.
+
+- **CI.** That output fell from 58,914 to 488 tokens in 9 projects. The odisee26 `test` job fell from 49,022 to 15,633 tokens. The 488 tokens left are warnings on stderr, not package lines: a `perl` locale warning in odisee26 (192), the `pip` warning about the root user in reelbox (232), and one `debconf` line in gh-sweep, dashboard, and ernaehrung (64).
+- **Local machine.** v0.39.0 has P10, so `make image` and `make pod-test` write their output to `build/logs/` and print one line. I read this in `container.mk` on `main`. I did not run a local image build for this update.
+
+The 488 tokens could go with `--root-user-action=ignore --disable-pip-version-check` and a locale in the image. I recommend to leave them, because they are 0.3 % of the CI logs.
+
+### CI logs now
+
+finanzdesk and emailtodisk have no logs, because GitHub billing stops their jobs. For odisee26 and orgme-contract, the newest push run changed only documents and skipped the build and test jobs. So I took the newest run in which the `test` job passed: odisee26 run 49116573857 and orgme-contract run 49121107469.
+
+| Project | Tokens in all jobs, v0.38.0 | Tokens in all jobs, v0.39.0 | Package installs, v0.38.0 | Package installs, v0.39.0 |
+| --- | --- | --- | --- | --- |
+| odisee26 | 70,998 | 29,105 | 42,052 | 192 |
+| cloudsync | 46,251 | 16,412 | 134 | 0 |
+| reelbox | 31,384 | 25,863 | 5,754 | 232 |
+| dashboard | 26,559 | 23,795 | 2,764 | 16 |
+| ernaehrung | 25,346 | 22,749 | 2,764 | 16 |
+| erechnung | 21,329 | 21,435 | 0 | 0 |
+| gh-sweep | 20,424 | 15,069 | 5,446 | 32 |
+| orgme-contract | 16,791 | 16,878 | 0 | 0 |
+| ralfskills | 4,524 | 4,500 | 0 | 0 |
+| Sum | 263,606 | 175,806 | 58,914 | 488 |
+
+The cloudsync `test` job now has 7,939 tokens. Before P9, its `make coverage` step alone had 32,566.
+
+### What is in the CI logs now
+
+I sorted the 175,806 tokens by the kind of line. The sum of this table is a little higher, because I counted each line alone here.
+
+| Kind of line | Tokens | Share | Source |
+| --- | --- | --- | --- |
+| `[command]/usr/bin/git ...` lines of the post-job cleanup | 31,075 | 17 % | `actions/checkout`, after each job |
+| Image pulls: `Trying to pull`, `Copying blob`, `Writing manifest` | 24,736 | 14 % | `podman run` of a tool image that the runner does not have yet |
+| GitHub step headers: `env:`, `shell:`, `##[group]` | 14,566 | 8 % | the `env:` of `ci.yml`, printed for each step |
+| Image build steps: `STEP`, `-->`, `COMMIT` | 9,382 | 5 % | `podman build` |
+| `podman run` lines | 6,998 | 4 % | the Make recipes |
+| Other lines: tests, linters, coverage, help texts | 90,327 | 51 % | the tools |
+
+Two parts of the other lines are large:
+
+- **reelbox smoke check.** `make build` in CI runs the image with no arguments, so `yt-dlp --help` prints 943 lines. That is 10,877 tokens, 42 % of all reelbox jobs. reelbox sets no `SMOKE_ARGS`, so the image runs its default `CMD ["--help"]`. I read this in the log of run 49116544101 and in `container.mk`.
+- **Image pulls.** Each job pulls its tool images again. `python:3.13-slim` is pulled 18 times in the 9 runs. `podman run --quiet` and `podman pull -q` suppress the pull progress. Errors still go to stderr. I read the option in `podman run --help` in this cloud session.
+
+### Proposals
+
+| Id | Change | Where | Saving (measured) |
+| --- | --- | --- | --- |
+| P12 | The smoke check of `image-ci` writes its output to `build/logs/smoke.log`. It prints the log only when the check fails. | `container.mk` | 10,877 tokens in each reelbox `build` job. gh-sweep and cloudsync print short help texts. |
+| P13 | Each `podman run` of a tool image in RalfSkills gets `--quiet`, so a pull prints no progress lines. | `tools.mk` and the language makefiles | up to 24,736 tokens in each set of 9 CI runs |
+| P14 | The workflow prints fewer lines that an agent does not need: the git cleanup and the step headers. | `ci.yml` | up to 45,641 tokens. These lines come from GitHub, not from Make, and `gh run view --log-failed` shows only the failed step. I recommend to leave it. |
+
+I recommend P12 first. It is one recipe and removes 42 % of the reelbox CI log. P13 is second. It touches many lines, but each change is the same flag.
+
+### Other costs that stay
+
+- The full project report of emailtodisk has 139,143 tokens. An agent reads `build/project-gaps.md` first and searches the full report only for a detail.
+- 11 repositories in one cloud environment load 22,568 tokens at each session start. That is a setting of the environment, not of RalfSkills.
+
+## What is left, 13 December 2026, 11:45 UTC, v0.38.0
 
 ### Is the `apt-get` output solved?
 
@@ -59,7 +122,7 @@ P6 and P7 are still open, and I still recommend to leave them.
 
 I recommend P8 first. It is one rule, and it removes the largest remaining part of the CI logs in every mode. P9 is second. P10 helps only when an agent builds an image locally.
 
-You accepted P8, P9, and P10 on 13 December 2026. ralfskills#122 adds the rules [R-209](../requirements/github-pipeline.md#r-209), [R-210](../requirements/github-pipeline.md#r-210), and [R-211](../requirements/shell.md#r-211). The projects change their Containerfiles in their own pull requests.
+You accepted P8, P9, and P10 on 13 December 2026. ralfskills#122 (released in v0.39.0) adds the rules [R-209](../requirements/github-pipeline.md#r-209), [R-210](../requirements/github-pipeline.md#r-210), and [R-211](../requirements/shell.md#r-211). The projects change their Containerfiles in their own pull requests.
 
 ### Other costs that stay
 
