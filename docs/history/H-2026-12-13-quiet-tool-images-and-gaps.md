@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-13-quiet-tool-images-and-gaps
 title: Tool image builds in a log file, and the full report only on request
-status: started
+status: closed
 adrs: [R-2026-12-13-apt, R-2026-12-13-jvt]
 skills: [r-project-setup, r-github-pipeline, r-project-report, r-review, r-onboard, r-system-state-report]
 roadmap: []
@@ -26,4 +26,4 @@ proposals: []
 
 ## Release
 
-Not invoked yet.
+The merge of the branch `claude/project-thread-bk3qy3` into `main` ships this slice.
