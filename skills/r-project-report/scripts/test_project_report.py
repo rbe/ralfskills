@@ -752,13 +752,19 @@ class ReviewRulesTest(unittest.TestCase):
     def test_review_opens_the_pull_request_and_release_closes_in_it(self):
         """id: R-162"""
         review = self.skill("r-review")
-        self.assertIn("run `make pull-request`, then `make ci-status WAIT=1`", review)
-        self.assertIn("merge only after `r-release` has closed the task", review)
+        self.assertIn(
+            "run `make pull-request`. It closes the task on the branch", review
+        )
+        self.assertLess(
+            review.index("run `make pull-request`."),
+            review.index("run `make ci-status WAIT=1`"),
+        )
+        self.assertIn("The owner may merge after the test.", review)
         release = self.skill("r-release")
         self.assertIn("is already merged into the default branch, stop", release)
-        self.assertNotIn("run `make pull-request`,", release)
+        self.assertNotIn("run `make pull-request`", release)
         self.assertLess(
-            release.index("Ask `r-record` to write the Release section"),
+            release.index("Run `make history-check`."),
             release.index("Merge the branch into the default branch."),
         )
 
@@ -772,7 +778,7 @@ class ReviewRulesTest(unittest.TestCase):
         review = self.skill("r-review")
         self.assertIn("write the block `Merge order` into the body of each", review)
         self.assertLess(
-            review.index("run `make pull-request`, then"),
+            review.index("run `make pull-request`."),
             review.index("write the block `Merge order`"),
         )
         block = self.merge_order()
@@ -1593,8 +1599,8 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
             "make pull-request-merge WAIT=1 DEFAULT_BRANCH=claude/framework-test-base",
             readme,
         )
-        sdlc = (self.PIPELINE / "sdlc.mk").read_text(encoding="utf-8")
-        self.assertIn('-f base="$(DEFAULT_BRANCH)"', sdlc)
+        gh_mk = (self.PIPELINE / "gh.mk").read_text(encoding="utf-8")
+        self.assertIn('-f base="$(DEFAULT_BRANCH)"', gh_mk)
 
     def test_the_readme_shows_the_three_diagrams_with_their_explanations(self):
         """id: R-101"""
@@ -1713,9 +1719,10 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
         record = ROOT / "skills" / "r-record"
         close = (record / "references" / "close.md").read_text(encoding="utf-8")
         for sentence in (
-            "4. If the slice started from a proposal, delete the file"
-            " `docs/proposals/<id>.md`.",
-            "5. Shorten the history file to at most 150 words below its frontmatter.",
+            "5. The target deletes the file `docs/proposals/<id>.md` of each id"
+            " in `proposals:`.",
+            "6. Before the target runs, shorten the history file to at most 150"
+            " words below its frontmatter.",
             "Keep what changed, the ids, the gate results, and what was not run.",
         ):
             self.assertIn(sentence, close)
@@ -1774,7 +1781,8 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
         self.assertTrue(gh.endswith("$(GH_IMAGE)"))
         self.assertIn("\ngh-image: ## ", gh_mk)
         self.assertEqual(host_calls(self.PIPELINE / "gh.mk"), [])
-        self.assertEqual(sdlc.count("$(GH) api"), 15)
+        self.assertEqual(sdlc.count("$(GH) api"), 13)
+        self.assertEqual(gh_mk.count("$(GH) api"), 2)
         self.assertEqual(host_calls(self.PIPELINE / "sdlc.mk"), [])
         for target in (
             "cleanup-container-versions",
@@ -2412,7 +2420,8 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
     def test_the_github_targets_stop_without_a_token_and_without_a_tag(self):
         """id: R-75"""
         sdlc = (self.PIPELINE / "sdlc.mk").read_text(encoding="utf-8")
-        define = sdlc.split("define SDLC_GH_REPO\n")[1].split("\nendef")[0]
+        gh_mk = (self.PIPELINE / "gh.mk").read_text(encoding="utf-8")
+        define = gh_mk.split("define SDLC_GH_REPO\n")[1].split("\nendef")[0]
         self.assertIn("GH_TOKEN:-}$${GITHUB_TOKEN:-}", define)
         tags = sdlc.split("\npublish-tags: ## ")[1].split("\n\n")[0]
         self.assertIn("tag=$$($(THIS_MAKE) -s --no-print-directory version);", tags)
@@ -2421,20 +2430,25 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
     def test_the_ci_result_and_the_pull_request_run_in_the_github_cli_image(self):
         """id: R-75"""
         sdlc = (self.PIPELINE / "sdlc.mk").read_text(encoding="utf-8")
-        for target in ("ci-status", "pull-request", "pull-request-merge"):
-            self.assertRegex(sdlc, rf"(?m)^{target}: ## \S")
-            recipe = sdlc.split("\n" + target + ": ## ")[1].split("\n\n")[0]
+        gh_mk = (self.PIPELINE / "gh.mk").read_text(encoding="utf-8")
+        for target, text in (
+            ("ci-status", sdlc),
+            ("pull-request", gh_mk),
+            ("pull-request-merge", sdlc),
+        ):
+            self.assertRegex(text, rf"(?m)^{target}: ## \S")
+            recipe = text.split("\n" + target + ": ## ")[1].split("\n\n")[0]
             self.assertIn("$(THIS_MAKE) --no-print-directory gh-image", recipe)
             self.assertIn("$(SDLC_GH_REPO)", recipe)
             self.assertNotIn("git remote", recipe)
-        define = sdlc.split("define SDLC_GH_REPO\n")[1].split("\nendef")[0]
+        define = gh_mk.split("define SDLC_GH_REPO\n")[1].split("\nendef")[0]
         self.assertIn('repo="$(GH_REPO)"', define)
-        self.assertRegex(sdlc, r"(?m)^GH_REPO \?= \$\(OWNER\)/\$\(NAME\)$")
+        self.assertRegex(gh_mk, r"(?m)^GH_REPO \?= \$\(OWNER\)/\$\(NAME\)$")
         status = sdlc.split("\nci-status: ## ")[1].split("\n\n")[0]
         self.assertIn('$(GH) run list -R "$$repo" --commit "$$sha"', status)
         self.assertIn('"$${WAIT:-}" != 1', status)
         self.assertIn('if [ "$$result" != success ]; then exit 1; fi', status)
-        opened = sdlc.split("\npull-request: ## ")[1].split("\n\n")[0]
+        opened = gh_mk.split("\npull-request: ## ")[1].split("\n\n")[0]
         self.assertIn("$(SDLC_BRANCH)", opened)
         self.assertIn('$(GH) api "repos/$$repo/pulls?head=', opened)
         self.assertIn('$(GH) api -X POST "repos/$$repo/pulls"', opened)
@@ -2448,10 +2462,10 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
         self.assertIn('$(GH) api -X PUT "repos/$$repo/pulls/$$number/merge"', merge)
         self.assertIn("-f merge_method=merge", merge)
         self.assertLess(merge.index("SDLC_CHECK_COUNTS"), merge.index("-X PUT"))
-        for target in ("pull-request", "pull-request-merge"):
-            recipe = sdlc.split("\n" + target + ": ## ")[1].split("\n\n")[0]
+        for target, text in (("pull-request", gh_mk), ("pull-request-merge", sdlc)):
+            recipe = text.split("\n" + target + ": ## ")[1].split("\n\n")[0]
             self.assertNotIn("$(GH) pr ", recipe)
-        branch = sdlc.split("define SDLC_BRANCH\n")[1].split("\nendef")[0]
+        branch = gh_mk.split("define SDLC_BRANCH\n")[1].split("\nendef")[0]
         self.assertIn('"$(DEFAULT_BRANCH)"', branch)
         self.assertEqual(host_calls(self.PIPELINE / "sdlc.mk"), [])
         listing = (self.PIPELINE / "references" / "makefile.md").read_text(
@@ -2993,6 +3007,8 @@ HELP_GROUP_OF = {
     "req": "Board",
     "links": "Board",
     "links-check": "Board",
+    "history-close": "Board",
+    "history-check": "Board",
     "board-check": "Board",
     "test-ids": "Board",
     "version": "Delivery",
