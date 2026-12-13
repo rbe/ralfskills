@@ -1,24 +1,86 @@
-# P1 to P5 are merged. A review in RalfSkills now reads 1,101 tokens of gap lists instead of a report of 31,063 tokens.
+# The `apt-get` output is not solved in CI. Package installs are 22 % of all CI log tokens, and `> /dev/null` on each install removes them.
 
-You asked two things: which parts of RalfSkills cost the most tokens for an agent, and whether the TOON files are used and lower the cost.
+You asked two things: which parts of RalfSkills cost the most tokens for an agent, and whether the TOON files are used and lower the cost. On 13 December 2026 you asked what is left to optimize, and whether the `apt-get` output is solved.
 
-State of this update: RalfSkills `main` at 8cc2f42 (v0.37.0 plus #111 and later pull requests), and the default branches of emailtodisk, finanzdesk, and odisee26 on 2026-12-13, 10:40 UTC. The sections after "Update of 13 December 2026" keep the first measurement of 12 December 2026 as the baseline.
+State of this update: RalfSkills `main` at e2fa262 (v0.38.0), and the last green push run of `CI` on the default branch of 9 projects, on 2026-12-13, 11:45 UTC. All 10 projects pin v0.38.0. The sections below keep the earlier measurements as the baseline.
 
-## Update of 13 December 2026
+## What is left, 13 December 2026, v0.38.0
+
+### Is the `apt-get` output solved?
+
+No, not in CI. On the local machine it is solved for the six gates, but not for `make image`.
+
+- **CI.** P4 keeps the full output when `CI` is set. The odisee26 `test` job of run 49100805648 has 49,022 tokens. 33,778 of them are the package install of the LibreOffice image (`webservice/src/main/container/Containerfile`), which a Gradle task builds in `make integration`. I counted this in the downloaded log.
+- **Local machine.** `make integration` and the other gates write their output to `build/logs/<target>.log` and print one line. `make image`, `make pod-test`, and `make all` are not wrapped, so a local image build still prints every package line. I read this in `contract.mk` and `container.mk`. A local build prints the lines only when the layer is not in the image cache.
+
+### CI logs now
+
+I downloaded the last green push run of `CI` of 9 projects and counted the tokens after the first `make` step. finanzdesk and emailtodisk have no logs, because GitHub billing stops their jobs.
+
+| Project | Tokens in all jobs | Package installs in image builds | Largest other part |
+| --- | --- | --- | --- |
+| odisee26 | 70,998 | 42,052 | Gradle output of 4 runs |
+| cloudsync | 46,251 | 134 | 32,566 tokens of output in the `make coverage` step |
+| reelbox | 31,384 | 5,754 (`pip install`) | |
+| dashboard | 26,559 | 2,764 | |
+| ernaehrung | 25,346 | 2,764 | |
+| erechnung | 21,329 | 0 | |
+| gh-sweep | 20,424 | 5,446 | |
+| orgme-contract | 16,791 | 0 | |
+| ralfskills | 4,524 | 0 | |
+| Sum | 263,606 | 58,914 (22 %) | |
+
+An agent reads a CI log when a job fails. `gh run view --log-failed` gives the whole failed step, so the package lines of that step come with it.
+
+The cloudsync `make coverage` step runs every bats file again under kcov, and kcov prints the output of the script under test. That is the help text of `cloudsync` many times. The recipe is from the template `Makefile.shell` of `r-shell`.
+
+### A test of quiet package installs
+
+I built an Ubuntu 24.04 image with `curl` and `ca-certificates` in Podman in this cloud session, in two forms.
+
+| `RUN` line | Lines of output | Tokens |
+| --- | --- | --- |
+| `apt-get update -qq && apt-get install -y -qq ...` | 95 | 2,698 |
+| the same with `> /dev/null` after each `apt-get` | 17 | 540 |
+| the same with a package that does not exist | 15 | 560 |
+
+13 lines of each output are warnings of this cloud session. With `> /dev/null`, `apt-get` still prints its error to stderr: "E: Unable to locate package no-such-package-xyz". The build then fails with exit status 100. So the error stays visible, and the package lines go.
+
+### Proposals
+
+| Id | Change | Where | Saving (measured or estimated) |
+| --- | --- | --- | --- |
+| P8 | Each package install in a Containerfile sends its stdout to `/dev/null`: `apt-get ... > /dev/null`, `apk add -q`, `pip install -q`. Errors stay on stderr. `r-github-pipeline` states the rule, and its templates follow it. | RalfSkills rule and templates; Containerfiles of odisee26 (2), gh-sweep, dashboard, ernaehrung, reelbox, cloudsync, emailtodisk (2), erechnung | 58,914 tokens in each set of CI runs above, 33,778 in the odisee26 `test` job alone. Also the local `make image`. |
+| P9 | The coverage recipe of `Makefile.shell` writes the output of each kcov run to `build/logs/kcov-<file>.log`. It prints the log only when kcov fails. | `r-shell` template; cloudsync `Makefile` | about 32,000 tokens in each cloudsync `test` job |
+| P10 | `make image`, `make pod-test`, and `make all` use `LOG_RUN` of P4, like the six gates. | `container.mk` | on the local machine, all build output of an image that is not in the cache |
+| P11 | CI prints one line for a target that passes, and the full log for a target that fails. | `contract.mk` | the green steps of a CI log. An agent rarely reads green steps, so I recommend to leave it. |
+
+P6 and P7 are still open, and I still recommend to leave them.
+
+I recommend P8 first. It is one rule, and it removes the largest remaining part of the CI logs in every mode. P9 is second. P10 helps only when an agent builds an image locally.
+
+You accepted P8, P9, and P10 on 13 December 2026. ralfskills#122 adds the rules [R-209](../requirements/github-pipeline.md#r-209), [R-210](../requirements/github-pipeline.md#r-210), and [R-211](../requirements/shell.md#r-211). The projects change their Containerfiles in their own pull requests.
+
+### Other costs that stay
+
+- The full project report of emailtodisk has 139,143 tokens. An agent reads `build/project-gaps.md` first and searches the full report only for a detail.
+- 11 repositories in one cloud environment load 22,568 tokens at each session start. That is a setting of the environment, not of RalfSkills.
+
+## Update of 13 December 2026, 10:40 UTC
 
 You accepted P1, P2, P3, P4, and P5. P6 and P7 are not done.
 
 | Id | Pull request | State |
 | --- | --- | --- |
-| P1 | ralfskills#111 | merged, not yet released |
-| P2 | ralfskills#111 | merged, not yet released |
+| P1 | ralfskills#111 | released in v0.38.0 |
+| P2 | ralfskills#111 | released in v0.38.0 |
 | P3 | odisee26#124 | merged, active in odisee26 |
 | P4 | ralfskills#103 | released in v0.37.0 |
-| P5 | ralfskills#111 | merged, not yet released |
+| P5 | ralfskills#111 | released in v0.38.0 |
 | P6 | none | open, I recommend to leave it |
 | P7 | none | open, I recommend to leave it |
 
-The projects get P1, P2, and P5 with the next RalfSkills release. Until then, their `make project-report` writes the old report.
+v0.38.0 released P1, P2, and P5 on 13 December 2026, and all 10 projects pin it.
 
 ### Measured again
 

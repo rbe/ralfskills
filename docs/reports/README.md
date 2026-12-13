@@ -8,7 +8,7 @@ The reports of 26 November to 11 December 2026 were written first as pages or do
 | --- | --- | --- |
 | [adoption-2026-12-13-v20.md](adoption-2026-12-13-v20.md) | 2026-12-13 | Adoption audit, version 20: all 10 projects at v0.38.0, odisee26 in a pod, and the https text of `make run` |
 | [adoption-2026-12-13-v19.md](adoption-2026-12-13-v19.md) | 2026-12-13 | Adoption audit, version 19: 8 projects at v0.37.0, 2 at v0.35.1, and main after v0.37.0 |
-| [token-cost-2026-12-12.md](token-cost-2026-12-12.md) | 2026-12-12, updated 2026-12-13 | Token cost of RalfSkills for agents: the largest reads, make output, and the TOON indexes; measured again after P1 to P5 |
+| [token-cost-2026-12-12.md](token-cost-2026-12-12.md) | 2026-12-12, updated 2026-12-13 | Token cost of RalfSkills for agents: the largest reads, make output, and the TOON indexes; measured again after P1 to P5, and what is left (P8 to P11) |
 | [adoption-2026-12-12-v18.md](adoption-2026-12-12-v18.md) | 2026-12-12 | Adoption audit, version 18: the pins, pull requests, CI, and images of the 10 projects at v0.35.1 |
 | [adoption-2026-12-11-v17.md](adoption-2026-12-11-v17.md) | 2026-12-11 | Adoption audit, version 17: image-only delivery, the lower-case image name, v0.34.0 |
 | [ghcr-launcher-2026-12-11.md](ghcr-launcher-2026-12-11.md) | 2026-12-11 | GHCR publish gaps, launcher failures, the port table proposal, and the free host ports 8080 and 8443 (update of 2026-12-13) |
