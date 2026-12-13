@@ -744,5 +744,46 @@ class PodTest(ContainerCase):
         self.assertIn("pod-test: set POD_TEST_CMD before the include.", result.stdout)
 
 
+class AllTarget(ContainerCase):
+    """make all runs clean, setup, build, image, and install in order."""
+
+    def test_all_runs_the_image_and_install_only_when_the_project_has_them(self):
+        """id: R-208"""
+        cases = [
+            ("", "for step in clean setup build; do"),
+            ("PUBLISH_IMAGE = 1\n", "for step in clean setup build image; do"),
+            (
+                "PUBLISH_IMAGE = 1\nINSTALL_LAUNCHER = 1\n",
+                "for step in clean setup build image install; do",
+            ),
+        ]
+        for before, loop in cases:
+            result = self.make(before, "", "-n", "all")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(loop, result.stdout)
+
+    def test_all_runs_each_step_in_order_and_stops_at_the_first_failure(self):
+        """id: R-208"""
+        after = (
+            "ALL_STEPS = one two three\n"
+            "one:\n\t@echo did-one\n"
+            "two:\n\t@echo did-two; exit 3\n"
+            "three:\n\t@echo did-three\n"
+        )
+        result = self.make("", after, "all")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("did-one", result.stdout)
+        self.assertIn("did-two", result.stdout)
+        self.assertNotIn("did-three", result.stdout)
+        self.assertLess(result.stdout.index("did-one"), result.stdout.index("did-two"))
+
+    def test_all_is_in_the_delivery_group_of_help_and_not_the_default_goal(self):
+        """id: R-208"""
+        result = self.make("", "")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        delivery = result.stdout.split("Delivery", 1)[1].split("\n\n", 1)[0]
+        self.assertIn("\n  all  ", delivery)
+
+
 if __name__ == "__main__":
     unittest.main()

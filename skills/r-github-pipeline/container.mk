@@ -437,4 +437,23 @@ launcher-check: ## Run the launcher under bash 3.2, the sh of macOS, with a stan
 
 endif
 
+# all rebuilds and installs the project from a clean tree. It runs each
+# target of ALL_STEPS in a make of its own, in order, and stops at the
+# first that fails. The default is clean, setup, and build, then image
+# when PUBLISH_IMAGE is 1, then install when INSTALL_LAUNCHER is 1. A
+# project with its own install sets ALL_STEPS before or after the include,
+# such as ALL_STEPS = clean setup build image install.
+ALL_STEPS ?= clean setup build $(if $(filter 1,$(PUBLISH_IMAGE)),image) $(if $(filter 1,$(INSTALL_LAUNCHER)),install)
+
+.PHONY: all
+
+# help-group: Delivery
+all: ## Rebuild from a clean tree and install: clean, setup, build, image, install
+	@set -eu; \
+	for step in $(strip $(ALL_STEPS)); do \
+	  printf '%s\n' "all: make $$step"; \
+	  $(THIS_MAKE) --no-print-directory "$$step"; \
+	done; \
+	printf '%s\n' "all: $(strip $(ALL_STEPS)) passed"
+
 endif
