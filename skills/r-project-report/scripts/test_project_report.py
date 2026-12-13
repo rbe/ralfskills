@@ -1990,7 +1990,7 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
         self.assertIn('if [ "$(HOST_PORT)" -le 1024 ]', container)
         skill = (self.PIPELINE / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn(
-            "- A container uses port 8443 inside for https and 8080 for http.",
+            "- A container serves https only, on port 8443 inside by default.",
             skill,
         )
         self.assertIn("from 8444 on, so no two projects share a port", skill)
