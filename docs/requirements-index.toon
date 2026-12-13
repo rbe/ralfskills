@@ -1,4 +1,4 @@
-requirements[140]{id,title,status,file,owner}:
+requirements[141]{id,title,status,file,owner}:
   R-77,Board merge report,in force,docs/requirements/board-merge-report.md,board-merge-report
   R-78,Board merge,in force,docs/requirements/board-merge.md,board-merge
   R-16,APM skill package,in force,docs/requirements/collection.md,collection
@@ -60,6 +60,7 @@ requirements[140]{id,title,status,file,owner}:
   R-201,Install with an image launcher,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-202,Delivery is the image from the tested build output,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-203,Launcher check under bash 3.2,in force,docs/requirements/github-pipeline.md,github-pipeline
+  R-208,Rebuild and install with make all,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-118,Smoke check of a binary,in force,docs/requirements/go.md,go
   R-116,Gradle in Podman reaches Podman,in force,docs/requirements/jvm.md,jvm
   R-128,Maven mirror on request,in force,docs/requirements/jvm.md,jvm

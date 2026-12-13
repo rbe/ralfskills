@@ -3096,6 +3096,7 @@ HELP_GROUP_OF = {
     "install": "Delivery",
     "uninstall": "Delivery",
     "launcher-check": "Delivery",
+    "all": "Delivery",
 }
 TARGET_WITH_HELP = re.compile(r"^([a-zA-Z][a-zA-Z0-9_-]*):.*## ")
 
