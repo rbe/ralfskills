@@ -51,7 +51,7 @@ The diagram is `docs/diagrams/skill-dependencies.svg`. A change that alters what
 
 A request goes through `r-plan`, `r-develop`, `r-review`, and `r-release`. A new or vague request starts at `r-plan`. A fix that names a source file, a failing test, or a roadmap defect starts at `r-develop`. `r-review` pushes the slice on one branch and opens the pull request with `make pull-request`, which first closes the task on that branch. `r-release` merges it into the default branch when CI passed. With `r-github-pipeline` installed, that merge publishes.
 
-![You bring an idea to plan. The stages r-plan, r-develop, r-review, and r-release follow in order. Each stage asks r-record to write the board: the roadmap, the history file, the rules, and the glossary. r-develop writes code and tests. A test names the rule that it proves, and make test checks that line.](docs/diagrams/board-map.svg)
+![You bring an idea to plan. The stages r-plan, r-develop, r-review, and r-release follow in order. r-plan, r-develop, and r-review ask r-record to write the board: the roadmap, the history file, the rules, and the glossary. r-develop writes code and tests. A test names the rule that it proves, and make test checks that line.](docs/diagrams/board-map.svg)
 
 A product repository keeps three kinds of document beside the code. The roadmap lists the things to do. The rules say what must hold. The history reports what was done. The code and the tests are the current state. An arrow from a stage or from `r-record` is a write. Each stage box names what the stage reads. A stage never writes a board document itself. It asks `r-record`.
 
