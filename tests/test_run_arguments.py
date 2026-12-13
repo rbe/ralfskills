@@ -196,16 +196,16 @@ class ToolRun(unittest.TestCase):
     def test_tool_run_mounts_the_project_and_ends_before_the_image(self):
         """id: R-186"""
         tool = expand(TOOLS_MK, "TOOL_RUN")
-        self.assertRegex(tool, r"^podman run --rm +-v \S+:/work:Z -w /work$")
+        self.assertRegex(tool, r"^podman run --rm --quiet +-v \S+:/work:Z -w /work$")
 
     def test_tool_run_arguments_come_before_the_project_mount(self):
         """id: R-186"""
         tool = expand(TOOLS_MK, "TOOL_RUN", "TOOL_RUN_ARGS=--network none")
         self.assertRegex(
-            tool, r"^podman run --rm --network none -v \S+:/work:Z -w /work$"
+            tool, r"^podman run --rm --quiet --network none -v \S+:/work:Z -w /work$"
         )
 
     def test_host_mode_keeps_the_tool_run(self):
         """id: R-186"""
         tool = expand(TOOLS_MK, "TOOL_RUN", tools="host")
-        self.assertRegex(tool, r"^podman run --rm +-v \S+:/work:Z -w /work$")
+        self.assertRegex(tool, r"^podman run --rm --quiet +-v \S+:/work:Z -w /work$")

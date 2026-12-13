@@ -203,8 +203,8 @@ class ToolImage(unittest.TestCase):
         self.containerfile()
         out = self.make("-n", "tool-image", "TOOL_IMAGE_TAR=/cache/tool.tar").stdout
         self.assertIn('[ -f "/cache/tool.tar" ]', out)
-        self.assertIn('podman load -i "/cache/tool.tar"', out)
-        self.assertIn('podman save -o "/cache/tool.tar" "localhost/app-tools:', out)
+        self.assertIn('podman load -q -i "/cache/tool.tar"', out)
+        self.assertIn('podman save -q -o "/cache/tool.tar" "localhost/app-tools:', out)
         self.assertLess(out.index("podman load"), out.index("podman build"))
         self.assertLess(out.index("podman build"), out.index("podman save"))
 

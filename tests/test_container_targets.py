@@ -46,7 +46,7 @@ class ContainerTargets(ContainerCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         out = result.stdout
         self.assertIn(
-            'podman run -d --name "$name" -e PORT=4173 -e ORGME_HTTPS=1 "localhost/app:local"',
+            'podman run -d --quiet --name "$name" -e PORT=4173 -e ORGME_HTTPS=1 "localhost/app:local"',
             out,
         )
         self.assertIn("name=app-smoke", out)
@@ -76,7 +76,9 @@ class ContainerTargets(ContainerCase):
         """id: R-178"""
         result = self.make("SMOKE_ARGS = --help\n", "", "-n", "image-ci")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('podman run --rm "localhost/app:local" --help', result.stdout)
+        self.assertIn(
+            'podman run --rm --quiet "localhost/app:local" --help', result.stdout
+        )
         self.assertNotIn("curl", result.stdout)
 
     def test_run_builds_the_image_and_starts_it_in_a_pod_with_only_the_host_port(self):
@@ -94,7 +96,7 @@ class ContainerTargets(ContainerCase):
         )
         self.assertEqual(out.count(" -p "), 2, "only the pod publishes a port")
         self.assertIn(
-            'podman run -d --pod "app-pod" --name "app" -e PORT=4173 -e A=1 "localhost/app:local"',
+            'podman run -d --quiet --pod "app-pod" --name "app" -e PORT=4173 -e A=1 "localhost/app:local"',
             out,
         )
         self.assertIn("app at https://127.0.0.1:8173", out)
@@ -124,7 +126,7 @@ class ContainerTargets(ContainerCase):
         self.assertIn("pod: $name is not started: image $image is missing", out)
         self.assertIn("mkdir -p d/$name;", out)
         self.assertIn(
-            'podman run -d --pod "app-pod" --name "app-pod-$name" -v "d/$name:/data:Z" "$image" >/dev/null || exit 1',
+            'podman run -d --quiet --pod "app-pod" --name "app-pod-$name" -v "d/$name:/data:Z" "$image" >/dev/null || exit 1',
             out,
         )
         self.assertIn("pod: $name started from $image", out)
@@ -171,7 +173,9 @@ class ContainerTargets(ContainerCase):
         self.assertIn("pod: a is not started: image gone:1 is missing", ok.stdout)
         self.assertIn("pod: b started from have:1", ok.stdout)
         calls = log.read_text(encoding="utf-8")
-        self.assertIn("run -d --pod app-pod --name app-pod-b -e M=b have:1", calls)
+        self.assertIn(
+            "run -d --quiet --pod app-pod --name app-pod-b -e M=b have:1", calls
+        )
         self.assertNotIn("app-pod-a", calls)
         failing = run("run", "POD_MEMBERS_CMD=exit 3")
         self.assertNotEqual(failing.returncode, 0)
@@ -279,9 +283,9 @@ class LocalTags(ContainerCase):
     def test_a_project_can_set_the_local_image(self):
         """id: R-198"""
         result = self.make("LOCAL_IMAGE = localhost/mine:dev\n", "", "-n", "image-ci")
-        self.assertIn('podman run --rm "localhost/mine:dev"', result.stdout)
+        self.assertIn('podman run --rm --quiet "localhost/mine:dev"', result.stdout)
         self.assertIn(
-            'podman save -o "build/image/app-image.tar" "localhost/mine:dev"',
+            'podman save -q -o "build/image/app-image.tar" "localhost/mine:dev"',
             result.stdout,
         )
 
@@ -673,11 +677,11 @@ class PodTest(ContainerCase):
         self.assertIn('podman pod create --name "app-test-pod"', out)
         self.assertNotIn(" -p ", out)
         self.assertIn(
-            'podman run -d --pod "app-test-pod" --name "app-test-pod-app" -e PORT=8443',
+            'podman run -d --quiet --pod "app-test-pod" --name "app-test-pod-app" -e PORT=8443',
             out,
         )
         self.assertIn(
-            'podman run --rm --pod "app-test-pod" -v "'
+            'podman run --rm --quiet --pod "app-test-pod" -v "'
             + str(self.root)
             + '":/work:Z -w /work'
             " -e APP_URL=https://127.0.0.1:8443",
