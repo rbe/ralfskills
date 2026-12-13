@@ -16,7 +16,7 @@ proposals: []
 
 ## Develop
 
-- [R-115](../requirements/github-pipeline.md#r-115): `container.mk` has `HOST_PORTS_FREE := 8080 8443`. `run`, `install`, and `image-ci` stop when `HOST_PORT` is one of them. `install` runs in `launcher-check`, so CI catches a launcher on a free port.
+- [R-115](../requirements/github-pipeline.md#r-115): the port table gives no project host port 8080 or 8443. The owner chose on 2026-12-13 that this is a planning rule: no target checks it.
 - `references/ports.md` states the rule. The odisee26 row is https on 8443 inside, as odisee26 serves since H-2026-12-13-https-only of odisee26. The erechnung row is 8449 inside and outside, because `java -jar --serve` on the host listened on 8080.
 - The glossary has the row "free host port".
 - The report `docs/reports/ghcr-launcher-2026-12-11.md` has a section for 13 December 2026 with the host ports of all 10 projects.

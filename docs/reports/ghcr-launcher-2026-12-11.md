@@ -148,7 +148,7 @@ Only erechnung broke the rule. Its `--serve` listened on `127.0.0.1:8080` when y
 
 The OrgMe pod of finanzdesk starts odisee26 on 8080 and erechnung on 8082 inside the pod. These ports are in the network of the pod, not on the host. The pod publishes only 8444.
 
-RalfSkills now refuses the two ports. `container.mk` has `HOST_PORTS_FREE := 8080 8443`. `make run`, `make install`, and `image-ci` stop when `HOST_PORT` is one of them. CI runs `image-ci`, so a Makefile with such a port fails in CI. `references/ports.md` states the rule, and the glossary names it "free host port".
+The rule is a planning rule, as you chose: `references/ports.md` gives no project these ports, and no Make target checks them. The glossary names them "free host port".
 
 Open, not in this change:
 
@@ -162,4 +162,4 @@ Open, not in this change:
 - I ran `make install PREFIX=/tmp/…` in all 10 projects, and each launcher in `docker.io/library/bash:3.2` with a fake podman.
 - I did not run a publish job, and I did not start any image.
 
-Report of 2026-12-11. RalfSkills v0.34.0. Section of 13 December 2026: I read the Makefiles, compose files, Gradle files, and server defaults of all 10 projects at RalfSkills v0.38.0. I ran the tests of `container.mk`. I did not start any image.
+Report of 2026-12-11. RalfSkills v0.34.0. Section of 13 December 2026: I read the Makefiles, compose files, Gradle files, and server defaults of all 10 projects at RalfSkills v0.38.0. I ran `make gates` of RalfSkills. I did not start any image.

@@ -5,7 +5,7 @@ One table for all projects of the owner, so no two projects bind the same port o
 `HOST_PORT` is the port of the host that `make run` and the launcher of `make install` bind. The https ports start at 8444.
 A command-line tool binds no port and leaves `HOST_PORT` empty. A new project takes the next free host port and adds its row here.
 
-No project binds host port 8080 or 8443. The owner keeps these two ports free to develop and test other projects (rule of 2026-12-13). `make run`, `make install`, and `image-ci` stop when `HOST_PORT` is one of them. A program that a project runs on the host, outside a container, does not listen on them either.
+No project binds host port 8080 or 8443. The owner keeps these two ports free to develop and test other projects (rule of 2026-12-13). The table gives no project these ports; no target checks them. A program that a project runs on the host, outside a container, does not listen on them either.
 
 | Project | Protocol | PORT | HOST_PORT |
 | --- | --- | --- | --- |
