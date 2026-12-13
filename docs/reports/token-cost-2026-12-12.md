@@ -1,4 +1,4 @@
-# The `apt-get` output is not solved in CI. Package installs are 22 % of all CI log tokens, and one line per install removes them.
+# The `apt-get` output is not solved in CI. Package installs are 22 % of all CI log tokens, and `> /dev/null` on each install removes them.
 
 You asked two things: which parts of RalfSkills cost the most tokens for an agent, and whether the TOON files are used and lower the cost. On 13 December 2026 you asked what is left to optimize, and whether the `apt-get` output is solved.
 
