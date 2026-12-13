@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-13-push-and-board-map
 title: make pull-request pushes every branch, and the board map shows the close
-status: started
+status: closed
 adrs: [R-101, R-162]
 skills: [r-develop, r-review, r-record, r-shell, r-python]
 roadmap: []
@@ -24,4 +24,4 @@ proposals: []
 
 ## Release
 
-Not invoked yet.
+The merge of the branch `claude/project-thread-eagw23` into `main` ships this slice.
