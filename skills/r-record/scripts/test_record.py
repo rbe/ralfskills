@@ -335,23 +335,34 @@ class IndexTargetTest(unittest.TestCase):
             self.assertEqual(toon.stale_indexes(root), [])
             self.assertEqual(toon.check(root), 0)
 
-    def test_the_check_names_an_index_that_is_missing_or_old(self):
+    def test_the_check_names_a_skill_index_that_is_missing_or_old_and_skips_the_adr_index(self):
         """id: R-6"""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             adr = root / "docs" / "adr"
             adr.mkdir(parents=True)
             self.assertEqual(
-                toon.stale_indexes(root),
-                [adr / "index.toon", root / "docs" / "skill-index.toon"],
+                toon.stale_indexes(root), [root / "docs" / "skill-index.toon"]
             )
             toon.write_indexes(root)
             (adr / "ADR-0001.md").write_text(
                 "---\nid: ADR-0001\ntitle: New\nstatus: Accepted\n---\n",
                 encoding="utf-8",
             )
-            self.assertEqual(toon.stale_indexes(root), [adr / "index.toon"])
+            self.assertEqual(toon.stale_indexes(root), [])
+            (root / "docs" / "skill-index.toon").write_text("old\n", encoding="utf-8")
             self.assertEqual(toon.check(root), 1)
+
+    def test_git_ignores_the_document_indexes_and_holds_the_skill_index(self):
+        """id: R-6"""
+        ignored = (HERE.parents[2] / ".gitignore").read_text(encoding="utf-8").split()
+        self.assertIn("docs/requirements-index.toon", ignored)
+        self.assertNotIn("docs/skill-index.toon", ignored)
+        recipe = (HERE.parent / "index.mk").read_text(encoding="utf-8")
+        self.assertIn(
+            "BOARD_INDEXES = docs/adr/index.toon docs/requirements-index.toon", recipe
+        )
+        self.assertIn("$(BOARD_INDEXES)", recipe.split("board-migrate:", 1)[1])
 
     def test_the_check_writes_no_file(self):
         """id: R-6"""

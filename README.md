@@ -140,7 +140,7 @@ To take a newer version:
 
 1. Change `ref` to the new tag. Skip this step when the project has no `ref`.
 2. Run `make skills-update`. `make skills-update DRY_RUN=1` shows the plan and changes nothing. The target runs `apm update --yes` in Podman, so it asks no question. `APM_VERSION` and `APM_IMAGE` in `tools.mk` of `r-project-setup` pin APM, and every project uses that one version. `apm install --update` is deprecated since APM 0.36.1.
-3. Run `make toon` and `make links`, because a new skill can add rows to the indexes and the links. Commit the indexes.
+3. Run `make toon` and `make links`, because a new skill can add rows to the indexes and the links. Commit the skill index.
 4. Run the gates of `CLAUDE.md`, and `make ci` when the project has a workflow.
 5. Commit `.claude/skills/`, `apm.yml`, and `apm.lock.yaml` together, on the default branch.
 

@@ -32,9 +32,11 @@
 # and links to the new files.
 #
 # toon writes docs/adr/index.toon and docs/skill-index.toon. Git holds
-# both files, so an agent reads them in every environment. toon-check
-# writes nothing and fails when a committed index differs from the text
-# that toon writes. board-check runs it, so make test fails on an old index.
+# only the skill index, which changes only with the installed skills.
+# make setup writes the ADR index, and an agent runs toon before it reads
+# it. toon-check writes nothing and fails when the skill index differs from
+# the text that toon writes. board-check runs it, so make test fails on an
+# old skill index.
 # A repository with docs/requirements/ and no ADR file writes
 # docs/requirements-index.toon instead, and does not create docs/adr/.
 # When both exist, toon writes the ADR index.
@@ -44,6 +46,9 @@ ifndef RECORD_INDEX_MK
 RECORD_INDEX_MK := 1
 
 RECORD_DIR := $(dir $(lastword $(MAKEFILE_LIST)))
+# The document indexes. Each new ADR or row changes their header line, so
+# Git does not hold them, and two branches do not conflict there.
+BOARD_INDEXES = docs/adr/index.toon docs/requirements-index.toon
 
 ifndef PYTHON
 include $(RECORD_DIR)../r-project-setup/podman-python.mk
@@ -69,8 +74,13 @@ id: ## Print a new id of a kind, as W-2026-12-13-k7f. Set KIND=R, W, ADR, or P
 roadmap: ## Print the roadmap: the files of docs/roadmap/ as one table
 	@$(PYTHON) "$(RECORD_DIR)scripts/roadmap.py"
 
-board-migrate: ## Move the old board: docs/ROADMAP.md to docs/roadmap/, delete docs/ids.yaml, write the links
+board-migrate: ## Move the old board: docs/ROADMAP.md to docs/roadmap/, delete docs/ids.yaml, stop tracking the document index, write the links
 	$(PYTHON) "$(RECORD_DIR)scripts/roadmap.py" migrate
+	@set -eu; \
+	for path in $(BOARD_INDEXES); do \
+	  grep -qxF "$$path" .gitignore 2>/dev/null || printf '%s\n' "$$path" >> .gitignore; \
+	  git rm -q --cached --ignore-unmatch "$$path"; \
+	done
 	$(MAKE) --no-print-directory links
 
 # req takes only a value from the command line. OWNER is also the GitHub

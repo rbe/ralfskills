@@ -928,7 +928,7 @@ class GeneralRulesTest(unittest.TestCase):
             )
             self.assertIn("`r-record` writes every id and every board document.", text)
             self.assertIn(
-                "Read committed `make toon` indexes without a run.",
+                "Run `make toon` before you read `docs/adr/index.toon` or `docs/requirements-index.toon`.",
                 text,
             )
 
