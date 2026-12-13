@@ -1346,11 +1346,12 @@ class ProjectReportTest(unittest.TestCase):
         """id: R-3"""
         for name in ("r-review", "r-project-setup", "r-project-report"):
             text = (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
-            self.assertIn("`make project-report`", text)
+            self.assertIn("`make project-gaps`", text)
         report = (ROOT / "skills" / "r-project-report" / "SKILL.md").read_text(
             encoding="utf-8"
         )
-        self.assertIn("`make project-report` writes `build/project-report.md`", report)
+        self.assertIn("`make project-gaps` writes only `build/project-gaps.md`", report)
+        self.assertIn("`make project-report` writes that file and", report)
         for text in general_rules():
             self.assertIn(
                 "Hand-editing a file that a Make target writes is a defect.", text
@@ -1359,6 +1360,30 @@ class ProjectReportTest(unittest.TestCase):
             encoding="utf-8"
         )
         self.assertIn("\nproject-report:", contract)
+        self.assertIn("\nproject-gaps:", contract)
+
+    def test_only_the_owner_starts_the_full_report(self):
+        """id: R-2026-12-13-jvt"""
+        mk = (ROOT / "skills" / "r-project-report" / "report.mk").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("\nproject-report: project-gaps ##", mk)
+        gaps = mk.split("\nproject-gaps:", 1)[1].split("\n\n", 1)[0]
+        self.assertIn("$(PROJECT_REPORT_CMD) --gaps > build/project-gaps.md.tmp", gaps)
+        self.assertNotIn("build/project-report.md", gaps)
+        for name in (
+            "r-review",
+            "r-onboard",
+            "r-project-setup",
+            "r-system-state-report",
+        ):
+            text = (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
+            self.assertIn("`make project-gaps`", text, name)
+            self.assertNotRegex(text, r"(?m)^\d+\. Run `make project-report`", name)
+        report = (ROOT / "skills" / "r-project-report" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("Only when the owner asks for the full report", report)
 
     def test_this_repository_report_maps_the_requirements_list(self):
         """id: R-3"""
@@ -1802,6 +1827,50 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
             self.assertIn(
                 "`r-skills-review`", (ROOT / name).read_text(encoding="utf-8")
             )
+
+    def run_gh_image(self, build_status, *args):
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        fake = root / "fakebin"
+        fake.mkdir()
+        (fake / "podman").write_text(
+            '#!/bin/sh\ncase "$1" in\n  image) exit 1 ;;\n'
+            "  build) cat > /dev/null; i=1; while [ $i -le 50 ]; do\n"
+            f"    echo step $i; i=$((i+1)); done; exit {build_status} ;;\nesac\n",
+            encoding="utf-8",
+        )
+        (fake / "podman").chmod(0o755)
+        (root / "Makefile").write_text(
+            f"include {self.PIPELINE / 'gh.mk'}\n", encoding="utf-8"
+        )
+        env = {k: v for k, v in os.environ.items() if k not in ("TOOLS", "MAKEFLAGS")}
+        env["PATH"] = f"{fake}:{env['PATH']}"
+        result = subprocess.run(
+            ["make", "--no-print-directory", "gh-image", *args],
+            cwd=root,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        return root, result
+
+    def test_a_quiet_github_cli_image_build_writes_a_log_file(self):
+        """id: R-2026-12-13-apt"""
+        root, result = self.run_gh_image(0, "LOG_QUIET=1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("step 1", result.stdout + result.stderr)
+        self.assertIn("built. Log: build/logs/gh-image.log", result.stderr)
+        log = (root / "build" / "logs" / "gh-image.log").read_text(encoding="utf-8")
+        self.assertIn("step 50", log)
+        root, result = self.run_gh_image(1, "LOG_QUIET=1", "LOG_TAIL=5")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("step 50", result.stderr)
+        self.assertNotIn("step 45\n", result.stderr)
+        self.assertIn("gh-image: the build failed.", result.stderr)
+        root, result = self.run_gh_image(0, "LOG_QUIET=0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("step 1\n", result.stderr)
 
     def test_the_github_cli_runs_in_podman_with_the_token_of_the_environment(self):
         """id: R-99"""
@@ -3115,6 +3184,7 @@ HELP_GROUP_OF = {
     "check-docs": "Gates",
     "ci": "Gates",
     "project-report": "Board",
+    "project-gaps": "Board",
     "board-numbers": "Board",
     "toon": "Board",
     "toon-check": "Board",

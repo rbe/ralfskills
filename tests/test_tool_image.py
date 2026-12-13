@@ -248,6 +248,49 @@ class ToolImage(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertNotIn("after", result.stdout)
 
+    def fake_podman(self, build_status):
+        fake = self.root / "fakebin"
+        fake.mkdir(exist_ok=True)
+        script = (
+            '#!/bin/sh\ncase "$1" in\n'
+            "  image) exit 1 ;;\n"
+            f"  build) i=1; while [ $i -le 50 ]; do echo step $i; i=$((i+1)); done; exit {build_status} ;;\n"
+            "esac\n"
+        )
+        (fake / "podman").write_text(script, encoding="utf-8")
+        (fake / "podman").chmod(0o755)
+        return f"PATH={fake}:{os.environ['PATH']}"
+
+    def test_a_quiet_tool_image_build_writes_its_output_to_a_log_file(self):
+        """id: R-2026-12-13-apt"""
+        self.containerfile()
+        path = self.fake_podman(0)
+        result = self.make("tool-image", path, "LOG_QUIET=1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("step 1", result.stdout + result.stderr)
+        self.assertIn("ready. Log: build/logs/tool-image.log", result.stdout)
+        log = (self.root / "build" / "logs" / "tool-image.log").read_text()
+        self.assertIn("step 50", log)
+
+    def test_a_failed_quiet_tool_image_build_prints_the_tail_of_its_log(self):
+        """id: R-2026-12-13-apt"""
+        self.containerfile()
+        path = self.fake_podman(1)
+        result = self.make("tool-image", path, "LOG_QUIET=1", "LOG_TAIL=5")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("step 50", result.stderr)
+        self.assertNotIn("step 45\n", result.stderr)
+        self.assertIn("failed. Log: build/logs/tool-image.log", result.stderr)
+
+    def test_in_ci_the_tool_image_build_prints_all_its_output(self):
+        """id: R-2026-12-13-apt"""
+        self.containerfile()
+        path = self.fake_podman(0)
+        result = self.make("tool-image", path, "LOG_QUIET=0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("step 1", result.stdout)
+        self.assertFalse((self.root / "build" / "logs" / "tool-image.log").exists())
+
     def test_gradle_podman_adds_the_host_network_only_once(self):
         """id: R-116"""
         before = "pprobe:\n\t$(GRADLE_PODMAN) test\n"

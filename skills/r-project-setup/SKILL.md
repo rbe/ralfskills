@@ -54,7 +54,7 @@ This skill owns the Make contract: the Makefile, the standard targets, `CLAUDE.m
 6. `coverage` writes its report through diff-cover, and `COVERAGE_CMD` also writes the coverage map. The language skill names the coverage tool. The diff is the branch against `DEFAULT_BRANCH`. `coverage` and `test-changed` fail until the first unit test exists.
 7. `test-changed` selects the tests from the coverage of the files in the diff, not from a hand-kept list.
 8. Each test follows the test rules of `r-record`.
-9. When `r-project-report` is installed, `make project-report` writes its file.
+9. When `r-project-report` is installed, `make project-gaps` writes its file.
 </checks>
 
 <rules>
