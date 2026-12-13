@@ -1,8 +1,31 @@
-# The `apt-get` output is solved. Package installs in CI fell from 58,914 to 488 tokens, and all CI logs together fell by 33 %.
+# P12 to P14 are on `main` at 5b42645, but not released. The RalfSkills CI test job fell from 3,196 to 2,405 tokens, and the projects get the change with the next release.
 
-You asked two things: which parts of RalfSkills cost the most tokens for an agent, and whether the TOON files are used and lower the cost. On 13 December 2026 you asked what is left to optimize, and whether the `apt-get` output is solved. Later that day you asked again, for the current `main`.
+You asked two things: which parts of RalfSkills cost the most tokens for an agent, and whether the TOON files are used and lower the cost. On 13 December 2026 you asked what is left to optimize, and whether the `apt-get` output is solved. Later that day you asked for updates at the current `main` and at 5b42645.
 
-State of this update: RalfSkills `main` at 539174e (after v0.39.0), and the last push run of `CI` on the default branch of 9 projects in which the jobs ran, from 13:05 to 15:11 UTC on 2026-12-13. All 10 projects pin v0.39.0. The sections below keep the earlier measurements as the baseline.
+State of this update: RalfSkills `main` at 5b42645, the merge of ralfskills#129, 8 commits after v0.39.0. All 10 projects pin v0.39.0. The sections below keep the earlier measurements as the baseline.
+
+## Update of 13 December 2026, 16:10 UTC, 5b42645
+
+### What 5b42645 changes
+
+5b42645 merges P12, P13, and P14 ([R-2026-12-13-2ws](../requirements/github-pipeline.md#r-2026-12-13-2ws), [R-2026-12-13-3u4](../requirements/project-setup.md#r-2026-12-13-3u4), [R-2026-12-13-pms](../requirements/github-pipeline.md#r-2026-12-13-pms)). No tag holds it yet. The projects pin v0.39.0, so their CI logs are the same as in the section of 15:45 UTC. A project gets the change when you release and its skills update runs.
+
+### Measured at 5b42645
+
+- **RalfSkills CI.** The `test` job of run 49131823983 has 2,405 tokens. The run of 539174e had 3,196. The old log had 25 pull lines of tool images with 800 tokens. The new log has none, because `--quiet` removes them. I counted both logs.
+- **Text that an agent reads.** The rules and the new target added 1,255 tokens to six files. `SKILL.md` of `r-github-pipeline` grew from 2,177 to 2,313 tokens, `SKILL.md` of `r-project-setup` from 2,456 to 2,523, and `SKILL.md` of `r-review` from 1,484 to 1,498. `references/makefile.md` grew by 111 tokens. `sdlc.mk` grew by 744 tokens and `container.mk` by 183. An agent reads the makefiles only when it changes them.
+
+### Expected in the projects after the next release
+
+These numbers come from the logs of 15:45 UTC. I did not measure them after a release.
+
+| Change | Tokens less | Where |
+| --- | --- | --- |
+| P12, smoke output in `build/logs/smoke.log` | 10,877 | each reelbox `build` job, and a few hundred in gh-sweep and cloudsync |
+| P13, `--quiet` on `podman run`, `-q` on `podman save` and `podman load` | up to 24,736 | each set of 9 CI runs |
+| P14, `make ci-log` | 31,060 to 12,697 for the failed odisee26 job 151067949345 | each failed job that an agent reads |
+
+The CI logs of 9 projects had 175,806 tokens at v0.39.0. P12 and P13 together can remove up to 35,613 of them, or 20 %. P14 does not change the logs on GitHub. It changes what an agent reads.
 
 ## Update of 13 December 2026, 15:45 UTC, v0.39.0
 
@@ -62,7 +85,7 @@ Two parts of the other lines are large:
 
 I recommend P12 first. It is one recipe and removes 42 % of the reelbox CI log. P13 is second. It touches many lines, but each change is the same flag.
 
-You accepted P12, P13, and P14 on 13 December 2026. ralfskills#129 builds them, and the projects get them with the next release:
+You accepted P12, P13, and P14 on 13 December 2026. ralfskills#129 builds them, merged as 5b42645, and the projects get them with the next release:
 
 - **P12** is [R-2026-12-13-2ws](../requirements/github-pipeline.md#r-2026-12-13-2ws). In a sample project, a smoke check with 500 lines of output printed one line. A failing smoke check printed its log and failed.
 - **P13** is [R-2026-12-13-3u4](../requirements/project-setup.md#r-2026-12-13-3u4). It also adds `-q` to `podman save` and `podman load`, because `image-ci` printed the progress of the saved image too.
