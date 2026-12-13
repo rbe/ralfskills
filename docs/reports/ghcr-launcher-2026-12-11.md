@@ -127,6 +127,34 @@ finanzdesk sets `NAME ?= orgme` in its Makefile. CLAUDE.md and ADR-0018 name the
 
 On your Mac, `git describe` found v0.1.0 below main. On GitHub, v0.1.0 points to commit 7edabea, and that commit is not below main. I checked this in a fresh clone. So I assume that your local tag v0.1.0 points to another commit. Compare with `git rev-parse 'v0.1.0^{commit}'`. For a GitHub publish only the GitHub tag counts, so finanzdesk still needs a new tag (P1).
 
+## Update of 13 December 2026: host ports 8080 and 8443 stay free
+
+You set a new rule on 13 December 2026: no project binds port 8080 or 8443 on the host. You keep these two ports free to develop and test other projects.
+
+Host bindings today, read on the default branch of each project:
+
+| Project             | Protocol | Inside | Host  | Where the binding is                                    | Rule kept |
+|---------------------|----------|--------|-------|---------------------------------------------------------|-----------|
+| finanzdesk (orgme)  | https    | 8443   | 8444  | `make run` (pod `orgme-pod`); `make dev` 8175 and 8765; `make preview` 8173 | yes |
+| dashboard           | https    | 8443   | 8445  | `make run`, launcher                                    | yes       |
+| ernaehrung          | https    | 8443   | 8446  | `make run`, launcher                                    | yes       |
+| emailtodisk (serve) | http     | 8447   | 8447  | `make run`, launcher; `corpus serve` on the host 8765   | yes       |
+| odisee26            | https    | 8443   | 8448  | `make run`, `make stack` (also MinIO 9000, 9001, Keycloak 8180); tests 2002, 9000 | yes |
+| erechnung (--serve) | http     | 8449   | 8449  | `java -jar --serve` on the host. Before: 8080           | fixed     |
+| reelbox (API)       | http     | none   | 8450  | `python3 -m server` on the host                         | yes       |
+| gh-sweep, cloudsync | CLI      | none   | none  | no port                                                 | yes       |
+
+Only erechnung broke the rule. Its `--serve` listened on `127.0.0.1:8080` when you ran the JAR on the host, as its README shows. The fix makes 8449 the default port.
+
+The OrgMe pod of finanzdesk starts odisee26 on 8080 and erechnung on 8082 inside the pod. These ports are in the network of the pod, not on the host. The pod publishes only 8444.
+
+The rule is a planning rule, as you chose: `references/ports.md` gives no project these ports, and no Make target checks them. The glossary names them "free host port".
+
+Open, not in this change:
+
+- The odisee26 stack binds MinIO 9000 and 9001 on all addresses of the host, not only on 127.0.0.1. No rule of RalfSkills names these ports.
+- emailtodisk and erechnung still serve http. The rule "https only inside" of 13 December 2026 is the work of the thread on https inside the OrgMe pod.
+
 ## How I checked
 
 - I read `container.mk`, `sdlc.mk`, `templates/launcher.sh`, and `templates/ci.yml` at the tag v0.34.0.
@@ -134,4 +162,4 @@ On your Mac, `git describe` found v0.1.0 below main. On GitHub, v0.1.0 points to
 - I ran `make install PREFIX=/tmp/…` in all 10 projects, and each launcher in `docker.io/library/bash:3.2` with a fake podman.
 - I did not run a publish job, and I did not start any image.
 
-Report of 2026-12-11. RalfSkills v0.34.0.
+Report of 2026-12-11. RalfSkills v0.34.0. Section of 13 December 2026: I read the Makefiles, compose files, Gradle files, and server defaults of all 10 projects at RalfSkills v0.38.0. I ran `make gates` of RalfSkills. I did not start any image.

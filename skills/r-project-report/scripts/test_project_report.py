@@ -3492,6 +3492,44 @@ class LanguageIncludeFileTest(unittest.TestCase):
         self.assertIn("destination=$(BATS_MOUNT)", kcov)
         self.assertIn("$(KCOV_IMAGE) kcov", kcov)
 
+    def test_the_shell_template_writes_the_kcov_output_to_a_log(self):
+        """id: R-211"""
+        text = self.read("r-shell/templates/Makefile.shell")
+        coverage = re.search(r"(?ms)^COVERAGE_CMD = (.*?)(?=^\S)", text).group(1)
+        self.assertIn('> "build/logs/kcov-$$name.log" 2>&1', coverage)
+        self.assertIn('cat "build/logs/kcov-$$name.log" >&2', coverage)
+        self.assertIn("exit 1", coverage)
+
+    def test_each_package_install_of_a_containerfile_template_is_quiet(self):
+        """id: R-209"""
+        templates = sorted(
+            (ROOT / "skills").glob("*/templates/Containerfile*")
+        ) + sorted((ROOT / "skills").glob("*/templates/**/Containerfile*"))
+        self.assertTrue(templates)
+        for path in templates:
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if "apt-get install" in line or "apt-get update" in line:
+                    self.assertIn("> /dev/null", line, path)
+                if "pip install" in line:
+                    self.assertIn("pip install -q", line, path)
+                if "apk add" in line:
+                    self.assertIn("apk add -q", line, path)
+
+    def test_image_and_pod_test_write_their_output_to_a_log(self):
+        """id: R-210"""
+        text = self.read("r-github-pipeline/container.mk")
+        for target in ("image", "pod-test"):
+            recipe = re.search(rf"(?m)^{target}: ## .*\n((?:\t.*\n)+)", text)
+            self.assertIsNotNone(recipe, target)
+            self.assertEqual(
+                recipe.group(1).strip(),
+                f"+@$(call LOG_RUN,{target},_container-{target})",
+                target,
+            )
+            self.assertRegex(text, rf"(?m)^_container-{target}:")
+        self.assertIn("_container-pod-test: POD = $(POD_TEST_POD)", text)
+        self.assertIn("_container-pod-test: image", text)
+
     def test_the_pipeline_node_template_gives_node_mk_the_image_it_needs(self):
         """id: R-122"""
         template = self.read("r-github-pipeline/templates/Makefile.image")
