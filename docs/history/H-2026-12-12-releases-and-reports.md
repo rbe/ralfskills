@@ -20,8 +20,8 @@ proposals: []
 
 ## Review
 
-Not invoked yet.
+No Review section was written before the merge. The owner merged ralfskills#96 on 12 December 2026.
 
 ## Release
 
-Not invoked yet.
+The merge of ralfskills#96 into `main` shipped this slice.
