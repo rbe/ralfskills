@@ -12,15 +12,15 @@ proposals: []
 
 ## Plan
 
-`r-plan` was not invoked. On 12 December 2026 the owner asked to update all documents, diagrams, and reports to v0.35.1, and to keep them in the repository too. Before, the release notes, the adoption audits, and the reviews were only pages and files outside the repository.
+`r-plan` was not invoked. On 12 December 2026 the owner asked to keep all documents, diagrams, and reports in the repository too.
 
 ## Develop
 
-`docs/releases/` holds 17 release notes and an index with one row for each of the 47 tags. `docs/reports/` holds 19 reports as Markdown, with an index: 9 adoption audits, the GHCR and launcher report, 8 reviews, and the overlap audit. The adoption audit version 18 is new. R-204 states where these files stand, and a unit test checks it. The README section on images and the glossary rows of the launcher and the local image now match v0.35.1. The collection map names the image registry, not releases, and the port table.
+`docs/releases/` holds 17 release notes, and `docs/reports/` holds 19 reports, each with an index. R-204 states where these files stand. The README and the glossary match v0.35.1.
 
 ## Review
 
-No Review section was written before the merge. The owner merged ralfskills#96 on 12 December 2026.
+No Review section was written. The owner merged ralfskills#96 on 12 December 2026.
 
 ## Release
 
