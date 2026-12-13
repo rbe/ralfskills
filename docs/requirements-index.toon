@@ -1,4 +1,4 @@
-requirements[139]{id,title,status,file,owner}:
+requirements[140]{id,title,status,file,owner}:
   R-77,Board merge report,in force,docs/requirements/board-merge-report.md,board-merge-report
   R-78,Board merge,in force,docs/requirements/board-merge.md,board-merge
   R-16,APM skill package,in force,docs/requirements/collection.md,collection
@@ -78,6 +78,7 @@ requirements[139]{id,title,status,file,owner}:
   R-30,Optional subskills,in force,docs/requirements/plan.md,plan
   R-50,When to use an outside project,in force,docs/requirements/plan.md,plan
   R-3,Generated project report,in force,docs/requirements/project-report.md,project-report
+  R-207,Gap lists in a separate file,in force,docs/requirements/project-report.md,project-report
   R-155,Coverage map and test-changed in each language,in force,docs/requirements/project-report.md,project-report
   R-60,Entry file template,in force,docs/requirements/project-setup.md,project-setup
   R-109,Agents section,in force,docs/requirements/project-setup.md,project-setup
