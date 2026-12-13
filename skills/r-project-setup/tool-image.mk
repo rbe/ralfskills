@@ -53,10 +53,10 @@ TOOL_IMAGE ?= localhost/$(IMAGE_NAME)-tools:$(TOOL_IMAGE_SUM)
 # where set -e does not stop the shell.
 TOOL_IMAGE_ENSURE ?= podman image exists "$(TOOL_IMAGE)" || { \
 	if [ -n "$(TOOL_IMAGE_TAR)" ] && [ -f "$(TOOL_IMAGE_TAR)" ]; then \
-		podman load -i "$(TOOL_IMAGE_TAR)"; \
+		podman load -q -i "$(TOOL_IMAGE_TAR)"; \
 	else \
 		podman build $(PODMAN_NET_ARGS) $(TOOL_IMAGE_BUILD_ARGS) -t "$(TOOL_IMAGE)" -f "$(TOOL_CONTAINERFILE)" "$(TOOL_IMAGE_CONTEXT)" \
-		&& if [ -n "$(TOOL_IMAGE_TAR)" ]; then mkdir -p "$$(dirname "$(TOOL_IMAGE_TAR)")" && podman save -o "$(TOOL_IMAGE_TAR)" "$(TOOL_IMAGE)"; fi; \
+		&& if [ -n "$(TOOL_IMAGE_TAR)" ]; then mkdir -p "$$(dirname "$(TOOL_IMAGE_TAR)")" && podman save -q -o "$(TOOL_IMAGE_TAR)" "$(TOOL_IMAGE)"; fi; \
 	fi; } || exit 1
 else
 TOOL_IMAGE ?=

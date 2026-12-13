@@ -21,7 +21,7 @@ GH_MK := 1
 GH_VERSION ?= 2.89.0
 GH_BASE_IMAGE ?= docker.io/library/alpine:3.22
 GH_IMAGE ?= localhost/sdlc-gh:$(GH_VERSION)
-GH = podman run --rm -e GH_TOKEN -e GITHUB_TOKEN -e GH_HOST -e GITHUB_RUN_ID $(PODMAN_NET_ARGS) -v "$(CURDIR)":/work:Z -w /work $(GH_IMAGE)
+GH = podman run --rm --quiet -e GH_TOKEN -e GITHUB_TOKEN -e GH_HOST -e GITHUB_RUN_ID $(PODMAN_NET_ARGS) -v "$(CURDIR)":/work:Z -w /work $(GH_IMAGE)
 # Host mode (TOOLS=host of r-project-setup): gh runs from PATH, and
 # gh-image builds nothing.
 ifeq ($(value TOOLS),host)

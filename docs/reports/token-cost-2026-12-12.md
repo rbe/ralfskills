@@ -62,6 +62,12 @@ Two parts of the other lines are large:
 
 I recommend P12 first. It is one recipe and removes 42 % of the reelbox CI log. P13 is second. It touches many lines, but each change is the same flag.
 
+You accepted P12, P13, and P14 on 13 December 2026. ralfskills#129 builds them, and the projects get them with the next release:
+
+- **P12** is [R-2026-12-13-2ws](../requirements/github-pipeline.md#r-2026-12-13-2ws). In a sample project, a smoke check with 500 lines of output printed one line. A failing smoke check printed its log and failed.
+- **P13** is [R-2026-12-13-3u4](../requirements/project-setup.md#r-2026-12-13-3u4). It also adds `-q` to `podman save` and `podman load`, because `image-ci` printed the progress of the saved image too.
+- **P14** is [R-2026-12-13-pms](../requirements/github-pipeline.md#r-2026-12-13-pms), built in another way than proposed. The post step of `actions/checkout` runs its git cleanup in every job, and no input of the action stops it. So `make ci-log` writes the log of each failed job without time stamps, step headers, action steps, and that cleanup. For the failed odisee26 job 151067949345, the raw log has 31,060 tokens, and `build/logs/ci-test.log` has 12,697. Both failed tests stay in it. `r-review` runs `make ci-log` when CI fails.
+
 ### Other costs that stay
 
 - The full project report of emailtodisk has 139,143 tokens. An agent reads `build/project-gaps.md` first and searches the full report only for a detail.
