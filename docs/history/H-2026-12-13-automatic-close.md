@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-13-automatic-close
 title: make pull-request closes the task on the branch
-status: started
+status: closed
 adrs: [R-57, R-58, R-99, R-162]
 skills: [r-develop, r-review, r-record, r-shell, r-python]
 roadmap: []
@@ -24,4 +24,4 @@ proposals: []
 
 ## Release
 
-Not invoked yet.
+The merge of the branch `claude/project-thread-0oxrsg` into `main` ships this slice.
