@@ -64,9 +64,9 @@
 #   LAUNCH_PREPARE  one line of shell that the launcher runs before
 #                 podman, such as $$(GH_TOKEN_LAUNCH) of sdlc.mk, which
 #                 exports GH_TOKEN from the keyring of the host. Default empty
-#   PORT          the port inside the container: 8443 for https (the
-#                 default), 8080 for http. Both are above 1024, so the
-#                 image needs no root user to bind it
+#   PORT          the port inside the container, 8443 by default. Every
+#                 project serves https only. The port is above 1024, so
+#                 the image needs no root user to bind it
 #   HOST_PORT     the port of the host that run and the launcher bind.
 #                 No default: each project takes its own port from
 #                 references/ports.md, so no two projects share one.
