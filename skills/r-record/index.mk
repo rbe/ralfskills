@@ -8,7 +8,8 @@
 #   make links
 #   make links-check
 #   make id KIND=W
-#   make id-raise KIND=D TO=24
+#   make roadmap
+#   make board-migrate
 #   make req ID="R-45 R-75"
 #   make req Q=podman FULL=1
 #   make req OWNER=record STATUS=planned
@@ -23,10 +24,12 @@
 # statement to a list. The ADRs of docs/adr/ are read by ID, Q, and STATUS.
 # They have no owner, so OWNER lists rows only.
 #
-# id prints the next id of a kind (R, W, ADR, or P) and raises the
-# counter of that kind in docs/ids.yaml by one. A number is never given
-# twice. id-raise sets a counter to a higher number, for the ids that
-# a repository already uses.
+# id prints a new id of a kind (R, W, ADR, or P): the kind, the day, and a
+# random suffix, as W-2026-12-13-k7f. It writes no file, so two branches
+# that each take an id change no common line. roadmap prints the files of
+# docs/roadmap/ as one table. board-migrate moves a repository from the
+# old board: one file for each row of docs/ROADMAP.md, no docs/ids.yaml,
+# and links to the new files.
 #
 # toon writes docs/adr/index.toon and docs/skill-index.toon. Git holds
 # both files, so an agent reads them in every environment. toon-check
@@ -46,7 +49,7 @@ ifndef PYTHON
 include $(RECORD_DIR)../r-project-setup/podman-python.mk
 endif
 
-.PHONY: toon toon-check ids id id-raise req links links-check board-check history-close history-check
+.PHONY: toon toon-check ids id roadmap board-migrate req links links-check board-check history-close history-check
 
 # help-group: Board
 toon: ## Write the ADR or requirements index, and the skill index
@@ -58,15 +61,17 @@ toon-check: ## Fail when a committed index differs from what make toon writes
 ids: ## Reject a repeated id, an id above its counter, and a list item that is no id
 	$(PYTHON) "$(RECORD_DIR)scripts/ids.py"
 
-id: ## Print the next id of a kind and raise its counter. Set KIND=R, W, ADR, or P
+id: ## Print a new id of a kind, as W-2026-12-13-k7f. Set KIND=R, W, ADR, or P
 	@set -eu; \
 	if [ -z "$(KIND)" ]; then printf '%s\n' "id: set KIND=<R, W, ADR, or P>" >&2; exit 1; fi; \
 	$(PYTHON) "$(RECORD_DIR)scripts/ids.py" id "$(KIND)"
 
-id-raise: ## Set the counter of a kind to a higher number. Set KIND= and TO=
-	@set -eu; \
-	if [ -z "$(KIND)" ] || [ -z "$(TO)" ]; then printf '%s\n' "id-raise: set KIND=<kind> and TO=<number>" >&2; exit 1; fi; \
-	$(PYTHON) "$(RECORD_DIR)scripts/ids.py" raise "$(KIND)" "$(TO)"
+roadmap: ## Print the roadmap: the files of docs/roadmap/ as one table
+	@$(PYTHON) "$(RECORD_DIR)scripts/roadmap.py"
+
+board-migrate: ## Move the old board: docs/ROADMAP.md to docs/roadmap/, delete docs/ids.yaml, write the links
+	$(PYTHON) "$(RECORD_DIR)scripts/roadmap.py" migrate
+	$(MAKE) --no-print-directory links
 
 # req takes only a value from the command line. OWNER is also the GitHub
 # owner of an image in sdlc.mk, and a variable of the environment must not

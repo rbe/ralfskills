@@ -1,4 +1,4 @@
-requirements[141]{id,title,status,file,owner}:
+requirements[142]{id,title,status,file,owner}:
   R-77,Board merge report,in force,docs/requirements/board-merge-report.md,board-merge-report
   R-78,Board merge,in force,docs/requirements/board-merge.md,board-merge
   R-16,APM skill package,in force,docs/requirements/collection.md,collection
@@ -121,7 +121,8 @@ requirements[141]{id,title,status,file,owner}:
   R-58,Closing a task,in force,docs/requirements/record.md,record
   R-27,Links are id keys,in force,docs/requirements/record.md,record
   R-69,Ids are links,in force,docs/requirements/record.md,record
-  R-13,Ids are never reused,in force,docs/requirements/record.md,record
+  R-13,Ids without a shared counter,in force,docs/requirements/record.md,record
+  R-2026-12-13-ns3,Board files that parallel branches do not share,in force,docs/requirements/record.md,record
   R-110,Stages column of the skill index,in force,docs/requirements/record.md,record
   R-113,Defect report form,in force,docs/requirements/record.md,record
   R-6,Generated TOON indexes,in force,docs/requirements/record.md,record

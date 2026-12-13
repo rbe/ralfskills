@@ -20,7 +20,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | release pull request | The one pull request that raises `version` in `apm.yml` of this collection and adds the release note; an agent opens it only when the owner asks for a release. | `docs/requirements/collection.md` |
 | report | A record of one day about this collection or its projects, such as an adoption audit or a review. | `docs/reports/` |
 | requirement row | One rule or one piece of open work of this collection, with the status `in force` or `planned`. | `docs/requirements/` |
-| roadmap row | One piece of work, one defect, or one open question of a product repository. | `docs/ROADMAP.md` in a product repository |
+| roadmap row | One piece of work, one defect, or one open question of a product repository, in one file. | `docs/roadmap/` in a product repository |
 | skill | One directory `skills/r-<name>/` with a `SKILL.md` that an agent loads for one kind of work. | `skills/` |
 | slice | One change that ships on its own, from plan to release. | none |
 | stage | One of the four skills `r-plan`, `r-develop`, `r-review`, and `r-release`, run in this order. | `skills/` |
