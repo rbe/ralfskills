@@ -16,7 +16,7 @@ proposals: []
 
 ## Develop
 
-[R-205](../requirements/collection.md#r-205) states the rule. [R-173](../requirements/collection.md#r-173), [R-182](../requirements/collection.md#r-182), and [R-204](../requirements/collection.md#r-204) now point to it. Before, [R-173](../requirements/collection.md#r-173) said that "the release pull request that a tag follows" sets `version`, and agents read every pull request as such a pull request. The root `Makefile` has the new target `release-check`, and `.github/workflows/ci.yml` runs it on every push. `tests/test_release_check.py` runs the target against a temporary repository. The README, `docs/releases/README.md`, `apm.yml`, and the glossary name the release pull request. This pull request leaves `version` at 0.36.0.
+[R-205](../requirements/collection.md#r-205) states the rule. [R-173](../requirements/collection.md#r-173), [R-182](../requirements/collection.md#r-182), and R-204 now point to it. Before, [R-173](../requirements/collection.md#r-173) said that "the release pull request that a tag follows" sets `version`, and agents read every pull request as such a pull request. The root `Makefile` has the new target `release-check`, and `.github/workflows/ci.yml` runs it on every push. `tests/test_release_check.py` runs the target against a temporary repository. The README, `docs/releases/README.md`, `apm.yml`, and the glossary name the release pull request. This pull request leaves `version` at 0.36.0.
 
 ## Review
 

@@ -16,7 +16,7 @@ proposals: []
 
 ## Develop
 
-`docs/releases/` holds 17 release notes and an index with one row for each of the 47 tags. `docs/reports/` holds 19 reports as Markdown, with an index: 9 adoption audits, the GHCR and launcher report, 8 reviews, and the overlap audit. The adoption audit version 18 is new. [R-204](../requirements/collection.md#r-204) states where these files stand, and a unit test checks it. The README section on images and the glossary rows of the launcher and the local image now match v0.35.1. The collection map names the image registry, not releases, and the port table.
+`docs/releases/` holds 17 release notes and an index with one row for each of the 47 tags. `docs/reports/` holds 19 reports as Markdown, with an index: 9 adoption audits, the GHCR and launcher report, 8 reviews, and the overlap audit. The adoption audit version 18 is new. R-204 states where these files stand, and a unit test checks it. The README section on images and the glossary rows of the launcher and the local image now match v0.35.1. The collection map names the image registry, not releases, and the port table.
 
 ## Review
 

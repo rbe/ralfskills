@@ -10,7 +10,7 @@ PYTHON_IMAGE = docker.io/library/python:3.13
 # No install step. Ruff and editorconfig-checker are container images.
 SETUP_CMD = true
 BUILD_CMD = true
-UNIT_TESTS = skills/r-record/scripts/test_record.py skills/r-project-report/scripts/test_project_report.py skills/r-board-merge-report/scripts/test_board_numbers.py skills/r-project-setup/scripts/test_check_docs.py skills/r-project-setup/scripts/test_render_docs.py tests/test_hooks.py tests/test_gates.py tests/test_run_arguments.py tests/test_artifact_cleanup.py tests/test_skills_bump.py tests/test_skills_update_ci.py tests/test_test_changed.py tests/test_container_targets.py tests/test_tool_image.py tests/test_gradle_reports.py tests/test_ci_template.py tests/test_release_tag.py tests/test_release_check.py tests/test_release_dispatch.py tests/test_workflow_sync.py tests/test_keyring_token.py tests/test_typecheck.py tests/test_target_logs.py tests/test_pull_request.py
+UNIT_TESTS = skills/r-record/scripts/test_record.py skills/r-project-report/scripts/test_project_report.py skills/r-board-merge-report/scripts/test_board_numbers.py skills/r-project-setup/scripts/test_check_docs.py skills/r-project-setup/scripts/test_render_docs.py tests/test_hooks.py tests/test_gates.py tests/test_run_arguments.py tests/test_artifact_cleanup.py tests/test_skills_bump.py tests/test_skills_update_ci.py tests/test_test_changed.py tests/test_container_targets.py tests/test_tool_image.py tests/test_gradle_reports.py tests/test_ci_template.py tests/test_release_tag.py tests/test_release_check.py tests/test_release_notes.py tests/test_release_dispatch.py tests/test_workflow_sync.py tests/test_keyring_token.py tests/test_typecheck.py tests/test_target_logs.py tests/test_pull_request.py
 TEST_CMD = $(PYTHON) -m unittest $(UNIT_TESTS)
 TEST_CHANGED_CMD = $(PYTHON) skills/r-project-report/scripts/changed_tests.py
 FORMAT_CMD = $(RUFF) format --check
@@ -66,27 +66,54 @@ release-tag: ## Tag HEAD with v<version> of apm.yml when that version is higher 
 
 # release-check belongs to this collection only (R-205). A pull request
 # of a change leaves version in apm.yml as it is. Only the release pull
-# request changes it, together with docs/releases/ and nothing else. The
-# target compares HEAD with DIFF_BASE of tools.mk, the merge base with
-# the default branch. On main after the merge, that base is HEAD, so the
-# diff is empty.
+# request changes it, and it changes no other file: its description is
+# the release note. The target compares HEAD with DIFF_BASE of tools.mk,
+# the merge base with the default branch. On main after the merge, that
+# base is HEAD, so the diff is empty.
 
 .PHONY: release-check
 
 # help-group: Delivery
-release-check: ## Fail when the branch changes version in apm.yml and also a file other than apm.yml and docs/releases/
+release-check: ## Fail when the branch changes version in apm.yml and also another file
 	@set -eu; \
 	read_version() { sed -n 's/^version:[[:space:]]*\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)[[:space:]]*$$/\1/p' | head -n 1; }; \
 	base=$$($(DIFF_BASE)); \
 	old=$$(git show "$$base:apm.yml" 2>/dev/null | read_version || true); \
 	new=$$(git show HEAD:apm.yml | read_version); \
 	if [ "$$old" = "$$new" ]; then printf '%s\n' "release-check: version $$new is unchanged. This is no release pull request."; exit 0; fi; \
-	others=$$(git diff --name-only "$$base" HEAD -- . ':(exclude)apm.yml' ':(exclude)docs/releases/'); \
+	others=$$(git diff --name-only "$$base" HEAD -- . ':(exclude)apm.yml'); \
 	if [ -n "$$others" ]; then \
-	  printf '%s\n' "release-check: the branch changes version from $$old to $$new and also these files:" $$others "Only the release pull request changes version, and it changes only apm.yml and docs/releases/ (R-205)." >&2; \
+	  printf '%s\n' "release-check: the branch changes version from $$old to $$new and also these files:" $$others "Only the release pull request changes version, and it changes only apm.yml (R-205)." >&2; \
 	  exit 1; \
 	fi; \
 	printf '%s\n' "release-check: release pull request from $$old to $$new."
+
+# release-notes belongs to this collection only (R-205). The CI job
+# release-tag runs it after release-tag. When HEAD carries the tag
+# v<version> of apm.yml and GitHub has no release of that tag, it creates
+# the GitHub Release. Its text is the description of the pull request
+# that merged HEAD, the release pull request, up to the first line "---".
+# The cut drops a footer that a tool appends to the description. The
+# target writes the text to build/release-notes.md first. GH_TOKEN needs
+# Contents write and Pull requests read on this repository.
+.PHONY: release-notes
+
+# help-group: Delivery
+release-notes: ## Create the GitHub Release of the tag on HEAD, with the description of the release pull request as its text
+	@set -eu; \
+	version=$$(sed -n 's/^version:[[:space:]]*\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)[[:space:]]*$$/\1/p' apm.yml | head -n 1); \
+	tag="v$$version"; \
+	if ! git tag --points-at HEAD | grep -qx "$$tag"; then printf '%s\n' "release-notes: HEAD does not carry $$tag. No release created."; exit 0; fi; \
+	$(SDLC_GH_REPO); \
+	$(THIS_MAKE) --no-print-directory gh-image; \
+	if $(GH) api "repos/$$repo/releases/tags/$$tag" >/dev/null 2>&1; then printf '%s\n' "release-notes: the release $$tag exists. Nothing created."; exit 0; fi; \
+	sha=$$(git rev-parse HEAD); \
+	mkdir -p build; \
+	body=$$($(GH) api "repos/$$repo/commits/$$sha/pulls" --jq '.[0].body // ""'); \
+	printf '%s\n' "$$body" | tr -d '\r' | sed '/^---[[:space:]]*$$/,$$d' > build/release-notes.md; \
+	if ! grep -q '[^[:space:]]' build/release-notes.md; then printf '%s\n' "release-notes: the pull request that merged $$sha has no description. Write the release note into the description of the release pull request, then run make release-notes." >&2; exit 1; fi; \
+	$(GH) api -X POST "repos/$$repo/releases" -f tag_name="$$tag" -f name="RalfSkills $$tag" -F body=@build/release-notes.md >/dev/null; \
+	printf '%s\n' "release-notes: created the release $$tag."
 
 # release-dispatch belongs to this collection only, as release-tag does
 # (R-188). The CI job release-tag runs it after release-tag. When HEAD

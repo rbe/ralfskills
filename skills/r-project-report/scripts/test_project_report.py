@@ -999,7 +999,7 @@ def tag_problems(lines):
 class SkillShapeTest(unittest.TestCase):
     def test_each_skill_refers_to_the_general_rules_in_one_line(self):
         """id: R-76"""
-        self.assertEqual(len(skill_files()), 25)
+        self.assertEqual(len(skill_files()), 27)
         for path in skill_files():
             text = path.read_text(encoding="utf-8")
             self.assertEqual(text.count(ONE_LINE), 1, path)
@@ -1684,18 +1684,38 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
             self.assertIn(f"The diagram is `docs/diagrams/{name}`.", section)
             self.assertIn("\n1. ", section)
 
-    def test_the_version_has_a_release_note_and_every_report_is_listed(self):
-        """id: R-204"""
-        apm = (ROOT / "apm.yml").read_text(encoding="utf-8")
-        version = re.search(r"^version:\s*(\d+\.\d+\.\d+)\s*$", apm, re.M).group(1)
-        releases = ROOT / "docs" / "releases"
-        self.assertTrue((releases / f"v{version}.md").is_file())
-        self.assertIn(f"| v{version} |", (releases / "README.md").read_text("utf-8"))
-        reports = ROOT / "docs" / "reports"
-        listing = (reports / "README.md").read_text(encoding="utf-8")
-        for path in sorted(reports.glob("*.md")):
-            if path.name != "README.md":
-                self.assertIn(f"]({path.name})", listing)
+    def report_skill_writes_into_build(self, name, path):
+        text = self.skill_text(name)
+        self.assertIn(f"Save it as `{path}`.", text)
+        self.assertIn("Use only when the owner asks for", text)
+        self.assertIn("Git does not hold it.", text)
+        self.assertNotIn("docs/reports", text)
+
+    def test_the_adoption_report_is_written_into_build_on_request(self):
+        """id: R-2026-12-13-dn7"""
+        self.report_skill_writes_into_build(
+            "r-adoption-report", "build/reports/adoption-YYYY-MM-DD.md"
+        )
+        text = self.skill_text("r-adoption-report")
+        self.assertIn("`DISPATCH_REPOS`", text)
+        self.assertIn("- Change no project and no file of this collection.", text)
+
+    def test_the_token_cost_report_is_written_into_build_on_request(self):
+        """id: R-2026-12-13-93f"""
+        self.report_skill_writes_into_build(
+            "r-token-cost-report", "build/reports/token-cost-YYYY-MM-DD.md"
+        )
+        text = self.skill_text("r-token-cost-report")
+        self.assertIn("Name it and its limits in the report.", text)
+        self.assertIn("- Do not mix tokenizers in one table.", text)
+
+    def test_the_state_report_is_written_into_build(self):
+        """id: R-74"""
+        text = self.skill_text("r-system-state-report")
+        self.assertIn(
+            "5. Save the report as `build/reports/state-YYYY-MM-DD.md`.", text
+        )
+        self.assertNotIn("docs/reports", text)
 
     def skill_text(self, name):
         return (ROOT / "skills" / name / "SKILL.md").read_text(encoding="utf-8")

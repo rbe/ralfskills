@@ -1,6 +1,6 @@
 # Reports
 
-Each file is one report about this collection or about the projects that use it, as [R-204](../requirements/collection.md#r-204) says. A report is a record of one day: it is not updated later, and a newer report replaces it. The name is `<kind>-YYYY-MM-DD.md`. An adoption report adds its version, such as `-v18`. `r-system-state-report` writes `state-YYYY-MM-DD.md` here, as [R-74](../requirements/system-state-report.md#r-74) says.
+Each file is one report about this collection or about the projects that use it, as R-204 says. A report is a record of one day: it is not updated later, and a newer report replaces it. The name is `<kind>-YYYY-MM-DD.md`. An adoption report adds its version, such as `-v18`. `r-system-state-report` writes `state-YYYY-MM-DD.md` here, as [R-74](../requirements/system-state-report.md#r-74) says.
 
 The reports of 26 November to 11 December 2026 were written first as pages or documents on claude.ai and copied here on 12 December 2026. Their text is unchanged, apart from the conversion to Markdown.
 
