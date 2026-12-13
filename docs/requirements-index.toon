@@ -53,7 +53,7 @@ requirements[139]{id,title,status,file,owner}:
   R-185,Only the newest check run of a job counts,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-187,GitHub token from the keyring of the host,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-190,Members of the pod,in force,docs/requirements/github-pipeline.md,github-pipeline
-  R-191,Integration tests against the pod,planned,docs/requirements/github-pipeline.md,github-pipeline
+  R-191,Integration tests against the pod,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-193,Tool image cached between the jobs,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-196,workflow-sync ignores the blocks a project deleted,in force,docs/requirements/github-pipeline.md,github-pipeline
   R-198,Local image tags,in force,docs/requirements/github-pipeline.md,github-pipeline

@@ -656,5 +656,93 @@ class InstallLauncher(ContainerCase):
         self.assertNotIn("overriding", result.stderr)
 
 
+class PodTest(ContainerCase):
+    """make integration tests against the pod when POD_TEST_CMD is set."""
+
+    POD_TEST = (
+        "POD_TEST_CMD = npm run test:pod\nPOD_TEST_IMAGE = node:24\n"
+        "INTEGRATION_CMD = true\n"
+    )
+
+    def test_pod_test_starts_the_image_in_a_test_pod_and_runs_the_tests_in_it(self):
+        """id: R-191"""
+        result = self.make(self.POD_TEST, "", "-n", "pod-test")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        out = result.stdout
+        self.assertIn('podman pod create --name "app-test-pod"', out)
+        self.assertNotIn(" -p ", out)
+        self.assertIn(
+            'podman run -d --pod "app-test-pod" --name "app-test-pod-app" -e PORT=8443',
+            out,
+        )
+        self.assertIn(
+            'podman run --rm --pod "app-test-pod" -v "'
+            + str(self.root)
+            + '":/work:Z -w /work'
+            " -e APP_URL=https://127.0.0.1:8443",
+            out,
+        )
+        self.assertIn('"node:24" npm run test:pod', out)
+
+    def test_pod_test_removes_the_pod_on_every_exit(self):
+        """id: R-191"""
+        result = self.make(self.POD_TEST, "", "-n", "pod-test")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(
+            """trap 'podman pod rm -f "app-test-pod" >/dev/null 2>&1 || true' EXIT""",
+            result.stdout,
+        )
+
+    def test_pod_test_starts_the_members_and_waits_for_the_smoke_path(self):
+        """id: R-191"""
+        before = self.POD_TEST + (
+            "POD_MEMBERS_CMD = printf 'db pg:1\\n'\nSMOKE_PATH = /api/health\nSMOKE_NEEDLE = ok\n"
+        )
+        result = self.make(before, "", "-n", "pod-test")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        out = result.stdout
+        self.assertIn('--pod "app-test-pod" --name "app-test-pod-$name"', out)
+        self.assertIn(
+            '--pod "app-test-pod" docker.io/curlimages/curl:8.17.0 -fsSk "https://127.0.0.1:8443/api/health"',
+            out,
+        )
+        self.assertLess(out.rindex("api/health"), out.index("APP_URL"))
+
+    def test_integration_runs_the_pod_test_after_the_integration_command(self):
+        """id: R-191"""
+        result = self.make(self.POD_TEST, "", "-n", "_contract-integration")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("pod-test", result.stdout.splitlines()[-1])
+
+    def test_a_pod_test_alone_is_an_integration_entry(self):
+        """id: R-191"""
+        before = "POD_TEST_CMD = npm run test:pod\n"
+        result = self.make(before, "", "-n", "_contract-integration")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("pod-test", result.stdout)
+
+    def test_host_mode_skips_integration_when_a_pod_test_is_set(self):
+        """id: R-191"""
+        result = self.make(self.POD_TEST, "", "-p", "-n", "_contract-integration")
+        self.assertIn("CONTAINER_GATES = integration", result.stdout)
+
+    def test_without_a_pod_test_integration_runs_only_its_command(self):
+        """id: R-191"""
+        result = self.make(
+            "INTEGRATION_CMD = echo it\n", "", "-n", "_contract-integration"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("pod-test", result.stdout)
+        result = self.make(
+            "INTEGRATION_CMD = true\n", "", "-p", "-n", "_contract-integration"
+        )
+        self.assertNotIn("CONTAINER_GATES = integration", result.stdout)
+
+    def test_pod_test_without_a_command_names_the_variable(self):
+        """id: R-191"""
+        result = self.make("", "", "-n", "pod-test")
+        self.assertIn("pod-test: set POD_TEST_CMD before the include.", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

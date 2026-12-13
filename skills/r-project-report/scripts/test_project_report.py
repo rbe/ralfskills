@@ -3038,6 +3038,7 @@ HELP_GROUP_OF = {
     "workflow-sync": "Delivery",
     "run": "Delivery",
     "stop": "Delivery",
+    "pod-test": "Delivery",
     "apm": "Tools",
     "gh-image": "Tools",
     "gh-token": "Tools",
