@@ -137,7 +137,9 @@ class IdsTest(unittest.TestCase):
 
     def test_next_id_skips_a_suffix_that_a_live_id_has(self):
         """id: R-13"""
-        self.write("docs/proposals/P-2026-12-13-aaa.md", "---\nid: P-2026-12-13-aaa\n---\n")
+        self.write(
+            "docs/proposals/P-2026-12-13-aaa.md", "---\nid: P-2026-12-13-aaa\n---\n"
+        )
         suffixes = iter(["aaa", "aaa", "bbb"])
         ident, errors = ids.next_id(
             self.root, "P", day="2026-12-13", make_suffix=lambda: next(suffixes)
@@ -151,7 +153,9 @@ class IdsTest(unittest.TestCase):
             self.assertIsNone(ident)
             self.assertTrue(errors)
 
-    def test_two_branches_that_each_add_a_roadmap_file_and_an_adr_merge_without_conflict(self):
+    def test_two_branches_that_each_add_a_roadmap_file_and_an_adr_merge_without_conflict(
+        self,
+    ):
         """id: R-13"""
         git = shutil.which("git")
         if git is None:
@@ -174,7 +178,9 @@ class IdsTest(unittest.TestCase):
             for kind, folder in (("W", "roadmap"), ("ADR", "adr")):
                 ident, _ = ids.next_id(self.root, kind)
                 extra = "kind: feature\n" if kind == "W" else "status: Accepted\n"
-                self.write(f"docs/{folder}/{ident}.md", f"---\nid: {ident}\n{extra}---\n")
+                self.write(
+                    f"docs/{folder}/{ident}.md", f"---\nid: {ident}\n{extra}---\n"
+                )
             run("add", "docs")
             run("commit", "-q", "-m", branch)
         run("checkout", "-q", "main")
@@ -335,7 +341,9 @@ class IndexTargetTest(unittest.TestCase):
             self.assertEqual(toon.stale_indexes(root), [])
             self.assertEqual(toon.check(root), 0)
 
-    def test_the_check_names_a_skill_index_that_is_missing_or_old_and_skips_the_adr_index(self):
+    def test_the_check_names_a_skill_index_that_is_missing_or_old_and_skips_the_adr_index(
+        self,
+    ):
         """id: R-6"""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -849,12 +857,19 @@ class RoadmapTest(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def test_migrate_writes_one_file_for_each_row_and_deletes_the_table_and_the_counters(self):
+    def test_migrate_writes_one_file_for_each_row_and_deletes_the_table_and_the_counters(
+        self,
+    ):
         """id: R-13"""
         changed = roadmap.migrate(self.root)
         self.assertEqual(
             changed,
-            ["docs/roadmap/W-3.md", "docs/roadmap/W-7.md", "docs/ROADMAP.md", "docs/ids.yaml"],
+            [
+                "docs/roadmap/W-3.md",
+                "docs/roadmap/W-7.md",
+                "docs/ROADMAP.md",
+                "docs/ids.yaml",
+            ],
         )
         self.assertFalse((self.root / "docs/ROADMAP.md").exists())
         self.assertFalse((self.root / "docs/ids.yaml").exists())
@@ -871,14 +886,19 @@ class RoadmapTest(unittest.TestCase):
         roadmap.migrate(self.root)
         self.assertEqual(
             roadmap.table(roadmap.rows(self.root)).splitlines()[2:],
-            ["| W-3 | defect | Fix ADR-0002: the port | P-1 |", "| W-7 | question | Which image? |  |"],
+            [
+                "| W-3 | defect | Fix ADR-0002: the port | P-1 |",
+                "| W-7 | question | Which image? |  |",
+            ],
         )
 
     def test_req_prints_a_roadmap_file_with_its_kind_as_status(self):
         """id: R-84"""
         roadmap.migrate(self.root)
         text, errors, code = req.run(self.root, status="question")
-        self.assertEqual((text, errors, code), ("W-7 | Which image? | docs/roadmap/W-7.md", [], 0))
+        self.assertEqual(
+            (text, errors, code), ("W-7 | Which image? | docs/roadmap/W-7.md", [], 0)
+        )
 
 
 def history_text(

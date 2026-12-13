@@ -148,12 +148,17 @@ def roadmap_errors(docs):
     """A roadmap file is docs/roadmap/<id>.md, and its kind is feature, defect, or question."""
     errors = []
     for path in sorted((docs / "roadmap").glob("*.md")):
-        keys = {key: (index, value) for index, key, value in front_keys(
-            path.read_text(encoding="utf-8").splitlines()
-        )}
+        keys = {
+            key: (index, value)
+            for index, key, value in front_keys(
+                path.read_text(encoding="utf-8").splitlines()
+            )
+        }
         ident = keys.get("id", (0, ""))[1]
         if ident != path.stem:
-            errors.append(f"{path} has the id {ident or 'none'}: name the file {ident}.md")
+            errors.append(
+                f"{path} has the id {ident or 'none'}: name the file {ident}.md"
+            )
         index, kind = keys.get("kind", (0, ""))
         if kind not in ROADMAP_KINDS:
             errors.append(
@@ -190,7 +195,9 @@ def suffix():
 def next_id(root, kind, day=None, make_suffix=suffix):
     """A new id of a kind: the kind, the day, and a suffix that no live id has."""
     if not KIND.fullmatch(kind) or kind == "H":
-        return None, [f"{kind} is not a kind: write ADR or one capital letter other than H"]
+        return None, [
+            f"{kind} is not a kind: write ADR or one capital letter other than H"
+        ]
     live = live_ids(root / "docs")
     day = day or today()
     for _ in range(100):
