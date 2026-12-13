@@ -76,6 +76,25 @@ The diagram is `docs/diagrams/board-map.svg`. A change that alters what it shows
 
 A choice that must hold becomes a requirement row, a sentence in an ADR, or a new ADR, as `r-record` decides. `r-develop` and `r-review` open each accepted ADR that names a skill the slice uses, so an agent follows the rules of this one project. Each id in a document is a link to its item, written by `make links`.
 
+## How a project is built, tested, and delivered
+
+A person and an agent type only `make` and Git. Make runs every other tool in a Podman image, so the host needs only Make, Git, and Podman ([R-75](docs/requirements/project-setup.md#r-75)). A laptop and GitHub run the same targets:
+
+| Step | Command | What it does |
+| --- | --- | --- |
+| 1 | `make setup` | Checks Make, Git, and Podman with `make doctor`. Builds the tool image when the project has `tools/Containerfile`. Installs the dependencies |
+| 2 | `make build` | Writes the tested output, such as a binary, a JAR, or a bundle, to `build/dist` |
+| 3 | `make test-changed` and `make coverage` | Run the tests that cover the diff, and report the lines that the change touched. `r-develop` uses them for fast feedback |
+| 4 | `make gates` | Runs the six gates `editorconfig`, `format`, `lint`, `test`, `integration`, and `coverage`, then writes the stamp `build/gates.ok`. `r-review` runs it once |
+| 5 | `git push` | The pre-push hook refuses the push when the stamp is missing, or when the pushed content differs from the stamped content outside the board files. The push starts `.github/workflows/ci.yml` |
+| 6 | `make image` | Builds the local image `localhost/NAME:local` from `build/dist`. The Containerfile compiles nothing ([R-202](docs/requirements/github-pipeline.md#r-202)) |
+| 7 | `make run` or `make install` | `make run` starts the local image in a pod. `make install` writes the launcher `~/.local/bin/NAME`, which runs the image with Podman |
+| 8 | `publish-container` on GitHub | A person starts it with `workflow_dispatch`. It pushes `ghcr.io/OWNER/NAME` with the tags `<X.Y.Z>-<run>` and `latest`, for linux/amd64 and linux/arm64 |
+
+The workflow has the jobs `setup`, `build`, `test`, `docs` (optional), `publish-container`, and `report`. `build` and `test` run side by side after `setup`. Each job runs one `make` target, so a gate gives the same result on GitHub and on a laptop. `publish-container` needs `build` and `test`. It runs only when a person starts it, or on a push to the default branch when the repository variable `AUTO_PUBLISH` is `true`. The reason is the GitHub quota of storage, artifacts, and minutes. [`references/workflow.md`](skills/r-github-pipeline/references/workflow.md) of `r-github-pipeline` owns these rules.
+
+A product delivers its container image and the launcher that runs it ([R-202](docs/requirements/github-pipeline.md#r-202)). A library delivers a Git tag or a package ([R-42](docs/requirements/github-pipeline.md#r-42)). The launcher runs the image of the variable `<NAME>_IMAGE`, else `localhost/NAME:local`, else `ghcr.io/OWNER/NAME:latest`. So a laptop runs a published image without a build, after one `podman pull`. A private package needs `podman login ghcr.io` first.
+
 ## Images, tool images, and install
 
 A project is installable with `make setup && make build && make install`, and usable through its container image. Versions 0.33.0 to 0.35.1 fix one way to build, tag, install, and run the images ([R-198](docs/requirements/github-pipeline.md#r-198), [R-199](docs/requirements/project-setup.md#r-199), [R-200](docs/requirements/project-setup.md#r-200), [R-201](docs/requirements/github-pipeline.md#r-201)).
