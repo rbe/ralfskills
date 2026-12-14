@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""skills-update-ci of sdlc.mk against a fake GitHub CLI and a local remote."""
+"""skills-update-ci and skills-merge-ci of sdlc.mk against a fake GitHub CLI and a local remote."""
 
 import os
 import shutil
@@ -59,6 +59,7 @@ FAKE_GH = """#!/bin/sh
 printf '%s\\n' "$*" >> "$GH_LOG"
 tab=$(printf '\\t')
 case "$*" in
+    *"/pulls?head="*) printf '%s\\n' "$*" | grep -q "head=o:$GITHUB_REF_NAME&base=main&" || exit 3; if [ -n "$OPEN_PR" ]; then printf '%s\\n' "$OPEN_PR" | tr ',' "$tab"; fi ;;
     *"/pulls?state=open"*) if [ -n "$OPEN_PR" ]; then printf '%s\\n' "$OPEN_PR" | tr ',' "$tab"; fi ;;
     *"/check-runs?"*) printf 'check-runs token=%s\\n' "$GH_TOKEN" >> "$GH_LOG"; if [ -n "$CHECKS" ]; then printf '%s\\n' "$CHECKS" | tr ';' '\\n' | tr ',' "$tab"; fi ;;
     *"-X PUT"*"/merge"*) echo "Pull Request successfully merged" ;;
@@ -123,6 +124,13 @@ class SkillsUpdateCi(unittest.TestCase):
         )
 
     def update(self, open_pr="", checks="", **env):
+        return self.run_target("skills-update-ci", open_pr, checks, **env)
+
+    def merge_ci(self, open_pr="", checks="", **env):
+        env.setdefault("GITHUB_REF_NAME", "ralfskills-v0.10.0")
+        return self.run_target("skills-merge-ci", open_pr, checks, **env)
+
+    def run_target(self, target, open_pr="", checks="", **env):
         base = git_env()
         base.update(
             PATH=self.path,
@@ -139,7 +147,7 @@ class SkillsUpdateCi(unittest.TestCase):
             [
                 "make",
                 "--no-print-directory",
-                "skills-update-ci",
+                target,
                 "GH_REPO=o/r",
                 f"SKILLS_REPO_URL={self.skills_repo}",
                 f"APM={self.root / 'apm'}",
@@ -391,6 +399,66 @@ class SkillsUpdateCi(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("default branch", result.stdout)
         self.assertEqual(self.calls(), [])
+
+    # The check runs of the head while the job skills-merge runs.
+    MERGE_RUNNING = (
+        PASSED
+        + ";report,2026-01-01T00:00:03Z,completed,success;skills-merge,2026-01-01T00:00:04Z,in_progress,"
+    )
+
+    def test_the_ci_run_of_an_update_branch_merges_its_own_pull_request(self):
+        """id: R-2026-12-14-2n9"""
+        result = self.merge_ci(
+            open_pr=self.OPEN, checks=self.MERGE_RUNNING, CHECK_SKIP="skills-merge"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.merged(), self.calls())
+        dispatches = self.dispatches()
+        self.assertEqual(len(dispatches), 1, dispatches)
+        self.assertIn("ref=main", dispatches[0])
+
+    def test_without_check_skip_the_running_merge_job_blocks_the_merge(self):
+        """id: R-2026-12-14-2n9"""
+        result = self.merge_ci(open_pr=self.OPEN, checks=self.MERGE_RUNNING)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("still run", result.stdout)
+        self.assertFalse(self.merged())
+
+    def test_the_ci_run_of_an_update_branch_with_a_failed_check_does_not_merge(self):
+        """id: R-2026-12-14-2n9"""
+        result = self.merge_ci(
+            open_pr=self.OPEN,
+            checks=FAILED + ";skills-merge,2026-01-01T00:00:04Z,in_progress,",
+            CHECK_SKIP="skills-merge",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(self.merged())
+
+    def test_the_merge_job_keeps_skills_auto_merge_and_workflow_sync_pending(self):
+        """id: R-2026-12-14-2n9"""
+        result = self.merge_ci(
+            open_pr=self.OPEN, checks=PASSED, SKILLS_AUTO_MERGE="false"
+        )
+        self.assertIn("waits for a human", result.stdout)
+        result = self.merge_ci(open_pr=self.OPEN + ",true", checks=PASSED)
+        self.assertIn("make workflow-sync", result.stdout)
+        self.assertFalse(self.merged())
+
+    def test_the_merge_job_on_another_branch_changes_nothing(self):
+        """id: R-2026-12-14-2n9"""
+        result = self.merge_ci(
+            open_pr=self.OPEN, checks=PASSED, GITHUB_REF_NAME="feature"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("no RalfSkills update branch", result.stdout)
+        self.assertEqual(self.calls(), [])
+
+    def test_the_merge_job_without_an_open_pull_request_merges_nothing(self):
+        """id: R-2026-12-14-2n9"""
+        result = self.merge_ci(checks=PASSED)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("no open pull request", result.stdout)
+        self.assertFalse(self.merged())
 
 
 if __name__ == "__main__":

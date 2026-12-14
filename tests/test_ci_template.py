@@ -73,6 +73,28 @@ class WorkflowTemplate(unittest.TestCase):
         self.assertIn("SKILLS_TOKEN_SET: ${{ secrets.SKILLS_TOKEN != '' }}", job)
         self.assertIn("CHECKS_TOKEN: ${{ github.token }}", job)
 
+    def test_the_merge_job_runs_after_report_on_an_update_branch_only(self):
+        """id: R-2026-12-14-2n9"""
+        job = self.jobs["skills-merge"]
+        self.assertIn("    needs: report\n", job)
+        condition = " ".join(if_line(job).replace(">-", "").split())
+        self.assertIn("startsWith(github.ref_name, 'ralfskills-v')", condition)
+        self.assertIn("needs.report.result == 'success'", condition)
+        self.assertIn(
+            "(github.event_name == 'push' || inputs.job == 'report')", condition
+        )
+        for permission in (
+            "contents: write",
+            "pull-requests: write",
+            "actions: write",
+            "checks: read",
+        ):
+            self.assertIn(f"      {permission}\n", job)
+        self.assertIn("      - run: make skills-merge-ci\n", job)
+        self.assertIn("CHECK_SKIP: skills-merge", job)
+        self.assertIn("GH_TOKEN: ${{ secrets.SKILLS_TOKEN || github.token }}", job)
+        self.assertIn("SKILLS_AUTO_MERGE: ${{ vars.SKILLS_AUTO_MERGE }}", job)
+
     def test_the_other_jobs_do_not_run_on_the_schedule_or_for_the_update_job(self):
         """id: R-175"""
         guard = "github.event_name != 'schedule' && inputs.job != 'skills-update'"
