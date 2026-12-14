@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-14-update-merge-in-own-run
 title: An update pull request merges at the end of its own CI run
-status: open
+status: closed
 adrs: [R-2026-12-14-2n9]
 skills: [r-github-pipeline]
 roadmap: []
@@ -21,3 +21,7 @@ proposals: []
 ## Review
 
 `make gates` passed in Podman in a cloud session on 14 December 2026, with 538 tests. Two counts of `test_project_report.py` changed: 17 `$(GH) api` calls in `sdlc.mk`, and the help group of `skills-merge-ci`.
+
+## Release
+
+The merge of the branch `claude/project-thread-7erj9m` into `main` ships this slice.
