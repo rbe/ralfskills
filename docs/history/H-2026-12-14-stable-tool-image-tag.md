@@ -12,7 +12,7 @@ proposals: []
 
 ## Plan
 
-`r-plan` was not invoked. On 14 December 2026 the owner found three `emailtodisk-tools` images on his machine within 24 hours. The tag is a checksum over `tools/Containerfile`, `pyproject.toml`, `uv.lock`, and the build arguments. The commits `2e4d2bd` and `0cf9195` of emailtodisk changed only the version line of the project in `pyproject.toml` and `uv.lock`, and each gave a new checksum.
+`r-plan` was not invoked. On 14 December 2026 the owner found three `emailtodisk-tools` images within 24 hours. emailtodisk commits `2e4d2bd` and `0cf9195` changed only the project version in `pyproject.toml` and `uv.lock`, and each gave a new checksum.
 
 ## Develop
 
@@ -20,7 +20,7 @@ proposals: []
 
 ## Review
 
-`make gates` passed in Podman in a cloud session on 14 December 2026. The new tests in `tests/test_tool_image.py` use a stand-in `podman` that lists three tags and refuses one `rmi`. No real Podman image was removed.
+`make gates` passed in Podman in a cloud session on 14 December 2026. The new tests use a stand-in `podman`.
 
 ## Release
 
