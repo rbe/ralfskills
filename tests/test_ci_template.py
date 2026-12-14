@@ -78,6 +78,7 @@ class WorkflowTemplate(unittest.TestCase):
         job = self.jobs["skills-merge"]
         self.assertIn("    needs: report\n", job)
         condition = " ".join(if_line(job).replace(">-", "").split())
+        self.assertTrue(condition.startswith("!cancelled() && "), condition)
         self.assertIn("startsWith(github.ref_name, 'ralfskills-v')", condition)
         self.assertIn("needs.report.result == 'success'", condition)
         self.assertIn(
