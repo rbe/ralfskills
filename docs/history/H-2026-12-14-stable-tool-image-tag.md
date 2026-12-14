@@ -1,7 +1,7 @@
 ---
 id: H-2026-12-14-stable-tool-image-tag
 title: A version bump keeps the tool image tag, and a build removes old tool images
-status: started
+status: closed
 adrs: [R-2026-12-14-2n4, R-199]
 skills: [r-project-setup, r-record]
 roadmap: []
@@ -24,4 +24,4 @@ proposals: []
 
 ## Release
 
-Not invoked yet.
+The merge of the branch `claude/project-thread-t2857o` into `main` ships this slice.
