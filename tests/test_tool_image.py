@@ -261,6 +261,78 @@ class ToolImage(unittest.TestCase):
         (fake / "podman").chmod(0o755)
         return f"PATH={fake}:{os.environ['PATH']}"
 
+    def test_a_version_line_of_an_input_does_not_change_the_checksum(self):
+        """id: R-2026-12-14-2n4"""
+        self.containerfile()
+        before = "TOOL_IMAGE_INPUTS = pyproject.toml uv.lock\nTOOL_IMAGE_CONTEXT = .\n"
+        lock = 'version = "{0}"\nsdist = {{ url = "https://x/dep-{1}.tar.gz" }}\n'
+
+        def sums(project, dep, *args):
+            (self.root / "pyproject.toml").write_text(
+                f'[project]\nversion = "{project}"\n', encoding="utf-8"
+            )
+            (self.root / "uv.lock").write_text(
+                lock.format(project, dep), encoding="utf-8"
+            )
+            result = self.make("-s", "tool-image-sum", *args, before=before)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return result.stdout
+
+        first = sums("0.3.1", "1.0")
+        self.assertEqual(first, sums("0.4.0", "1.0"))
+        self.assertNotEqual(first, sums("0.4.0", "2.0"))
+        self.assertNotEqual(
+            sums("0.3.1", "1.0", "TOOL_IMAGE_SUM_IGNORE="),
+            sums("0.4.0", "1.0", "TOOL_IMAGE_SUM_IGNORE="),
+        )
+
+    def prune_podman(self):
+        fake = self.root / "fakebin"
+        fake.mkdir(exist_ok=True)
+        log = self.root / "podman.log"
+        script = (
+            '#!/bin/sh\necho "$*" >> ' + str(log) + '\ncase "$1" in\n'
+            "  image) exit 1 ;;\n"
+            "  images) printf '%s\\n' localhost/app-tools:111 \"$TAG\" localhost/app-tools:222 ;;\n"
+            '  rmi) [ "$2" != localhost/app-tools:222 ] ;;\n'
+            "esac\n"
+        )
+        (fake / "podman").write_text(script, encoding="utf-8")
+        (fake / "podman").chmod(0o755)
+        return f"PATH={fake}:{os.environ['PATH']}", log
+
+    def test_a_build_removes_the_other_tags_of_the_tool_image(self):
+        """id: R-2026-12-14-2n4"""
+        self.containerfile()
+        tag = re.search(r"localhost/app-tools:\d+", self.dry("probe")).group(0)
+        path, log = self.prune_podman()
+        os.environ["TAG"] = tag
+        try:
+            result = self.make("tool-image", path, "LOG_QUIET=0")
+        finally:
+            os.environ.pop("TAG")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = log.read_text(encoding="utf-8")
+        self.assertIn("images --filter reference=localhost/app-tools", calls)
+        self.assertIn("rmi localhost/app-tools:111", calls)
+        self.assertIn("rmi localhost/app-tools:222", calls)
+        self.assertNotIn(f"rmi {tag}", calls)
+        self.assertIn("tool-image: removed localhost/app-tools:111.", result.stdout)
+        self.assertIn(
+            "tool-image: localhost/app-tools:222 stays, podman rmi failed.",
+            result.stderr,
+        )
+
+    def test_tool_image_prune_runs_by_hand_and_not_in_host_mode(self):
+        """id: R-2026-12-14-2n4"""
+        self.containerfile()
+        out = self.dry("tool-image-prune")
+        self.assertIn('podman images --filter reference="localhost/app-tools"', out)
+        self.assertNotIn("podman build", out)
+        self.assertNotIn("podman", self.dry("tool-image-prune", tools="host"))
+        (self.root / "tools" / "Containerfile").unlink()
+        self.assertNotIn("podman", self.dry("tool-image-prune"))
+
     def test_a_quiet_tool_image_build_writes_its_output_to_a_log_file(self):
         """id: R-2026-12-13-apt"""
         self.containerfile()
