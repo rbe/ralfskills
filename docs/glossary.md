@@ -15,7 +15,6 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | owner | The human who decides the direction and answers the questions of a project. | none |
 | pod | The Podman pod `NAME-pod` that `make run` starts: the image of the project and the members of `POD_MEMBERS_CMD`, with one published port. | `skills/r-github-pipeline/container.mk` |
 | pod test | The integration tests that `make pod-test` runs against the image and its members in the pod `NAME-test-pod`. `make integration` runs it when `POD_TEST_CMD` is set. | `skills/r-github-pipeline/container.mk` |
-| port table | The table of the container port and the host port of each project, from 8444 on. | `skills/r-github-pipeline/references/ports.md` |
 | proposal | The plan of one roadmap row, for work that waits. | `docs/proposals/` in a product repository |
 | release note | The note of one tag of this collection: what changed, and what a project changes when it takes the tag. It is the text of the GitHub Release of the tag. | GitHub Releases of `rbe/ralfskills` |
 | release pull request | The one pull request that raises `version` in `apm.yml` of this collection, with the release note as its description; an agent opens it only when the owner asks for a release. | `docs/requirements/collection.md` |

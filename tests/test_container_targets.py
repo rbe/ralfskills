@@ -210,19 +210,22 @@ class ContainerTargets(ContainerCase):
         self.assertIn('-p "127.0.0.1:8444:8443"', result.stdout)
         self.assertIn("-e PORT=8443", result.stdout)
 
-    def test_the_port_table_gives_each_project_its_own_host_port(self):
+    def test_the_port_rules_list_no_project_and_the_template_sets_no_host_port(self):
         """id: R-115"""
-        table = (
-            ROOT / "skills" / "r-github-pipeline" / "references" / "ports.md"
-        ).read_text(encoding="utf-8")
-        ports = re.findall(r"^\| [^|]+ \| [^|]+ \| (\d+) \| (\d+|none) \|", table, re.M)
-        self.assertGreater(len(ports), 5)
-        hosts = [h for _, h in ports if h != "none"]
-        self.assertEqual(len(hosts), len(set(hosts)), hosts)
-        self.assertTrue(all(int(h) >= 8444 for h in hosts), hosts)
-        self.assertFalse({"8080", "8443"} & set(hosts), hosts)
-        # Two divergences: emailtodisk and erechnung listen on their host port inside too.
-        self.assertTrue(all(i in ("8443", "8080", h) for i, h in ports), ports)
+        pipeline = ROOT / "skills" / "r-github-pipeline"
+        rules = (pipeline / "references" / "ports.md").read_text(encoding="utf-8")
+        self.assertIn("lists no project and no port of a project", rules)
+        self.assertIsNone(re.search(r"(?m)^\|.*\| \d+ \|", rules), rules)
+        for port in ("8443", "8444", "8080"):
+            self.assertIn(port, rules)
+        template = (pipeline / "templates" / "Makefile.image").read_text(
+            encoding="utf-8"
+        )
+        self.assertRegex(template, r"(?m)^HOST_PORT \?=$")
+        report = (ROOT / "skills" / "r-adoption-report" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("two projects with one host port", report)
 
     def test_multiarch_host_installs_qemu_user_binfmt_with_a_fallback(self):
         """id: R-126"""
