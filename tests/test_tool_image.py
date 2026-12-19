@@ -90,11 +90,11 @@ class ToolImage(unittest.TestCase):
     def test_an_upper_case_project_name_gives_a_lower_case_tool_image_tag(self):
         """id: R-199"""
         self.containerfile()
-        out = self.dry("probe", "NAME=EmailToDisk")
+        out = self.dry("probe", "NAME=ExampleApp")
         self.assertRegex(
-            out, r"podman run --rm localhost/emailtodisk-tools:\d+ npm test"
+            out, r"podman run --rm localhost/exampleapp-tools:\d+ npm test"
         )
-        self.assertNotIn("EmailToDisk-tools", out)
+        self.assertNotIn("ExampleApp-tools", out)
 
     def test_a_project_can_name_another_containerfile_and_another_image(self):
         """id: R-199"""

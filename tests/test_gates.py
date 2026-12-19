@@ -327,9 +327,9 @@ class ShellTemplateTest(unittest.TestCase):
             ROOT / "skills" / "r-shell" / "templates" / "Makefile.shell",
             root / "Makefile",
         )
-        (root / "cloudsync").write_text("#!/bin/bash\necho hi\n", encoding="utf-8")
+        (root / "sync-tool").write_text("#!/bin/bash\necho hi\n", encoding="utf-8")
         (root / "tests").mkdir()
-        (root / "tests" / "cloudsync.bats").write_text("# id: R-1\n", encoding="utf-8")
+        (root / "tests" / "sync-tool.bats").write_text("# id: R-1\n", encoding="utf-8")
         return root
 
     def dry_run(self, root, tools, *targets):
@@ -340,7 +340,7 @@ class ShellTemplateTest(unittest.TestCase):
                 "--warn-undefined-variables",
                 "-n",
                 *targets,
-                "SHELL_FILES=cloudsync",
+                "SHELL_FILES=sync-tool",
             ],
             cwd=root,
             env=env,
@@ -358,8 +358,8 @@ class ShellTemplateTest(unittest.TestCase):
         targets = ("format", "lint", "build", "test", "integration", "coverage")
         podman = self.dry_run(root, "podman", *targets)
         for part in (
-            "docker.io/mvdan/shfmt:v3.10.0 -d cloudsync tests",
-            "docker.io/koalaman/shellcheck-alpine:v0.10.0 shellcheck -x cloudsync",
+            "docker.io/mvdan/shfmt:v3.10.0 -d sync-tool tests",
+            "docker.io/koalaman/shellcheck-alpine:v0.10.0 shellcheck -x sync-tool",
             "--entrypoint bash docker.io/bats/bats:1.11.1",
             "docker.io/bats/bats:1.11.1 -r tests",
             "--mount type=image,source=docker.io/bats/bats:1.11.1,destination=/opt/bats-core",
@@ -370,8 +370,8 @@ class ShellTemplateTest(unittest.TestCase):
             self.assertIn(part, podman)
         host = self.dry_run(root, "host", "format", "lint", "build", "test", "coverage")
         for part in (
-            "shfmt -d cloudsync tests",
-            "shellcheck -x cloudsync",
+            "shfmt -d sync-tool tests",
+            "shellcheck -x sync-tool",
             "bats -r tests",
             "kcov --include-path=" + str(root),
             'bats "$file"',
@@ -385,7 +385,7 @@ class ShellTemplateTest(unittest.TestCase):
         prefix = root / "prefix"
         for target in ("install", "uninstall"):
             result = subprocess.run(
-                ["make", target, f"PREFIX={prefix}", "SHELL_FILES=cloudsync"],
+                ["make", target, f"PREFIX={prefix}", "SHELL_FILES=sync-tool"],
                 cwd=root,
                 env=dict(os.environ, HOME=str(root)),
                 capture_output=True,
@@ -393,7 +393,7 @@ class ShellTemplateTest(unittest.TestCase):
                 check=False,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            installed = prefix / "bin" / "cloudsync"
+            installed = prefix / "bin" / "sync-tool"
             if target == "install":
                 self.assertTrue(os.access(installed, os.X_OK))
                 self.assertEqual(

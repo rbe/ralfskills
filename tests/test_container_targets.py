@@ -40,13 +40,13 @@ class ContainerTargets(ContainerCase):
         before = (
             "SMOKE_PATH = /api/health\nSMOKE_NEEDLE = ok\n"
             'SMOKE_PAGE_NEEDLE = id="root"\nPORT = 4173\n'
-            "SMOKE_RUN_ARGS = -e ORGME_HTTPS=1\n"
+            "SMOKE_RUN_ARGS = -e APP_HTTPS=1\n"
         )
         result = self.make(before, "", "-n", "image-ci")
         self.assertEqual(result.returncode, 0, result.stderr)
         out = result.stdout
         self.assertIn(
-            'podman run -d --quiet --name "$name" -e PORT=4173 -e ORGME_HTTPS=1 "localhost/app:local"',
+            'podman run -d --quiet --name "$name" -e PORT=4173 -e APP_HTTPS=1 "localhost/app:local"',
             out,
         )
         self.assertIn("name=app-smoke", out)
@@ -314,7 +314,7 @@ class LocalTags(ContainerCase):
         run = [
             "make",
             "--no-print-directory",
-            "NAME=EmailToDisk",
+            "NAME=ExampleApp",
             "OWNER=Rbe",
         ]
         image = subprocess.run(
@@ -326,13 +326,13 @@ class LocalTags(ContainerCase):
         )
         self.assertEqual(image.returncode, 0, image.stderr)
         self.assertIn(
-            '-t "localhost/emailtodisk:local" "."',
+            '-t "localhost/exampleapp:local" "."',
             image.stdout,
         )
         shown = subprocess.run(
             [*run, "show"], cwd=self.root, env=env, capture_output=True, text=True
         )
-        self.assertEqual(shown.stdout.strip(), "ghcr.io/rbe/emailtodisk")
+        self.assertEqual(shown.stdout.strip(), "ghcr.io/rbe/exampleapp")
 
     def test_publish_tags_the_local_image_with_the_registry_name(self):
         """id: R-198"""
@@ -576,7 +576,7 @@ class InstallLauncher(ContainerCase):
         """id: R-201"""
         prefix = self.root / "prefix"
         (self.root / "Makefile").write_text(
-            "INSTALL_LAUNCHER = 1\nHOST_PORT = 8447\n" + INCLUDE, encoding="utf-8"
+            "INSTALL_LAUNCHER = 1\nHOST_PORT = 8500\n" + INCLUDE, encoding="utf-8"
         )
         env = {k: v for k, v in os.environ.items() if k not in ("MAKEFLAGS", "PORT")}
         env["TOOLS"] = "host"
@@ -585,7 +585,7 @@ class InstallLauncher(ContainerCase):
                 "make",
                 "--no-print-directory",
                 "install",
-                "NAME=EmailToDisk",
+                "NAME=ExampleApp",
                 "OWNER=o",
                 f"PREFIX={prefix}",
             ],
@@ -596,10 +596,10 @@ class InstallLauncher(ContainerCase):
             check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertFalse((prefix / "bin" / "EmailToDisk").exists())
-        text = (prefix / "bin" / "emailtodisk").read_text(encoding="utf-8")
-        self.assertIn('--name "emailtodisk-launcher"', text)
-        self.assertIn('"${EMAILTODISK_IMAGE:-}"', text)
+        self.assertFalse((prefix / "bin" / "ExampleApp").exists())
+        text = (prefix / "bin" / "exampleapp").read_text(encoding="utf-8")
+        self.assertIn('--name "exampleapp-launcher"', text)
+        self.assertIn('"${EXAMPLEAPP_IMAGE:-}"', text)
 
     def test_a_command_line_launcher_runs_without_a_container_name(self):
         """id: R-201"""
