@@ -20,8 +20,9 @@ The adoption report shows the owner how far each project follows this collection
 2. For each project, read through the GitHub API: the tag that `apm.yml` pins on the default branch, the field `private`, the newest 3 CI runs on the default branch, and the open pull requests without Dependabot.
 3. For each failed run, read the failed step and the end of its log. Name the cause only if the log shows it.
 4. Read `docs/pipeline-rules.md` of each project for the divergences that stay. If you did not read it again, copy the table of the previous report and say so.
-5. Write the report as the output says. Save it as `build/reports/adoption-YYYY-MM-DD.md`. If that file exists, add `-2`, `-3`, and so on.
-6. In the chat, give the summary, the open items, and the path of the report. Do not repeat the full report.
+5. Read the host port of each project: `HOST_PORT` or `RUN_HOST_PORT` in its `Makefile`. If both are empty, take the host port that its `docs/pipeline-rules.md` or its `README.md` names, or write `none`. Check the port rules of `r-github-pipeline` (`skills/r-github-pipeline/references/ports.md`): two projects with one host port, a host port of 1024 or lower, or host port 8080 or 8443 is an open item.
+6. Write the report as the output says. Save it as `build/reports/adoption-YYYY-MM-DD.md`. If that file exists, add `-2`, `-3`, and so on.
+7. In the chat, give the summary, the open items, and the path of the report. Do not repeat the full report.
 </steps>
 
 <rules>
