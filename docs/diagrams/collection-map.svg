@@ -97,7 +97,7 @@
   <rect class="hinge" x="340" y="360" width="400" height="74" rx="4"/>
   <text class="h acc" x="360" y="384">Make: the only interface</text>
   <text class="c" x="360" y="405">all · setup · gates · pod-test · image · run · install</text>
-  <text class="m" x="360" y="424">image tags only NAME:local; run binds the host port of ports.md.</text>
+  <text class="m" x="360" y="424">image tags only NAME:local; run binds HOST_PORT of the project.</text>
 
   <polyline class="arr" points="340,397 125,397 125,302" marker-end="url(#ah)"/>
   <text class="c" x="234" y="389" text-anchor="middle">make toon, links, ids, req</text>
