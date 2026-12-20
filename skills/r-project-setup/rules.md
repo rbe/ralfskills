@@ -34,7 +34,7 @@ Gates:
 
 ## Agents
 
-A strong model discusses, plans, orchestrates, and reviews. That model is Opus, and Fable only when the owner asks for Fable. Sonnet implements normal work. Haiku implements mechanical work. Each brief names the files the agent owns and the check that accepts the work. The reviewing model runs the checks itself and re-checks each claim of an agent. If a Sonnet agent fails twice on one step, the orchestrator takes over or asks the owner, and the history file names the escalation. A skill file names no model and has no `model:` field. An agent file in `.claude/agents/` names a model alias.
+A strong model discusses, plans, orchestrates, and reviews. That model is Opus, and Fable only when the owner asks for Fable. Sonnet implements normal work. Haiku implements mechanical work. Each brief names the files the agent owns and the check that accepts the work. The reviewing model runs the checks itself and re-checks each claim of an agent. If a Sonnet agent fails twice on one step, the orchestrator takes over or asks the owner, and the history file names the escalation. A skill file names no model and has no `model:` field. An agent file in `.claude/agents/` names a model alias. APM installs four agents there: `r-implementer` for normal work, `r-mechanical` for mechanical work, `r-reviewer` for an independent review, and `r-log-reader` for a large build file. If a session has no such agent, the orchestrator does the work itself.
 
 ## Communication contract
 

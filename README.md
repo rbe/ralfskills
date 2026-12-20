@@ -298,6 +298,8 @@ dependencies:
 
 A Make-only repository leaves `r-github-pipeline` out.
 
+`apm install` also copies the four agent files of `.apm/agents/` to `.claude/agents/`, whatever the `skills` list names ([R-108](docs/requirements/collection.md#r-108)). `r-implementer` (Sonnet) does normal work and `r-mechanical` (Haiku) mechanical work, each from a brief. `r-reviewer` (Opus) reviews a diff and changes no file. `r-log-reader` (Haiku) reads a large build file, such as a log in `build/logs/`, and returns only the lines a question needs. That was tested with APM 0.39.4 on 20 December 2026. The skills-update pull request commits `.claude/`, so it carries the agents too.
+
 `apm install` does not write `CLAUDE.md`. `apm compile` for the target `claude` keeps a `CLAUDE.md` that a person wrote and prints a warning. That was tested with APM 0.36.1. `r-project-setup` owns the entry file. APM adds `apm_modules/` to `.gitignore`. It also creates `.apm-local/`, which has its own `.gitignore`.
 
 `make skills-install` installs the skills that `apm.yml` names. `make apm ARGS='...'` is a one-off APM command in Podman. Install one skill with `make apm ARGS='install rbe/ralfskills --skill r-go'`. Repeat the flag to add another. `make apm ARGS="install rbe/ralfskills --skill '*'"` installs every skill again.
