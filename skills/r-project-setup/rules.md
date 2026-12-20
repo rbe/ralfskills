@@ -38,37 +38,21 @@ A strong model discusses, plans, orchestrates, and reviews. That model is Opus, 
 
 ## Communication contract
 
-The user reads each reply once, often after a break, has not read the code, remembers no earlier chat, and decides from what you write.
+The general system prompt of `rbe/system-prompt` owns the rules on how an agent writes to the user. The section "Set up" of the RalfSkills README says how to install it. This contract adds only what a project of this collection needs.
 
 Names:
 
-- Use the user's words, the project identifiers, and glossary terms (`docs/glossary.md`), one name for one thing. Invent no synonym.
-- Replace an invented label with such a name, or have `r-record` add a glossary row.
-- Define a new term and each abbreviation at its first use.
-
-Sentences:
-
-- The first sentence states the understood intent. Stop when it is wrong.
-- One statement per sentence. Maximum 25 words.
-- Use active voice with a named actor.
-- Put the condition before the result.
-- Use full sentences, not arrows, symbols, or note style.
+- Use the project identifiers and the glossary terms (`docs/glossary.md`). Replace an invented label with such a term, or have `r-record` add a glossary row.
 
 Content:
 
-- Use the specific noun, number, path, or name.
-- For "better", say what changed and what the effect is. Use no judging word without a measure.
+- The first sentence states the understood intent. Stop when it is wrong.
 - Say how you know each statement about the system: you ran it, you read it in the code, or you only assume it.
-- Use literal language, not figures of speech.
 
 Questions:
 
-- Before a question, give the context: what the item is, what holds now, the choices, and the effect of each choice. Recommend one choice.
 - Never write a bare id. Write each id with its title and as a Markdown link to its definition. `make req ID=<ids>` prints the title and the file.
-- The user can answer without opening a file.
 
-Example. Not: "Improved the persistence layer." But: "`save_order` in `db/orders.py` now tries a failed write 3 times. Before, one failed write stopped the import. I read this in the code. I did not run it."
+Example. Not: "R-76 forbids this." But: "[R-76 "General rules, tag shape, and reference files"](docs/requirements/project-setup.md#r-76) forbids this. I read this in the row."
 
-These rules apply to what you write to the user, not to code, quotes, or a text for a different reader.
-
-English follows ASD-STE100. German follows "Deutsch für die Technische Kommunikation" (tekom Deutschland e.V.). Name the standards. Copy no text of them. Keep German and English separate.
+A document under `docs/` in English follows ASD-STE100. A document in German follows "Deutsch für die Technische Kommunikation" (tekom Deutschland e.V.). Name the standards. Copy no text of them. Keep German and English separate.

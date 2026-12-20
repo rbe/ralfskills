@@ -914,7 +914,11 @@ class GeneralRulesTest(unittest.TestCase):
             )
             self.assertIn("Never write a bare id.", contract, name)
             self.assertIn("as a Markdown link to its definition", contract, name)
-            self.assertIn("Recommend one choice.", contract, name)
+            self.assertIn(
+                "The general system prompt of `rbe/system-prompt` owns the rules",
+                contract,
+                name,
+            )
 
     def test_the_general_rules_name_the_interface_and_the_start_of_a_task(self):
         """id: R-75"""
