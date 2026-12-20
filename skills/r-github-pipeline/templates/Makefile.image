@@ -54,7 +54,8 @@ BUILD_CMD += && $(MAKE) --no-print-directory image-ci
 # as dist/, together with the Containerfile. make image and
 # publish-container build the image from that context. The image holds
 # the output that the tests ran against, never a second compile of the
-# source.
+# source. The cp line copies the root Containerfile. A project that keeps
+# its Containerfile in another folder copies that file.
 CONTAINERFILE = build/image-context/Containerfile
 IMAGE_CONTEXT = build/image-context
 IMAGE_PREPARE = rm -rf build/image-context; \
