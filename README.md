@@ -132,6 +132,22 @@ The host needs GNU Make 3.81 or newer, Git, and Podman. It needs no other tool: 
 
 Then the first slice starts with `r-plan`. From here on, a person and the agent type only `make <target>` and Git commands. A typed tool of POSIX `sh`, such as `tail` or `grep`, may only shorten or search output, and writes no file.
 
+### Set up
+
+The communication contract in `rules.md` holds only what this collection adds. The general system prompt of [rbe/system-prompt](https://github.com/rbe/system-prompt) holds the general rules on how an agent writes to the user. Each person who works with an agent installs it once, for the person and not for the project:
+
+1. In Claude Code on your machine, run these two commands in a shell. The plugin applies the prompt as an output style in every session.
+
+   ```sh
+   claude plugin marketplace add rbe/system-prompt
+   claude plugin install general-system-prompt@rbe-system-prompt
+   ```
+
+2. For sessions in the cloud, add the marketplace `rbe/system-prompt` on claude.ai under Customize > Plugins, and turn on `general-system-prompt`. A cloud session ignores a marketplace that `.claude/settings.json` of a project names, so a project setting does not reach it.
+3. If your claude.ai personal instructions hold an older copy of the prompt, replace it with the current prompt or remove it. Two versions would then not apply at once.
+
+An output style reaches the main session only, not a subagent. The plugin `write-prompt` of the same marketplace is optional. It checks a prompt that you write by hand.
+
 ## Update
 
 This collection has tags named `vMAJOR.MINOR.PATCH`. A project that wants a fixed version sets `ref: v0.1.0` under the `git:` line of `apm.yml`. Without `ref`, APM follows the default branch and prints a warning.
