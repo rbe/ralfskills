@@ -141,10 +141,13 @@ The communication contract in `rules.md` holds only what this collection adds. T
 
    ```sh
    claude plugin marketplace add rbe/system-prompt
-   claude plugin install general-system-prompt@rbe-system-prompt
+   claude plugin install styles@rbe-system-prompt
    ```
 
-2. For sessions in the cloud, add the marketplace `rbe/system-prompt` on claude.ai under Customize > Plugins, and turn on `general-system-prompt`. A cloud session ignores a marketplace that `.claude/settings.json` of a project names, so a project setting does not reach it.
+   If you installed the plugin under its old name `general-system-prompt`, remove it with `claude plugin uninstall general-system-prompt@rbe-system-prompt` and install `styles`. The plugin applies the style `styles:general`.
+
+2. For sessions in the cloud, add the marketplace `rbe/system-prompt` on claude.ai under Customize > Plugins, and turn on `styles`. A cloud session ignores a marketplace that `.claude/settings.json` of a project names, so a project setting does not reach it.
+
 3. If your claude.ai personal instructions hold an older copy of the prompt, replace it with the current prompt or remove it. Two versions would then not apply at once.
 
 An output style reaches the main session only, not a subagent. The plugin `write-prompt` of the same marketplace is optional. It checks a prompt that you write by hand.
