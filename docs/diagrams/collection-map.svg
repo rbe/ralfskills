@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="600" viewBox="0 0 1080 600" role="img" aria-label="The agent reads CLAUDE.md in every session. CLAUDE.md names the skills and imports rules.md of r-project-setup. The agent loads a skill. The skill steps tell the agent to type make targets and Git commands. Make runs every tool in a Podman image, or from PATH in host mode. The skill r-record writes the board and the glossary under docs. A Git push passes the pre-push hook and starts a GitHub Actions workflow, and the workflow runs the same make targets. make run starts the image in a pod, and make pod-test tests it in a test pod. make all runs clean, setup, build, image, and install. The workflow updates the skills every night, and when the collection gets a new tag.">
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="600" viewBox="0 0 1080 600" role="img" aria-label="The agent reads CLAUDE.md in every session. CLAUDE.md names the skills and imports rules.md of r-project-setup. The agent loads a skill. The skill steps tell the agent to type make targets and Git commands. Make runs every tool in a Podman image, or from PATH in host mode. The skill r-record writes the board and the glossary under docs. A Git push passes the pre-push hook and starts a GitHub Actions workflow, and the workflow runs the same make targets. make run starts the image in a pod, and make pod-test tests it in a test pod. make all runs clean, setup, build, image, and install. The workflow updates the skills every night, and when the collection gets a new tag. APM also installs ten agents into .claude/agents/: r-develop gives work to r-implementer and r-mechanical, and r-review starts r-reviewer, r-log-reader, and the six check agents.">
   <title>How the parts of ralfskills work together</title>
 <style>
   svg { --bg: #f5f6f8; --surface: #ffffff; --fg: #1b2230; --muted: #586377; --line: #c3cad6; --accent: #a8500a; --accent-bg: #fbeedd; }
@@ -69,6 +69,15 @@
   <text class="t" x="360" y="232">r-record · r-project-setup · r-github-pipeline · r-onboard</text>
   <text class="t" x="360" y="252">r-board-merge · languages · r-security, r-privacy, …</text>
   <text class="m" x="360" y="275">Each skill: numbered steps and rules in XML tags.</text>
+
+  <!-- Agents -->
+  <rect class="box" x="20" y="450" width="300" height="120" rx="4"/>
+  <text class="h" x="36" y="474">Agents</text>
+  <text class="c" x="96" y="474">.claude/agents/</text>
+  <text class="t" x="36" y="496">r-implementer · r-mechanical: r-develop</text>
+  <text class="t" x="36" y="514">r-reviewer · r-log-reader: r-review</text>
+  <text class="t" x="36" y="532">six &lt;name&gt;-check: r-review, in parallel</text>
+  <text class="m" x="36" y="554">APM installs them; a skill starts them.</text>
 
   <!-- Board -->
   <rect class="box" x="20" y="180" width="210" height="120" rx="4"/>

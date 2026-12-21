@@ -6,7 +6,7 @@ Install so the files land in `.claude/skills/`. That is the APM target `claude`.
 
 ## How the parts work together
 
-![The agent reads CLAUDE.md and loads a skill. The skill tells the agent to type make targets and Git commands. Make runs every tool in a Podman image, or from PATH in host mode. r-record writes the board and the glossary under docs. A Git push passes the pre-push hook and starts the GitHub workflow, and the workflow runs the same make targets. make run starts the image in a pod, and make pod-test tests it in a test pod. make all runs clean, setup, build, image, and install. The workflow updates the skills every night, and when the collection gets a new tag.](docs/diagrams/collection-map.svg)
+![The agent reads CLAUDE.md and loads a skill. The skill tells the agent to type make targets and Git commands. Make runs every tool in a Podman image, or from PATH in host mode. r-record writes the board and the glossary under docs. A Git push passes the pre-push hook and starts the GitHub workflow, and the workflow runs the same make targets. make run starts the image in a pod, and make pod-test tests it in a test pod. make all runs clean, setup, build, image, and install. The workflow updates the skills every night, and when the collection gets a new tag. APM also installs ten agents into .claude/agents/, and r-develop and r-review start them.](docs/diagrams/collection-map.svg)
 
 An agent reads `CLAUDE.md`, loads the skill that the task needs, and types only `make` and Git. Make runs every tool in a Podman image. GitHub Actions runs the same Make targets. The orange box is the one point that every command passes. So a gate gives the same result on a laptop and on GitHub. The dashed arrow means that the makefiles come from the installed skills.
 
@@ -33,7 +33,7 @@ The rules that hold for every skill stand once, in the `<general_rules>` block o
 
 ## Which skill uses which skill
 
-![Skill dependencies. r-onboard uses r-github-pipeline, r-project-setup, and r-record. r-component-upgrade uses r-plan and the language skills. r-board-merge uses r-board-merge-report. r-system-state-report uses r-project-report. r-plan and r-review read the check skills. r-develop uses the language skills. r-review also uses r-project-report and r-github-pipeline. r-release uses r-github-pipeline. Makefiles of the language skills, r-github-pipeline, r-record, r-project-report, and r-board-merge-report include makefiles of r-project-setup. r-skills-review uses no other skill. r-adoption-report and r-token-cost-report use no other skill.](docs/diagrams/skill-dependencies.svg)
+![Skill dependencies. r-onboard uses r-github-pipeline, r-project-setup, and r-record. r-component-upgrade uses r-plan and the language skills. r-board-merge uses r-board-merge-report. r-system-state-report uses r-project-report. r-plan and r-review read the check skills. r-develop uses the language skills. r-review also uses r-project-report and r-github-pipeline. r-release uses r-github-pipeline. Makefiles of the language skills, r-github-pipeline, r-record, r-project-report, and r-board-merge-report include makefiles of r-project-setup. r-skills-review uses no other skill. r-adoption-report and r-token-cost-report use no other skill. r-develop gives work to the agents r-implementer and r-mechanical. r-review starts r-reviewer, r-log-reader, and the six check agents.](docs/diagrams/skill-dependencies.svg)
 
 An arrow goes from a skill to a skill that it needs. A solid arrow means that a step of the skill reads or invokes the other skill. A dashed orange arrow means that a makefile includes a file of the other skill, or a recipe runs its script. A dashed arrow with two heads means that each skill uses a file of the other. Most skills ask `r-record` for ids and board documents, so a badge R replaces those arrows. A badge S marks a skill whose step invokes `r-project-setup`.
 
@@ -44,6 +44,7 @@ An arrow goes from a skill to a skill that it needs. A solid arrow means that a 
 5. `r-board-merge` applies the findings of `r-board-merge-report`. `r-system-state-report` runs `make project-gaps`. `r-adoption-report` and `r-token-cost-report` use no other skill.
 6. `sdlc.mk` of `r-github-pipeline` includes `project.mk` of `r-project-setup`. Each Makefile template of a language skill includes `project.mk`, and its coverage command runs a script of `r-project-report`.
 7. `project.mk` includes `report.mk`, `index.mk`, and `merge-report.mk` when their skill is installed. Each of these files includes a makefile of `r-project-setup`.
+8. `r-develop` gives a brief to the agent `r-implementer` or `r-mechanical`. `r-review` gives the diff to `r-reviewer`, a failed build log to `r-log-reader`, and starts the six check agents in parallel. Each check agent loads its check skill.
 
 The diagram is `docs/diagrams/skill-dependencies.svg`. A change that alters what it shows updates it in the same commit.
 
