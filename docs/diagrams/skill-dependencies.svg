@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="730" viewBox="0 0 1080 730" role="img" aria-label="Skill dependencies. r-onboard uses r-github-pipeline, r-project-setup and r-record. r-component-upgrade uses r-plan and the language skills. r-board-merge uses r-board-merge-report. r-system-state-report uses r-project-report. r-plan reads the check skills. r-develop uses the language skills. r-review reads the check skills, r-project-report and r-github-pipeline. r-release uses r-github-pipeline. r-github-pipeline uses the language templates and includes the makefiles of r-project-setup. The language skills, r-record, r-project-report and r-board-merge-report include makefiles of r-project-setup. The language skills run the coverage scripts of r-project-report. Most skills ask r-record for ids and board documents. r-skills-review uses no other skill. r-adoption-report and r-token-cost-report use no other skill and write their report into build/reports/.">
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="830" viewBox="0 0 1080 830" role="img" aria-label="Skill dependencies. r-onboard uses r-github-pipeline, r-project-setup and r-record. r-component-upgrade uses r-plan and the language skills. r-board-merge uses r-board-merge-report. r-system-state-report uses r-project-report. r-plan reads the check skills. r-develop uses the language skills. r-review reads the check skills, r-project-report and r-github-pipeline. r-release uses r-github-pipeline. r-github-pipeline uses the language templates and includes the makefiles of r-project-setup. The language skills, r-record, r-project-report and r-board-merge-report include makefiles of r-project-setup. The language skills run the coverage scripts of r-project-report. Most skills ask r-record for ids and board documents. r-skills-review uses no other skill. r-adoption-report and r-token-cost-report use no other skill and write their report into build/reports/. r-develop starts the agents r-implementer and r-mechanical. r-review starts r-reviewer, r-log-reader, and one check agent for each check skill; each check agent loads its check skill.">
   <title>Which skill uses which skill</title>
 <style>
   svg { --bg: #f5f6f8; --surface: #ffffff; --fg: #1b2230; --muted: #586377; --line: #c3cad6; --accent: #a8500a; --accent-bg: #fbeedd; }
@@ -166,15 +166,27 @@
       <text class="c" x="345" y="646" text-anchor="middle">r-token-cost-report</text>
       <text class="m" x="470" y="646">use no other skill; on request, they write into build/reports/</text>
 
+      <!-- ===== Row F: agents, installed into .claude/agents/ ===== -->
+      <text class="row" x="20" y="692">AGENTS (.claude/agents/)</text>
+      <rect class="box" x="20" y="700" width="260" height="42" rx="4"/>
+      <text class="c" x="150" y="718" text-anchor="middle">r-implementer · r-mechanical</text>
+      <text class="m" x="150" y="734" text-anchor="middle">r-develop gives them a brief</text>
+      <rect class="box" x="300" y="700" width="260" height="42" rx="4"/>
+      <text class="c" x="430" y="718" text-anchor="middle">r-reviewer · r-log-reader</text>
+      <text class="m" x="430" y="734" text-anchor="middle">r-review gives them a diff or a log</text>
+      <rect class="box" x="580" y="700" width="480" height="42" rx="4"/>
+      <text class="c" x="820" y="718" text-anchor="middle">r-security-check · r-privacy-check · … (six)</text>
+      <text class="m" x="820" y="734" text-anchor="middle">r-review starts them in parallel; each loads its check skill</text>
+
       <!-- ===== Legend ===== -->
-      <line class="dep" x1="20" y1="696" x2="60" y2="696" marker-end="url(#dh)"/>
-      <text class="l" x="68" y="700">a step reads or invokes the skill</text>
-      <line class="mk" x1="290" y1="696" x2="330" y2="696" marker-end="url(#dha)"/>
-      <text class="l" x="338" y="700">a makefile includes it, or a recipe runs its script</text>
-      <line class="chain" x1="640" y1="696" x2="670" y2="696" marker-end="url(#dh)"/>
-      <text class="l" x="678" y="700">stage order</text>
-      <circle class="badge" cx="775" cy="696" r="8"/><text class="bt" x="775" y="699.5" text-anchor="middle">R</text>
-      <text class="l" x="789" y="700">asks r-record</text>
-      <circle class="badge" cx="900" cy="696" r="8"/><text class="bt" x="900" y="699.5" text-anchor="middle">S</text>
-      <text class="l" x="914" y="700">invokes r-project-setup</text>
+      <line class="dep" x1="20" y1="796" x2="60" y2="796" marker-end="url(#dh)"/>
+      <text class="l" x="68" y="800">a step reads or invokes the skill</text>
+      <line class="mk" x1="290" y1="796" x2="330" y2="796" marker-end="url(#dha)"/>
+      <text class="l" x="338" y="800">a makefile includes it, or a recipe runs its script</text>
+      <line class="chain" x1="640" y1="796" x2="670" y2="796" marker-end="url(#dh)"/>
+      <text class="l" x="678" y="800">stage order</text>
+      <circle class="badge" cx="775" cy="796" r="8"/><text class="bt" x="775" y="799.5" text-anchor="middle">R</text>
+      <text class="l" x="789" y="800">asks r-record</text>
+      <circle class="badge" cx="900" cy="796" r="8"/><text class="bt" x="900" y="799.5" text-anchor="middle">S</text>
+      <text class="l" x="914" y="800">invokes r-project-setup</text>
     </svg>
