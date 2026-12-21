@@ -34,7 +34,7 @@ Gates:
 
 ## Agents
 
-A strong model discusses, plans, orchestrates, and reviews. That model is Opus, and Fable only when the owner asks for Fable. Sonnet implements normal work. Haiku implements mechanical work. Each brief names the files the agent owns and the check that accepts the work. The reviewing model runs the checks itself and re-checks each claim of an agent. If a Sonnet agent fails twice on one step, the orchestrator takes over or asks the owner, and the history file names the escalation. A skill file names no model and has no `model:` field. An agent file in `.claude/agents/` names a model alias. APM installs four agents there: `r-implementer` for normal work, `r-mechanical` for mechanical work, `r-reviewer` for an independent review, and `r-log-reader` for a large build file. APM also installs one read-only check agent `<name>-check` for each check skill, such as `r-security-check`, which loads that skill and runs its checks. If a session has no such agent, the orchestrator does the work itself.
+A strong model discusses, plans, orchestrates, and reviews. That model is Opus, and Fable only when the owner asks for Fable. Sonnet implements normal work. Haiku implements mechanical work. Each brief names the files the agent owns and the check that accepts the work. The reviewing model runs the checks itself. If a Sonnet agent fails twice on one step, the orchestrator takes over or asks the owner, and the history file names the escalation. A skill file names no model and has no `model:` field. An agent file in `.claude/agents/` names a model alias. APM installs four agents there: `r-implementer` for normal work, `r-mechanical` for mechanical work, `r-reviewer` for an independent review, and `r-log-reader` for a large build file. APM also installs one read-only check agent `<name>-check` for each check skill, such as `r-security-check`, which loads that skill and runs its checks. If a session has no such agent, the orchestrator does the work itself.
 
 ## Communication contract
 
@@ -46,12 +46,11 @@ Names:
 
 Content:
 
-- The first sentence states the understood intent. Stop when it is wrong.
 - Say how you know each statement about the system: you ran it, you read it in the code, or you only assume it.
 
 Questions:
 
-- Never write a bare id. Write each id with its title and as a Markdown link to its definition. `make req ID=<ids>` prints the title and the file.
+- Write each id as a Markdown link to its definition. `make req ID=<ids>` prints the title and the file.
 
 Example. Not: "R-76 forbids this." But: "[R-76 "General rules, tag shape, and reference files"](docs/requirements/project-setup.md#r-76) forbids this. I read this in the row."
 
