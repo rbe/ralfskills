@@ -4,10 +4,11 @@
 import os
 import re
 import shutil
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+from tests import support
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "skills" / "r-project-setup" / "project.mk"
@@ -33,17 +34,10 @@ class ToolImage(unittest.TestCase):
         (self.root / "Makefile").write_text(
             f"{before}{body}{include}{PROBE}{GRADLE_PROBE}{after}", encoding="utf-8"
         )
-        env = {k: v for k, v in os.environ.items() if k not in ("TOOLS", "MAKEFLAGS")}
+        env = support.clean_env("TOOLS")
         if tools:
             env["TOOLS"] = tools
-        return subprocess.run(
-            ["make", "--no-print-directory", "NAME=app", *args],
-            cwd=self.root,
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        return support.run_make(self.root, "NAME=app", *args, env=env)
 
     def dry(self, *args, **kwargs):
         result = self.make("-n", *args, **kwargs)
@@ -238,28 +232,22 @@ class ToolImage(unittest.TestCase):
     def test_a_failed_tool_image_build_stops_the_recipe(self):
         """id: R-199"""
         self.containerfile()
-        fake = self.root / "fakebin"
-        fake.mkdir()
-        (fake / "podman").write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
-        (fake / "podman").chmod(0o755)
+        env_path = support.fake_tool(
+            self.root / "fakebin", "podman", "#!/bin/sh\nexit 1\n"
+        )
         after = "chain:\n\t@set -e; $(TOOL_IMAGE_ENSURE) && echo ran; echo after\n"
-        env_path = f"{fake}:{os.environ['PATH']}"
         result = self.make("chain", f"PATH={env_path}", after=after)
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertNotIn("after", result.stdout)
 
     def fake_podman(self, build_status):
-        fake = self.root / "fakebin"
-        fake.mkdir(exist_ok=True)
         script = (
             '#!/bin/sh\ncase "$1" in\n'
             "  image) exit 1 ;;\n"
             f"  build) i=1; while [ $i -le 50 ]; do echo step $i; i=$((i+1)); done; exit {build_status} ;;\n"
             "esac\n"
         )
-        (fake / "podman").write_text(script, encoding="utf-8")
-        (fake / "podman").chmod(0o755)
-        return f"PATH={fake}:{os.environ['PATH']}"
+        return f"PATH={support.fake_tool(self.root / 'fakebin', 'podman', script)}"
 
     def test_a_version_line_of_an_input_does_not_change_the_checksum(self):
         """id: R-2026-12-14-2n4"""
@@ -287,8 +275,6 @@ class ToolImage(unittest.TestCase):
         )
 
     def prune_podman(self):
-        fake = self.root / "fakebin"
-        fake.mkdir(exist_ok=True)
         log = self.root / "podman.log"
         script = (
             '#!/bin/sh\necho "$*" >> ' + str(log) + '\ncase "$1" in\n'
@@ -297,9 +283,8 @@ class ToolImage(unittest.TestCase):
             '  rmi) [ "$2" != localhost/app-tools:222 ] ;;\n'
             "esac\n"
         )
-        (fake / "podman").write_text(script, encoding="utf-8")
-        (fake / "podman").chmod(0o755)
-        return f"PATH={fake}:{os.environ['PATH']}", log
+        path = support.fake_tool(self.root / "fakebin", "podman", script)
+        return f"PATH={path}", log
 
     def test_a_build_removes_the_other_tags_of_the_tool_image(self):
         """id: R-2026-12-14-2n4"""
@@ -406,17 +391,10 @@ class PodmanSocketArguments(unittest.TestCase):
         (self.root / "Makefile").write_text(
             f"include {PROJECT}\n{text}", encoding="utf-8"
         )
-        env = {k: v for k, v in os.environ.items() if k not in ("TOOLS", "MAKEFLAGS")}
+        env = support.clean_env("TOOLS")
         if tools:
             env["TOOLS"] = tools
-        return subprocess.run(
-            ["make", "--no-print-directory", "-n", *args],
-            cwd=self.root,
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        return support.run_make(self.root, "-n", *args, env=env)
 
     def test_any_runner_adds_the_socket_through_its_run_arguments(self):
         """id: R-200"""

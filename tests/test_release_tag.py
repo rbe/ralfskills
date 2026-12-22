@@ -1,71 +1,25 @@
 #!/usr/bin/env python3
 """release-tag of the root Makefile against a temporary repository and remote."""
 
-import shutil
-import subprocess
-import tempfile
 import unittest
-from pathlib import Path
 
 from tests import support
 
-ROOT = Path(__file__).resolve().parents[1]
 
+class ReleaseTag(support.CollectionRepository):
+    version = "0.24.0"
 
-def git_env():
-    return support.git_env("owner")
-
-
-class ReleaseTag(unittest.TestCase):
     def setUp(self):
-        self.root = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        super().setUp()
         self.origin = self.root / "origin.git"
-        subprocess.run(
-            ["git", "init", "-q", "--bare", "-b", "main", str(self.origin)],
-            env=git_env(),
-            check=True,
-        )
-        self.repo = self.root / "repo"
-        self.repo.mkdir()
-        shutil.copytree(ROOT / "skills", self.repo / "skills")
-        shutil.copy(ROOT / "Makefile", self.repo / "Makefile")
-        self.git("init", "-q", "-b", "main")
+        support.git(self.root, "init", "-q", "--bare", "-b", "main", str(self.origin))
         self.git("remote", "add", "origin", str(self.origin))
-        self.write_version("0.24.0")
-        self.commit("release 0.24.0")
         self.git("tag", "v0.24.0")
         self.git("tag", "v0.9.0", "HEAD")
         self.git("tag", "not-a-version", "HEAD")
 
-    def git(self, *args, cwd=None):
-        return subprocess.run(
-            ["git", *args],
-            cwd=cwd or self.repo,
-            env=git_env(),
-            check=True,
-            capture_output=True,
-            text=True,
-        ).stdout
-
-    def write_version(self, version):
-        (self.repo / "apm.yml").write_text(
-            f"name: ralfskills\nversion: {version}\n", encoding="utf-8"
-        )
-
-    def commit(self, message):
-        self.git("add", "--", "apm.yml", "Makefile", "skills")
-        self.git("commit", "-q", "-m", message)
-
     def release_tag(self, *settings):
-        return subprocess.run(
-            ["make", "--no-print-directory", "release-tag", *settings],
-            cwd=self.repo,
-            env=git_env(),
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        return self.make("release-tag", *settings)
 
     def remote_tags(self):
         return self.git("tag", "-l", cwd=self.origin).split()
@@ -73,7 +27,7 @@ class ReleaseTag(unittest.TestCase):
     def test_a_higher_version_creates_an_annotated_tag_and_pushes_it(self):
         """id: R-182"""
         self.write_version("0.25.0")
-        self.commit("release 0.25.0")
+        self.commit_release("release 0.25.0")
         result = self.release_tag()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("v0.25.0", result.stdout)
@@ -92,7 +46,7 @@ class ReleaseTag(unittest.TestCase):
         """id: R-182"""
         self.git("tag", "-d", "v0.24.0")
         self.write_version("0.10.0")
-        self.commit("release 0.10.0")
+        self.commit_release("release 0.10.0")
         result = self.release_tag()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("v0.10.0", self.remote_tags())
@@ -107,7 +61,7 @@ class ReleaseTag(unittest.TestCase):
     def test_a_lower_version_creates_nothing_and_says_why(self):
         """id: R-182"""
         self.write_version("0.23.0")
-        self.commit("older version")
+        self.commit_release("older version")
         result = self.release_tag()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("not higher than the newest tag v0.24.0", result.stdout)
@@ -117,7 +71,7 @@ class ReleaseTag(unittest.TestCase):
     def test_a_second_run_after_the_tag_creates_nothing_more(self):
         """id: R-182"""
         self.write_version("0.25.0")
-        self.commit("release 0.25.0")
+        self.commit_release("release 0.25.0")
         self.assertEqual(self.release_tag().returncode, 0)
         again = self.release_tag()
         self.assertEqual(again.returncode, 0, again.stderr)
@@ -127,7 +81,7 @@ class ReleaseTag(unittest.TestCase):
     def test_an_apm_yml_without_a_version_stops_the_target(self):
         """id: R-182"""
         (self.repo / "apm.yml").write_text("name: ralfskills\n", encoding="utf-8")
-        self.commit("no version")
+        self.commit_release("no version")
         result = self.release_tag()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("no version", result.stderr)

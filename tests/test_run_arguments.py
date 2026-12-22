@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests import support
+
 ROOT = Path(__file__).resolve().parents[1]
 NODE = ROOT / "skills" / "r-node" / "node.mk"
 PYTHON = ROOT / "skills" / "r-project-setup" / "podman-python.mk"
@@ -23,7 +25,7 @@ def expand(include, variable, *settings, tools=None, before=""):
             f"{before}include {include}\n$(info $({variable}))\nshow:\n\t@:\n",
             encoding="utf-8",
         )
-        env = {k: v for k, v in os.environ.items() if k != "TOOLS"}
+        env = support.clean_env("TOOLS")
         if tools:
             env["TOOLS"] = tools
         return subprocess.run(
@@ -69,7 +71,7 @@ class NodeRunArguments(unittest.TestCase):
                 "$(info $(NODE))\nshow:\n\t@:\n",
                 encoding="utf-8",
             )
-            env = {k: v for k, v in os.environ.items() if k != "TOOLS"}
+            env = support.clean_env("TOOLS")
             out = subprocess.run(
                 ["make", "--no-print-directory", "show"],
                 cwd=tmp,

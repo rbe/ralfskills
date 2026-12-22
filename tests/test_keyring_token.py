@@ -4,12 +4,11 @@
 import base64
 import os
 import shutil
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-from tests.support import script
+from tests import support
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -52,12 +51,9 @@ class KeyringToken(unittest.TestCase):
         self.log = self.root / "keyring.log"
 
     def tool(self, name, text):
-        script(self.bin / name, text)
+        support.script(self.bin / name, text)
 
     def make(self, target, keyring="", **extra):
-        env = {
-            k: v for k, v in os.environ.items() if k not in ("MAKEFLAGS", "GH_TOKEN")
-        }
         # Only the fake tools and the base tools: a real security or
         # secret-tool of the host must not answer.
         path = [str(self.bin)]
@@ -75,20 +71,14 @@ class KeyringToken(unittest.TestCase):
             found = shutil.which(name)
             if found and str(Path(found).parent) not in path:
                 path.append(str(Path(found).parent))
-        env.update(
+        env = support.clean_env(
+            "GH_TOKEN",
             PATH=os.pathsep.join(path),
             KEYRING=keyring,
             KEYRING_LOG=str(self.log),
             **extra,
         )
-        return subprocess.run(
-            ["make", "--no-print-directory", target],
-            cwd=self.root,
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        return support.run_make(self.root, target, env=env)
 
     def test_reads_a_plain_token_from_the_macos_keychain(self):
         """id: R-187"""

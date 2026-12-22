@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """skills-update-ci and skills-merge-ci of sdlc.mk against a fake GitHub CLI and a local remote."""
 
-import os
 import shutil
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -69,9 +67,6 @@ case "$*" in
 esac
 """
 
-git_env = support.git_env
-script = support.script
-
 
 class SkillsUpdateCi(unittest.TestCase):
     def setUp(self):
@@ -86,11 +81,7 @@ class SkillsUpdateCi(unittest.TestCase):
             self.git(self.skills_repo, "tag", tag)
         # The project, with a bare repository as its remote origin.
         self.origin = self.root / "origin.git"
-        subprocess.run(
-            ["git", "init", "-q", "--bare", "-b", "main", str(self.origin)],
-            env=git_env(),
-            check=True,
-        )
+        support.git(self.root, "init", "-q", "--bare", "-b", "main", str(self.origin))
         self.project = self.root / "project"
         self.project.mkdir()
         shutil.copytree(ROOT / "skills", self.project / ".claude" / "skills")
@@ -105,23 +96,13 @@ class SkillsUpdateCi(unittest.TestCase):
         self.git(self.project, "add", "--", "Makefile", "apm.yml", ".claude")
         self.git(self.project, "commit", "-q", "-m", "project")
         self.git(self.project, "push", "-q", "origin", "main")
-        bin_dir = self.root / "bin"
-        bin_dir.mkdir()
-        script(bin_dir / "gh", FAKE_GH)
-        script(self.root / "apm", support.FAKE_APM)
-        self.path = f"{bin_dir}{os.pathsep}{os.environ['PATH']}"
+        self.path = support.fake_tool(self.root / "bin", "gh", FAKE_GH)
+        support.script(self.root / "apm", support.FAKE_APM)
         self.gh_log = self.root / "gh.log"
         self.apm_log = self.root / "apm.log"
 
     def git(self, cwd, *args):
-        return subprocess.run(
-            ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
-            cwd=cwd,
-            env=git_env(),
-            check=True,
-            capture_output=True,
-            text=True,
-        )
+        return support.git(cwd, *args, author="t")
 
     def update(self, open_pr="", checks="", **env):
         return self.run_target("skills-update-ci", open_pr, checks, **env)
@@ -131,8 +112,7 @@ class SkillsUpdateCi(unittest.TestCase):
         return self.run_target("skills-merge-ci", open_pr, checks, **env)
 
     def run_target(self, target, open_pr="", checks="", **env):
-        base = git_env()
-        base.update(
+        base = support.git_env(
             PATH=self.path,
             TOOLS="host",
             GH_TOKEN="t",
@@ -143,20 +123,13 @@ class SkillsUpdateCi(unittest.TestCase):
             CHECKS=checks,
             **env,
         )
-        return subprocess.run(
-            [
-                "make",
-                "--no-print-directory",
-                target,
-                "GH_REPO=o/r",
-                f"SKILLS_REPO_URL={self.skills_repo}",
-                f"APM={self.root / 'apm'}",
-            ],
-            cwd=self.project,
+        return support.run_make(
+            self.project,
+            target,
+            "GH_REPO=o/r",
+            f"SKILLS_REPO_URL={self.skills_repo}",
+            f"APM={self.root / 'apm'}",
             env=base,
-            capture_output=True,
-            text=True,
-            check=False,
         )
 
     def add_workflow(self):
@@ -180,7 +153,7 @@ class SkillsUpdateCi(unittest.TestCase):
     def branch_files(self):
         return self.git(
             self.origin, "show", "--name-only", "--format=", "ralfskills-v0.10.0"
-        ).stdout.split()
+        ).split()
 
     def calls(self):
         if not self.gh_log.exists():
@@ -272,18 +245,18 @@ class SkillsUpdateCi(unittest.TestCase):
         """id: R-175"""
         result = self.update()
         self.assertEqual(result.returncode, 0, result.stderr)
-        branches = self.git(self.origin, "branch", "--format=%(refname:short)").stdout
+        branches = self.git(self.origin, "branch", "--format=%(refname:short)")
         self.assertIn("ralfskills-v0.10.0", branches)
         subject = self.git(
             self.origin, "log", "-1", "--format=%s%n%an", "ralfskills-v0.10.0"
         )
         self.assertEqual(
-            subject.stdout.splitlines(),
+            subject.splitlines(),
             ["Update RalfSkills to v0.10.0", "github-actions[bot]"],
         )
         files = self.git(
             self.origin, "show", "--name-only", "--format=", "ralfskills-v0.10.0"
-        ).stdout.split()
+        ).split()
         self.assertIn("apm.yml", files)
         self.assertIn("apm.lock.yaml", files)
         self.assertIn(".claude/skills/r-plan/NEW", files)
@@ -305,7 +278,7 @@ class SkillsUpdateCi(unittest.TestCase):
     def test_a_changed_template_without_the_token_leaves_the_workflow_to_a_human(self):
         """id: R-183"""
         self.add_workflow()
-        base = self.git(self.project, "rev-parse", "HEAD").stdout.strip()
+        base = self.git(self.project, "rev-parse", "HEAD").strip()
         result = self.update(APM_EDIT_TEMPLATE="1")
         self.assertEqual(result.returncode, 0, result.stderr)
         files = self.branch_files()
@@ -328,7 +301,7 @@ class SkillsUpdateCi(unittest.TestCase):
         self.assertIn(".github/workflows/ci.yml", self.branch_files())
         workflow = self.git(
             self.origin, "show", "ralfskills-v0.10.0:.github/workflows/ci.yml"
-        ).stdout
+        )
         self.assertTrue(workflow.startswith("# One pipeline, changed by the new tag."))
         self.assertTrue(workflow.endswith("# project line\n"))
         self.assertEqual(self.dispatches(), [], self.calls())
@@ -387,7 +360,7 @@ class SkillsUpdateCi(unittest.TestCase):
         result = self.update()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
-            self.git(self.origin, "branch", "--format=%(refname:short)").stdout.split(),
+            self.git(self.origin, "branch", "--format=%(refname:short)").split(),
             ["main"],
         )
         self.assertFalse(any("-X POST" in c for c in self.calls()), self.calls())

@@ -2,7 +2,6 @@
 """test-changed: the runner of test-changed.mk and the default of node.mk."""
 
 import shutil
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,7 +16,7 @@ echo "$@" >> "$NODE_LOG"
 """
 
 
-def git_env():
+def make_env():
     # LOG_QUIET=0 shows the output of test-changed, as CI does (R-206).
     return support.git_env("t", TOOLS="host", LOG_QUIET="0")
 
@@ -43,29 +42,16 @@ class Project(unittest.TestCase):
         self.git("commit", "-q", "-m", "base")
 
     def git(self, *args):
-        subprocess.run(
-            ["git", *args],
-            cwd=self.project,
-            env=git_env(),
-            check=True,
-            capture_output=True,
-        )
+        support.git(self.project, *args, author="t")
 
     def run_make(self, makefile, *settings):
         (self.project / "Makefile").write_text(makefile, encoding="utf-8")
-        return subprocess.run(
-            [
-                "make",
-                "--no-print-directory",
-                "test-changed",
-                f"NODE={self.node}",
-                *settings,
-            ],
-            cwd=self.project,
-            env=git_env(),
-            capture_output=True,
-            text=True,
-            check=False,
+        return support.run_make(
+            self.project,
+            "test-changed",
+            f"NODE={self.node}",
+            *settings,
+            env=make_env(),
         )
 
     def node_calls(self):

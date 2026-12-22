@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """pull-request of gh.mk and history-close of index.mk against a fake GitHub CLI and a local remote."""
 
-import os
 import shutil
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -47,11 +45,7 @@ class PullRequestCloses(unittest.TestCase):
         self.root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
         self.origin = self.root / "origin.git"
-        subprocess.run(
-            ["git", "init", "-q", "--bare", "-b", "main", str(self.origin)],
-            env=support.git_env(),
-            check=True,
-        )
+        support.git(self.root, "init", "-q", "--bare", "-b", "main", str(self.origin))
         self.project = self.root / "project"
         self.project.mkdir()
         shutil.copytree(ROOT / "skills", self.project / ".claude" / "skills")
@@ -68,10 +62,7 @@ class PullRequestCloses(unittest.TestCase):
         self.git("commit", "-q", "-m", "project")
         self.git("push", "-q", "origin", "main")
         self.git("checkout", "-q", "-b", "task")
-        bin_dir = self.root / "bin"
-        bin_dir.mkdir()
-        support.script(bin_dir / "gh", FAKE_GH)
-        self.path = f"{bin_dir}{os.pathsep}{os.environ['PATH']}"
+        self.path = support.fake_tool(self.root / "bin", "gh", FAKE_GH)
         self.gh_log = self.root / "gh.log"
         self.name = "docs/history/H-2026-12-13-task.md"
 
@@ -81,31 +72,18 @@ class PullRequestCloses(unittest.TestCase):
         path.write_text(text, encoding="utf-8")
 
     def git(self, *args):
-        return subprocess.run(
-            ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
-            cwd=self.project,
-            env=support.git_env(),
-            check=True,
-            capture_output=True,
-            text=True,
-        )
+        return support.git(self.project, *args, author="t")
 
     def make(self, *targets):
-        env = support.git_env(author="t")
-        env.update(
+        env = support.git_env(
+            "t",
             PATH=self.path,
             TOOLS="host",
             GH_TOKEN="t",
             GH_REPO="o/r",
             GH_LOG=str(self.gh_log),
         )
-        return subprocess.run(
-            ["make", "--no-print-directory", *targets],
-            cwd=self.project,
-            env=env,
-            capture_output=True,
-            text=True,
-        )
+        return support.run_make(self.project, *targets, env=env)
 
     def commit_task(self, text):
         self.write(self.name, text)
@@ -121,14 +99,14 @@ class PullRequestCloses(unittest.TestCase):
         result = self.make("pull-request")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("https://github.invalid/o/r/pull/9", result.stdout)
-        pushed = self.git("show", "origin/task:" + self.name).stdout
+        pushed = self.git("show", "origin/task:" + self.name)
         self.assertIn("status: closed", pushed)
         self.assertIn(
             "The merge of the branch `task` into `main` ships this slice.", pushed
         )
-        self.assertNotIn("W-3", self.git("show", "origin/task:docs/ROADMAP.md").stdout)
+        self.assertNotIn("W-3", self.git("show", "origin/task:docs/ROADMAP.md"))
         self.assertEqual(
-            self.git("log", "-1", "--format=%s", "origin/task").stdout.strip(),
+            self.git("log", "-1", "--format=%s", "origin/task").strip(),
             "Close the task of H-2026-12-13-task",
         )
         self.assertIn(
@@ -145,8 +123,8 @@ class PullRequestCloses(unittest.TestCase):
         result = self.make("pull-request")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
-            self.git("rev-parse", "origin/task").stdout,
-            self.git("rev-parse", "HEAD").stdout,
+            self.git("rev-parse", "origin/task"),
+            self.git("rev-parse", "HEAD"),
         )
         self.assertIn("-X POST repos/o/r/pulls", self.gh_log.read_text())
 

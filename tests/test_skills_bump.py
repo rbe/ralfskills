@@ -2,7 +2,6 @@
 """skills-bump of skills.mk against a local repository with tags and a fake APM."""
 
 import shutil
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -31,10 +30,6 @@ APM_YML = "\n".join(
 )
 
 
-def git_env():
-    return support.git_env("t")
-
-
 class SkillsBump(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
@@ -55,30 +50,19 @@ class SkillsBump(unittest.TestCase):
         self.apm_log = self.root / "apm.log"
 
     def git(self, cwd, *args):
-        subprocess.run(
-            ["git", *args], cwd=cwd, env=git_env(), check=True, capture_output=True
-        )
+        support.git(cwd, *args, author="t")
 
     def bump(self, ref, *settings):
         (self.project / "apm.yml").write_text(APM_YML.format(ref=ref), encoding="utf-8")
-        env = git_env()
-        env["APM_LOG"] = str(self.apm_log)
-        return subprocess.run(
-            [
-                "make",
-                "--no-print-directory",
-                "-f",
-                ".claude/skills/r-project-setup/skills.mk",
-                "skills-bump",
-                f"SKILLS_REPO_URL={self.remote}",
-                f"APM={self.apm}",
-                *settings,
-            ],
-            cwd=self.project,
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
+        return support.run_make(
+            self.project,
+            "-f",
+            ".claude/skills/r-project-setup/skills.mk",
+            "skills-bump",
+            f"SKILLS_REPO_URL={self.remote}",
+            f"APM={self.apm}",
+            *settings,
+            env=support.git_env("t", APM_LOG=str(self.apm_log)),
         )
 
     def apm_yml(self):

@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
 """NODE_INSTALL, NODE_DEPS, and NODE_SETUP of node.mk."""
 
-import os
-import subprocess
 import tarfile
 import tempfile
 import unittest
 from pathlib import Path
 
-from tests.support import script
+from tests import support
 
 ROOT = Path(__file__).resolve().parents[1]
 SETUP_DIR = ROOT / "skills" / "r-project-setup"
@@ -46,26 +44,17 @@ class NodeDependencies(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.project = Path(self.tmp.name).resolve()
         tools = self.project / "fake-bin"
-        tools.mkdir()
-        script(tools / "podman", FAKE_PODMAN)
-        script(tools / "npm", FAKE_NPM)
+        path = support.fake_tool(tools, "podman", FAKE_PODMAN)
+        support.script(tools / "npm", FAKE_NPM)
         self.log = self.project / "calls.log"
-        drop = ("TOOLS", "MAKEFLAGS", "CI", "DEPS_TOKEN", "DEPS_REPOS", "NODE_IMAGE")
-        self.env = {k: v for k, v in os.environ.items() if k not in drop}
-        self.env["PATH"] = f"{tools}{os.pathsep}{self.env['PATH']}"
-        self.env["CALL_LOG"] = str(self.log)
+        drop = ("TOOLS", "CI", "DEPS_TOKEN", "DEPS_REPOS", "NODE_IMAGE")
+        self.env = support.clean_env(*drop, PATH=path, CALL_LOG=str(self.log))
 
     def tearDown(self):
         self.tmp.cleanup()
 
     def run_make(self, *args, **env):
-        return subprocess.run(
-            ["make", "--no-print-directory", *args],
-            cwd=self.project,
-            env={**self.env, **env},
-            capture_output=True,
-            text=True,
-        )
+        return support.run_make(self.project, *args, env={**self.env, **env})
 
     def make(self, goal, before="", after="", args=(), **env):
         (self.project / "Makefile").write_text(

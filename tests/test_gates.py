@@ -9,6 +9,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests import support
+
 ROOT = Path(__file__).resolve().parents[1]
 SETUP = ROOT / "skills" / "r-project-setup"
 SCRIPTS = SETUP / "scripts"
@@ -187,17 +189,10 @@ class GatesTargetTest(unittest.TestCase):
             "include .claude/skills/r-project-setup/project.mk\n",
             encoding="utf-8",
         )
-        env = {k: v for k, v in os.environ.items() if k not in ("TOOLS", "MAKEFLAGS")}
+        env = support.clean_env("TOOLS")
 
         def dry_run(*args):
-            return subprocess.run(
-                ["make", "-n", "--no-print-directory", "gates", *args],
-                cwd=root,
-                env=env,
-                capture_output=True,
-                text=True,
-                check=False,
-            ).stdout
+            return support.run_make(root, "-n", "gates", *args, env=env).stdout
 
         host = dry_run("TOOLS=host")
         self.assertIn('"integration" >> build/gates.skipped', host)
@@ -432,11 +427,8 @@ class UndefinedVariableTest(unittest.TestCase):
             encoding="utf-8",
         )
         # doctor runs under -n, so a stub podman stands in for the host one.
-        stub = root / "stub"
-        stub.mkdir()
-        (stub / "podman").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
-        (stub / "podman").chmod(0o755)
-        env = dict(os.environ, HOME=str(root), PATH=f"{stub}:{os.environ['PATH']}")
+        path = support.fake_tool(root / "stub", "podman", "#!/bin/sh\nexit 0\n")
+        env = dict(os.environ, HOME=str(root), PATH=path)
         result = subprocess.run(
             [
                 "make",
@@ -479,11 +471,8 @@ class UndefinedVariableTest(unittest.TestCase):
             "include .claude/skills/r-node/node.mk\n",
             encoding="utf-8",
         )
-        stub = root / "stub"
-        stub.mkdir()
-        (stub / "podman").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
-        (stub / "podman").chmod(0o755)
-        env = dict(os.environ, HOME=str(root), PATH=f"{stub}:{os.environ['PATH']}")
+        path = support.fake_tool(root / "stub", "podman", "#!/bin/sh\nexit 0\n")
+        env = dict(os.environ, HOME=str(root), PATH=path)
         env.pop("TOOLS", None)
         for tools in ([], ["TOOLS=host"]):
             result = subprocess.run(
@@ -534,8 +523,9 @@ class SeveralCoverageReports(unittest.TestCase):
         shutil.copytree(SETUP, self.root / ".claude" / "skills" / "r-project-setup")
         tools = self.root / "build" / "host-tools" / "bin"
         tools.mkdir(parents=True)
-        (tools / "diff-cover").write_text(FAKE_DIFF_COVER, encoding="utf-8")
-        (tools / "diff-cover").chmod(0o755)
+        support.script(tools / "diff-cover", FAKE_DIFF_COVER)
+        # The diff of the change reads each untracked file with its own git.
+        self.write(".gitignore", ".claude/\n")
         self.write("server.xml", "<coverage/>\n")
         self.write("ui/lcov.info", "SF:src/a.ts\nSF:ui/src/b.ts\nSF:./src/c.ts\n")
         run(["git", "init", "-q"], self.root)
@@ -551,16 +541,8 @@ class SeveralCoverageReports(unittest.TestCase):
             f"COVERAGE_CMD = {command}\nCOVERAGE_REPORTS = {reports}\n"
             "include .claude/skills/r-project-setup/project.mk\n",
         )
-        env = {k: v for k, v in os.environ.items() if k not in ("MAKEFLAGS", "CI")}
-        env.update(TOOLS="host", LOG_QUIET="0", HOME=str(self.root))
-        return subprocess.run(
-            ["make", "--no-print-directory", "coverage", *settings],
-            cwd=self.root,
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        env = support.clean_env("CI", TOOLS="host", LOG_QUIET="0", HOME=str(self.root))
+        return support.run_make(self.root, "coverage", *settings, env=env)
 
     def report(self):
         return (self.root / "build/coverage/diff.md").read_text(encoding="utf-8")
