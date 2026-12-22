@@ -60,7 +60,7 @@ toon: ## Write the ADR or requirements index, and the skill index
 toon-check: ## Fail when a committed index differs from what make toon writes
 	$(PYTHON) "$(RECORD_DIR)scripts/toon.py" check
 
-ids: ## Reject a repeated id, an id above its counter, and a list item that is no id
+ids: ## Reject a repeated id and a list item that is no id
 	$(PYTHON) "$(RECORD_DIR)scripts/ids.py"
 
 id: ## Print a new id of a kind, as W-2026-12-13-k7f. Set KIND=R, W, ADR, or P
@@ -116,9 +116,9 @@ history-check: ## Fail while a history file that the branch adds or changes is n
 	$(PYTHON) "$(RECORD_DIR)scripts/history.py" check $$files
 
 # The board checks in one target. make test runs it, so the gates and CI
-# fail on a repeated id, an id above its counter, and an id that is not a
-# link, and on an index that differs from make toon. report.mk of
-# r-project-report adds test-ids, the test-id check.
+# fail on a repeated id, on an id that is not a link, and on an index
+# that differs from make toon. report.mk of r-project-report adds
+# test-ids, the test-id check.
 # help-group: Board
 board-check: ids links-check ## Fail on a bad id, an id that is no link, an old index, or a test with no id
 

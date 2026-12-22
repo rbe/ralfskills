@@ -11,13 +11,14 @@ import re
 import sys
 from pathlib import Path
 
-ID = r"(?:(?:ADR|[A-Z])-\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*|ADR-\d{4}|[A-Z]-\d+)"
+from ids import ID_LINE, ID_PATTERN, repo_root
+
+ID = rf"(?:{ID_PATTERN})"
 TOKEN = re.compile(rf"(?<![A-Za-z0-9-]){ID}(?![A-Za-z0-9-])")
 WHOLE = re.compile(ID)
 LINKED_ID = re.compile(rf"\[({ID})\]\([^)\s]*\)")
 ANCHOR = re.compile(r'^<a id="[^"]*"></a>')
 ROW = re.compile(rf'^(\s*\|)\s*(?:<a id="[^"]*"></a>)?\s*({ID})\s*\|')
-ID_LINE = re.compile(r"^id:\s*[\"']?([^\"'#\s]+)")
 SPANS = re.compile(
     r"(`+)(?:.+?)(?<!`)\1(?!`)"
     r"|!?\[[^\]]*\]\([^)]*\)"
@@ -29,14 +30,6 @@ SPANS = re.compile(
 def table_paths(root: Path) -> list[Path]:
     """The files whose table rows define an id: each requirement file."""
     return sorted((root / "docs" / "requirements").glob("*.md"))
-
-
-def repo_root(start: Path) -> Path:
-    current = Path(start).resolve()
-    for candidate in [current, *current.parents]:
-        if (candidate / "docs").is_dir():
-            return candidate
-    return current
 
 
 def strip_anchor(cell: str) -> str:

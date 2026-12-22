@@ -20,13 +20,11 @@ import re
 import sys
 from pathlib import Path
 
+import requirements_index
+
 SECTIONS = ("Plan", "Develop", "Review", "Release")
 NOT_INVOKED = "Not invoked yet."
 WORD_LIMIT = 150
-ROW_ID = re.compile(
-    r'^\|\s*(?:<a id="[^"]*"></a>)?\s*'
-    r"((?:ADR|[A-Z])-\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*|[A-Z]+-\d+)\s*\|"
-)
 STATUS_LINE = re.compile(r"^status:.*$", re.MULTILINE)
 LIST_ITEM = re.compile(r"[A-Za-z0-9-]+")
 CLOSED_LIST = Path("build") / "history-closed.txt"
@@ -85,19 +83,6 @@ def write_release(body, branch, default_branch):
     )
 
 
-def requirement_status(root):
-    """The status of each row of docs/requirements/, by id."""
-    found = {}
-    for path in sorted((root / "docs" / "requirements").glob("*.md")):
-        for line in path.read_text(encoding="utf-8").splitlines():
-            match = ROW_ID.match(line.strip())
-            if match:
-                cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-                if len(cells) > 2:
-                    found[match.group(1)] = cells[2]
-    return found
-
-
 def plan_close(root, path, branch, default_branch, statuses):
     """The new text of one history file, or None when it is closed already."""
     text = path.read_text(encoding="utf-8")
@@ -124,7 +109,7 @@ def plan_close(root, path, branch, default_branch, statuses):
 
 
 def close(root, files, branch, default_branch):
-    statuses = requirement_status(root)
+    statuses = {row["id"]: row["status"] for row in requirements_index.rows(root)}
     plans, roadmap_ids, proposal_ids, errors = {}, set(), set(), []
     for name in files:
         path = root / name

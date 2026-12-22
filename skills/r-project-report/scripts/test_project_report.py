@@ -38,6 +38,11 @@ pytest_cover = load("pytest_cover", HERE / "pytest_cover.py")
 jacoco_repo_paths = load("jacoco_repo_paths", HERE / "jacoco_repo_paths.py")
 jacoco_summary = load("jacoco_summary", HERE / "jacoco_summary.py")
 skill_index = load("skill_index", ROOT / "skills/r-record/scripts/skill_index.py")
+ids = load("ids", ROOT / "skills/r-record/scripts/ids.py")
+report_links = load("report_links", HERE / "report_links.py")
+board_numbers = load(
+    "board_numbers", ROOT / "skills/r-board-merge-report/scripts/board_numbers.py"
+)
 
 
 def write(root, relative, text):
@@ -66,6 +71,22 @@ class RequirementIdTest(unittest.TestCase):
                 requirements.collect(root), requirements.proofs(root)
             )
             self.assertTrue(any("has no id" in error for error in errors))
+
+    def test_each_skill_accepts_the_same_ids(self):
+        """id: R-13"""
+        forms = {
+            "ids": ids.ID_FORM.fullmatch,
+            "requirements": requirements.ID_CELL.match,
+            "report_links": re.compile(report_links.ID).fullmatch,
+            "board_numbers": board_numbers.WHOLE.fullmatch,
+        }
+        good = ("R-83", "ADR-0004", "W-2026-12-13-k7f", "H-2026-12-13-a-slug")
+        bad = ("AB-3", "ADR-12", "r-83", "R-", "W-2026-12-13")
+        for name, accepts in forms.items():
+            for ident in good:
+                self.assertTrue(accepts(ident), (name, ident))
+            for ident in bad:
+                self.assertFalse(accepts(ident), (name, ident))
 
     def test_a_path_does_not_name_the_requirement(self):
         """id: R-1"""

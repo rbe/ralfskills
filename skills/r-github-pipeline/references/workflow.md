@@ -50,7 +50,7 @@ A project with `tools/Containerfile` has a tool image for any language (`tool-im
 
 - The workflow `env` sets `TOOL_IMAGE_TAR`. `make` loads the image from that file when it exists, and saves the image there after a build.
 - `setup` restores the Actions cache of that tar, `make setup` builds the image on a miss, and `setup` saves the cache. `build` and `test` restore it.
-- Each step runs only when `hashFiles('tools/Containerfile') != ''`. The key is `tool-image-<os>-` and the hash of `tools/Containerfile` and `Makefile`.
+- Each step runs only when `hashFiles('tools/Containerfile') != ''`. The key is `tool-image-<os>-` and the checksum that `make tool-image-sum` prints.
 - CI pushes no tool image to a registry.
 
 ## Gradle cache and Maven mirror
