@@ -706,6 +706,10 @@ class AllTarget(ContainerCase):
                 "PUBLISH_IMAGE = 1\nINSTALL_LAUNCHER = 1\n",
                 "for step in clean setup build image install; do",
             ),
+            (
+                "PUBLISH_IMAGE = 1\nBUILD_CMD = $(THIS_MAKE) image-ci\n",
+                "for step in clean setup build; do",
+            ),
         ]
         for before, loop in cases:
             result = self.make(before, "", "-n", "all")

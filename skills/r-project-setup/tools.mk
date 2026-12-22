@@ -29,8 +29,10 @@ DEFAULT_BRANCH := $(or $(patsubst origin/%,%,$(shell git symbolic-ref --quiet --
 endif
 # The name of the project: the repository name in the URL of the git
 # remote origin, else the name of the directory. A language template, the
-# image targets, and the tooling targets read it.
-NAME ?= $(or $(shell git remote get-url origin 2>/dev/null | sed -n 's|.*github\.com[:/][^/]*/\([^/]*\)$$|\1|p' | sed 's|\.git$$||'),$(notdir $(CURDIR)))
+# image targets, and the tooling targets read it. The first use asks Git
+# and keeps the answer, so a later use starts no process.
+NAME_OF_REPOSITORY = $(or $(shell git remote get-url origin 2>/dev/null | sed -n 's|.*github\.com[:/][^/]*/\([^/]*\)$$|\1|p' | sed 's|\.git$$||'),$(notdir $(CURDIR)))
+NAME ?= $(eval NAME := $$(NAME_OF_REPOSITORY))$(NAME)
 # LOWER is a function: $(call LOWER,Text) gives the text in lower case.
 LOWER = $(subst A,a,$(subst B,b,$(subst C,c,$(subst D,d,$(subst E,e,$(subst F,f,$(subst G,g,$(subst H,h,$(subst I,i,$(subst J,j,$(subst K,k,$(subst L,l,$(subst M,m,$(subst N,n,$(subst O,o,$(subst P,p,$(subst Q,q,$(subst R,r,$(subst S,s,$(subst T,t,$(subst U,u,$(subst V,v,$(subst W,w,$(subst X,x,$(subst Y,y,$(subst Z,z,$(1)))))))))))))))))))))))))))
 # The name in an image tag: NAME in lower case. Podman refuses a
@@ -55,11 +57,18 @@ DIFF_COVER_IMAGE ?= docker.io/library/python:3.13
 DIFF_COVER_ARGS ?=
 COVERAGE_REPORTS ?=
 
-DIFF_COVER = podman run --rm --quiet -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e REPORT $(PODMAN_NET_ARGS) -v "$(CURDIR)":/work:Z -w /work $(DIFF_COVER_IMAGE) sh -c 'set -eu; git config --global --add safe.directory /work; pip install --disable-pip-version-check --root-user-action=ignore -q --target /tmp/py "diff-cover==$(DIFF_COVER_VERSION)"; PYTHONPATH=/tmp/py python3 -m diff_cover.diff_cover_tool "$$REPORT" --diff-file build/change.diff --format markdown:build/coverage/diff.md --fail-under=0 $(DIFF_COVER_ARGS)'
+# The shell text that both forms of DIFF_COVER run, with the command of
+# diff-cover as $(1). REPORT names one report, and the result is
+# build/coverage/diff.md. REPORTS names several reports, separated by
+# spaces, and the results are build/coverage/diff-1.md, diff-2.md, and so
+# on. DIFF_COVER_ALL sets REPORTS.
+DIFF_COVER_EACH = cover() { $(1) "$$1" --diff-file build/change.diff --format "markdown:$$2" --fail-under=0 $(DIFF_COVER_ARGS); }; if [ -z "$${REPORTS:-}" ]; then cover "$$REPORT" build/coverage/diff.md; else n=0; for report in $$REPORTS; do n=$$((n + 1)); cover "$$report" "build/coverage/diff-$$n.md"; done; fi
 
-# DIFF_COVER_ALL runs DIFF_COVER once for each entry of COVERAGE_REPORTS
-# and joins the results in build/coverage/diff.md, with one heading for
-# each report. For FILE@DIR it reads a copy of the lcov file in
+DIFF_COVER = podman run --rm --quiet -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e REPORT -e REPORTS $(PODMAN_NET_ARGS) -v "$(CURDIR)":/work:Z -w /work $(DIFF_COVER_IMAGE) sh -c 'set -eu; git config --global --add safe.directory /work; pip install --disable-pip-version-check --root-user-action=ignore -q --target /tmp/py "diff-cover==$(DIFF_COVER_VERSION)"; export PYTHONPATH=/tmp/py; $(call DIFF_COVER_EACH,python3 -m diff_cover.diff_cover_tool)'
+
+# DIFF_COVER_ALL compares each entry of COVERAGE_REPORTS in one run of
+# DIFF_COVER and joins the results in build/coverage/diff.md, with one
+# heading for each report. For FILE@DIR it reads a copy of the lcov file in
 # build/coverage/, in which each SF: path starts with DIR/. The file
 # itself stays as it is. A missing report or a failed diff-cover fails.
 # The braces make it one command, so `tests && $(DIFF_COVER_ALL)` stops
@@ -67,8 +76,8 @@ DIFF_COVER = podman run --rm --quiet -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -
 define DIFF_COVER_ALL
 { set -eu; \
 mkdir -p build/coverage; \
-: > build/coverage/diff.all.md; \
-n=0; \
+rm -f build/coverage/diff.md; \
+n=0; reports=; \
 for entry in $(COVERAGE_REPORTS); do \
   n=$$((n + 1)); \
   file=$${entry%%@*}; \
@@ -80,12 +89,16 @@ for entry in $(COVERAGE_REPORTS); do \
     report=build/coverage/lcov-$$n.info; \
     awk -v dir="$$dir" '/^SF:/ { p = substr($$0, 4); sub(/^\.\//, "", p); if (substr(p, 1, 1) != "/" && index(p, dir "/") != 1) p = dir "/" p; print "SF:" p; next } { print }' "$$file" > "$$report"; \
   fi; \
-  rm -f build/coverage/diff.md; \
-  REPORT="$$report" $(DIFF_COVER); \
-  { printf '\043 %s\n\n' "$$file"; cat build/coverage/diff.md; printf '\n'; } >> build/coverage/diff.all.md; \
-  rm -f build/coverage/diff.md; \
+  reports="$$reports $$report"; \
 done; \
 [ "$$n" -gt 0 ] || { printf '%s\n' "coverage: COVERAGE_REPORTS is empty." >&2; exit 1; }; \
+REPORTS="$$reports" $(DIFF_COVER); \
+: > build/coverage/diff.all.md; \
+n=0; \
+for entry in $(COVERAGE_REPORTS); do \
+  n=$$((n + 1)); \
+  { printf '\043 %s\n\n' "$${entry%%@*}"; cat "build/coverage/diff-$$n.md"; printf '\n'; } >> build/coverage/diff.all.md; \
+done; \
 mv build/coverage/diff.all.md build/coverage/diff.md; }
 endef
 
@@ -176,7 +189,7 @@ export PATH := $(HOST_TOOLS_DIR)/bin:$(PATH)
 EDITORCONFIG = editorconfig-checker
 RUFF = ruff
 COVERAGE_PYTHON = env PYTHONDONTWRITEBYTECODE=1 python3
-DIFF_COVER = sh -c 'set -eu; diff-cover "$$REPORT" --diff-file build/change.diff --format markdown:build/coverage/diff.md --fail-under=0 $(DIFF_COVER_ARGS)'
+DIFF_COVER = sh -c 'set -eu; $(call DIFF_COVER_EACH,diff-cover)'
 APM = apm
 setup: host-tools
 endif
