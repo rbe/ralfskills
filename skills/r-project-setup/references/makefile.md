@@ -32,7 +32,7 @@ Make reads `RENDER_DOCS` and `PUBLISH_IMAGE` while it parses `project.mk`. Set t
 | `editorconfig` | Always | Checks the tree with editorconfig-checker |
 | `format` | Always | Checks the files with the one formatter |
 | `format-fix` | Always | Rewrites the files with that formatter |
-| `lint` | Always | Runs the one linter |
+| `lint` | Always | Checks `HOST_TARGETS` when it is set, then runs the one linter |
 | `integration` | Always | Runs the one integration entry |
 | `coverage` | Always | Writes the diff-cover report of the lines that this change touched |
 | `test-changed` | Always | Runs the tests that cover the files in the diff |
@@ -79,6 +79,7 @@ Make reads `RENDER_DOCS` and `PUBLISH_IMAGE` while it parses `project.mk`. Set t
 | `PYTHON_IMAGE` | The image of `$(PYTHON)`. Default `docker.io/library/python:3.13-slim` |
 | `APM_IMAGE` | The image that runs APM. It has git and Python. Default `docker.io/library/python:3.13` |
 | `APM_VERSION` | The APM version of `skills-install` and `skills-update`. Default `0.39.4`. Every project uses this one version, so `lockfile_version` and `apm_version` in `apm.lock.yaml` do not change between installs |
+| `HOST_TARGETS` | The targets of the project that run a tool on the host, because a container cannot reach what they need. The help text of each one starts with `Host: `, and no CI job runs one. `make lint` checks this before `LINT_CMD`. It fails when a name has no target or no such help text, when a target with that help text is not named, or when a workflow runs one. Empty, the default, it checks nothing ([R-2026-12-22-63v](../../../docs/requirements/project-setup.md#r-2026-12-22-63v)) |
 | `DIFF_COVER_IMAGE` | The image that runs diff-cover. It has git and Python. Default `docker.io/library/python:3.13` |
 | `PODMAN_NET_ARGS` | Extra `podman` arguments of a container that reads the network (APM, the GitHub CLI, and the `pip` runs of diff-cover and coverage), such as a CA mount behind a proxy |
 | `PYTHON_RUN_ARGS` | Extra `podman run` arguments of `$(PYTHON)`, such as `-e` variables, another `-v`, or another `PYTHONPATH`. They come after the defaults and before the image. Host mode ignores them. A project sets this and keeps `$(PYTHON)`, and does not copy the `podman run` line |

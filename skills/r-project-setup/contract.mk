@@ -23,6 +23,11 @@ TEST_CMD ?=
 FORMAT_CMD ?=
 FORMAT_FIX_CMD ?=
 LINT_CMD ?=
+# HOST_TARGETS names the targets of the project that run a tool on the
+# host, because a container cannot reach what they need. The help text of
+# each one starts with "Host: ", and no CI job runs one. lint checks this.
+# Empty, it checks nothing.
+HOST_TARGETS ?=
 INTEGRATION_CMD ?=
 # POD_TESTS is the pod test of container.mk of r-github-pipeline. It is
 # empty unless the project sets POD_TEST_CMD before the include.
@@ -175,6 +180,7 @@ else
 
 _contract-lint:
 	@$(TOOL_IMAGE_ENSURE)
+	$(if $(strip $(HOST_TARGETS)),@sh $(CONTRACT_DIR)/scripts/host-targets.sh "$(strip $(HOST_TARGETS))" $(MAKEFILE_LIST))
 	$(LINT_CMD)
 endif
 
