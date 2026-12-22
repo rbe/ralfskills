@@ -536,13 +536,14 @@ class SeveralCoverageReports(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
 
-    def coverage(self, reports, *settings, command="$(DIFF_COVER_ALL)"):
+    def coverage(self, reports, *settings, command="$(DIFF_COVER_ALL)", tools="host"):
         self.write(
             "Makefile",
             f"COVERAGE_CMD = {command}\nCOVERAGE_REPORTS = {reports}\n"
             "include .claude/skills/r-project-setup/project.mk\n",
         )
-        env = support.clean_env("CI", TOOLS="host", LOG_QUIET="0", HOME=str(self.root))
+        env = support.clean_env("CI", TOOLS=tools, LOG_QUIET="0", HOME=str(self.root))
+        env["PATH"] = f"{self.root / 'shim'}{os.pathsep}{env['PATH']}"
         return support.run_make(self.root, "coverage", *settings, env=env)
 
     def report(self):
@@ -591,13 +592,33 @@ class SeveralCoverageReports(unittest.TestCase):
             "--fail-under=0 --src-roots server/src/main/java\n", self.report()
         )
 
-    def test_the_podman_form_takes_the_arguments_too(self):
+    def test_the_podman_form_compares_all_reports_in_one_container(self):
         """id: R-2026-12-22-3zu"""
-        text = (SETUP / "tools.mk").read_text(encoding="utf-8")
-        lines = [x for x in text.splitlines() if x.startswith("DIFF_COVER = ")]
-        self.assertEqual(len(lines), 2)
-        for line in lines:
-            self.assertTrue(line.endswith("$(DIFF_COVER_ARGS)'"), line)
+        self.write("other.xml", "<coverage/>\n")
+        shim = self.root / "shim"
+        calls = self.root / "podman-calls"
+        # The stand-in runs the shell text of the container on this machine.
+        support.fake_tool(
+            shim,
+            "podman",
+            '#!/bin/sh\n[ "$1" = run ] || exit 0\n'
+            f'echo run >> "{calls}"\n'
+            'for last in "$@"; do :; done\nexec sh -c "$last"\n',
+        )
+        support.fake_tool(shim, "pip", "#!/bin/sh\n")
+        support.fake_tool(shim, "python3", '#!/bin/sh\nshift 2\nexec diff-cover "$@"\n')
+        support.fake_tool(shim, "diff-cover", FAKE_DIFF_COVER)
+        result = self.coverage(
+            "server.xml other.xml",
+            "DIFF_COVER_ARGS=--src-roots server/src/main/java",
+            tools="podman",
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(calls.read_text(encoding="utf-8"), "run\n")
+        out = self.report()
+        for name in ("server.xml", "other.xml"):
+            self.assertIn(f"# {name}\n\nargs: {name} ", out)
+        self.assertEqual(out.count("--src-roots server/src/main/java\n"), 2)
 
 
 if __name__ == "__main__":

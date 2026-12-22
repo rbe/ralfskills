@@ -162,7 +162,9 @@ CONTAINER_MK := 1
 CONTAINER_MK_DIR := $(dir $(lastword $(MAKEFILE_LIST)))
 
 # NAME comes from tools.mk, which project.mk includes before this file.
-OWNER ?= $(shell git remote get-url origin 2>/dev/null | sed -n 's|.*github\.com[:/]\([^/]*\)/.*|\1|p' | tr 'A-Z' 'a-z')
+# The first use of OWNER asks Git and keeps the answer, as NAME does.
+OWNER_OF_REPOSITORY = $(shell git remote get-url origin 2>/dev/null | sed -n 's|.*github\.com[:/]\([^/]*\)/.*|\1|p' | tr 'A-Z' 'a-z')
+OWNER ?= $(eval OWNER := $$(OWNER_OF_REPOSITORY))$(OWNER)
 IMAGE ?= ghcr.io/$(call LOWER,$(OWNER))/$(IMAGE_NAME)
 LOCAL_IMAGE ?= localhost/$(IMAGE_NAME):local
 # IMAGE_FROM_DIST = 1 gives its defaults before the general ones below.
@@ -489,9 +491,11 @@ endif
 # target of ALL_STEPS in a make of its own, in order, and stops at the
 # first that fails. The default is clean, setup, and build, then image
 # when PUBLISH_IMAGE is 1, then install when INSTALL_LAUNCHER is 1. A
-# project with its own install sets ALL_STEPS before or after the include,
-# such as ALL_STEPS = clean setup build image install.
-ALL_STEPS ?= clean setup build $(if $(filter 1,$(PUBLISH_IMAGE)),image) $(if $(filter 1,$(INSTALL_LAUNCHER)),install)
+# BUILD_CMD that calls image-ci already builds the image, so the default
+# then leaves out image. A project with its own install sets ALL_STEPS
+# before or after the include, such as
+#   ALL_STEPS = clean setup build image install
+ALL_STEPS ?= clean setup build $(if $(findstring image-ci,$(value BUILD_CMD)),,$(if $(filter 1,$(PUBLISH_IMAGE)),image)) $(if $(filter 1,$(INSTALL_LAUNCHER)),install)
 
 .PHONY: all
 
