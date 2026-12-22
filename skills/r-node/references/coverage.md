@@ -2,7 +2,7 @@
 
 ## What `make coverage` does
 
-1. It runs the lcov or Cobertura output of the test runner through diff-cover.
+1. It runs the lcov or Cobertura output of the test runner through diff-cover. A project with more than one report lists them in `COVERAGE_REPORTS` and runs `$(DIFF_COVER_ALL)`. An lcov file of a package in a folder is `FILE@DIR` there.
 2. It runs the tests with `NODE_V8_COVERAGE` set to `build/coverage/v8`.
 3. It runs `node_cover_map.py` from `r-project-report`. That script writes the coverage map: each test file, and the project files that ran in its process.
 

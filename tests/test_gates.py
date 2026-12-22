@@ -518,5 +518,98 @@ class EditorconfigTemplate(unittest.TestCase):
         )
 
 
+FAKE_DIFF_COVER = """#!/bin/sh
+case "$1" in *fail*) exit 7 ;; esac
+for arg in "$@"; do
+  case "$arg" in markdown:*) out=${arg#markdown:} ;; esac
+done
+{ echo "args: $*"; cat "$1"; } > "$out"
+"""
+
+
+class SeveralCoverageReports(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        shutil.copytree(SETUP, self.root / ".claude" / "skills" / "r-project-setup")
+        tools = self.root / "build" / "host-tools" / "bin"
+        tools.mkdir(parents=True)
+        (tools / "diff-cover").write_text(FAKE_DIFF_COVER, encoding="utf-8")
+        (tools / "diff-cover").chmod(0o755)
+        self.write("server.xml", "<coverage/>\n")
+        self.write("ui/lcov.info", "SF:src/a.ts\nSF:ui/src/b.ts\nSF:./src/c.ts\n")
+        run(["git", "init", "-q"], self.root)
+
+    def write(self, name, text):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def coverage(self, reports, *settings, command="$(DIFF_COVER_ALL)"):
+        self.write(
+            "Makefile",
+            f"COVERAGE_CMD = {command}\nCOVERAGE_REPORTS = {reports}\n"
+            "include .claude/skills/r-project-setup/project.mk\n",
+        )
+        env = {k: v for k, v in os.environ.items() if k not in ("MAKEFLAGS", "CI")}
+        env.update(TOOLS="host", LOG_QUIET="0", HOME=str(self.root))
+        return subprocess.run(
+            ["make", "--no-print-directory", "coverage", *settings],
+            cwd=self.root,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def report(self):
+        return (self.root / "build/coverage/diff.md").read_text(encoding="utf-8")
+
+    def test_each_report_has_a_heading_and_lcov_paths_get_their_folder_once(self):
+        """id: R-2026-12-22-3zu"""
+        result = self.coverage("server.xml ui/lcov.info@ui/")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        out = self.report()
+        self.assertIn("# server.xml\n\nargs: server.xml ", out)
+        self.assertIn("# ui/lcov.info\n\nargs: build/coverage/lcov-2.info ", out)
+        self.assertIn("SF:ui/src/a.ts\nSF:ui/src/b.ts\nSF:ui/src/c.ts\n", out)
+        self.assertIn(
+            "SF:src/a.ts\n", (self.root / "ui/lcov.info").read_text(encoding="utf-8")
+        )
+
+    def test_a_missing_report_and_a_failed_diff_cover_fail_the_target(self):
+        """id: R-2026-12-22-3zu"""
+        missing = self.coverage("server.xml gone.xml")
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertIn("the report gone.xml is missing", missing.stdout)
+        self.assertFalse((self.root / "build/coverage/diff.md").exists())
+        self.write("fail.xml", "<coverage/>\n")
+        failed = self.coverage("fail.xml server.xml")
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertFalse((self.root / "build/coverage/diff.md").exists())
+        empty = self.coverage("")
+        self.assertIn("COVERAGE_REPORTS is empty", empty.stdout)
+
+    def test_the_arguments_of_diff_cover_reach_one_report(self):
+        """id: R-2026-12-22-3zu"""
+        result = self.coverage(
+            "",
+            "DIFF_COVER_ARGS=--src-roots server/src/main/java",
+            command="REPORT=server.xml $(DIFF_COVER)",
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(
+            "--fail-under=0 --src-roots server/src/main/java\n", self.report()
+        )
+
+    def test_the_podman_form_takes_the_arguments_too(self):
+        """id: R-2026-12-22-3zu"""
+        text = (SETUP / "tools.mk").read_text(encoding="utf-8")
+        lines = [x for x in text.splitlines() if x.startswith("DIFF_COVER = ")]
+        self.assertEqual(len(lines), 2)
+        for line in lines:
+            self.assertTrue(line.endswith("$(DIFF_COVER_ARGS)'"), line)
+
+
 if __name__ == "__main__":
     unittest.main()
