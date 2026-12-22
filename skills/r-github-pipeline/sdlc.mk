@@ -47,7 +47,6 @@
 #                    OWNER/NAME from the remote origin.
 #   KEEP_VERSIONS    versions to keep, counting the one just published.
 #                    Default 2 (published + one former).
-#   SDLC_JOBS        report rows, in pipeline order
 #   SDLC_CI          targets `ci` runs. Default includes editorconfig,
 #                    format, lint, test, integration, and coverage, and
 #                    docs when RENDER_DOCS is 1.
@@ -72,8 +71,6 @@
 #   CI_BEFORE        ci-scope compares HEAD with this commit. The workflow
 #                    sets it to github.event.before. Empty or all zeros:
 #                    the merge base with origin/DEFAULT_BRANCH.
-#   WORKFLOW_BASE    workflow-sync reads the old template at this commit.
-#                    Default: HEAD.
 #   CI_BOARD_FILES   the board files that ci-scope counts. A path that
 #                    ends in / is a directory. The default is the files
 #                    that the close of a task changes: BOARD_FILES of tools.mk.
@@ -95,24 +92,9 @@ export MAKE
 
 KEEP_VERSIONS ?= 2
 PACKAGE ?= $(or $(GITHUB_REPOSITORY),$(if $(OWNER),$(OWNER)/$(NAME)))
-# docs is a default job and target only when the project renders docs. The
+# docs is a default target only when the project renders docs. The
 # ?= value is expanded when it is read, after the project set RENDER_DOCS.
-SDLC_JOBS ?= setup build test $(if $(filter 1,$(RENDER_DOCS)),docs )publish-container
 SDLC_CI ?= setup build editorconfig format lint test integration coverage $(if $(filter 1,$(RENDER_DOCS)),docs )report
-
-# workflow-sync reads the old template at this commit. skills-update-ci
-# leaves it at HEAD, which still holds the templates of the old pin.
-WORKFLOW_BASE ?= HEAD
-
-# A project deletes the optional blocks of the template that it does not
-# need, such as the Gradle blocks of a Node project. A template change inside
-# such a block would conflict in the merge. workflow-sync therefore removes
-# from the old and the new template each block kind that the project file
-# does not hold. $$drop is the list of those kinds, each between spaces.
-WORKFLOW_DROP_BLOCKS = awk -v drop="$$drop" ' \
-	skip == "" && /^ *\# [A-Za-z]+: keep/ { k = $$0; sub(/^ *\# /, "", k); sub(/:.*/, "", k); if (index(drop, " " k " ")) { skip = k; next } } \
-	skip != "" { if ($$0 ~ ("^ *\# End of " skip "[.]")) skip = ""; next } \
-	{ print }'
 
 # gh.mk holds GH, the GitHub CLI in Podman, the targets gh-image and
 # pull-request, GH_REPO, SDLC_GH_REPO, and SDLC_BRANCH.
@@ -296,7 +278,7 @@ ci-log: ## Write the log of each failed job of the CI run of HEAD (SHA=<sha> or 
 	  tail -n 40 "$$file"; \
 	done < build/logs/ci-jobs.txt
 
-ci-scope: ## Match CI: print board-only=true when the push changes only board files and the CI run of its base passed
+ci-scope: ## Match CI: print board-only=true when the push changes only board files and the CI run of its base passed, and docs=true when the project renders docs
 	@set -eu; \
 	mkdir -p build/logs build/summaries; \
 	scope=false; base="$${CI_BEFORE:-}"; \
@@ -327,7 +309,8 @@ ci-scope: ## Match CI: print board-only=true when the push changes only board fi
 	echo "$$line" | tee build/logs/ci-scope.log; \
 	printf '# ci-scope\n\n%s\n' "$$line" > build/summaries/ci-scope.md; \
 	echo "board-only=$$scope"; \
-	if [ -n "$${GITHUB_OUTPUT:-}" ]; then echo "board-only=$$scope" >> "$$GITHUB_OUTPUT"; fi
+	docs=false; if [ "$(RENDER_DOCS)" = 1 ]; then docs=true; fi; echo "docs=$$docs"; \
+	if [ -n "$${GITHUB_OUTPUT:-}" ]; then printf 'board-only=%s\ndocs=%s\n' "$$scope" "$$docs" >> "$$GITHUB_OUTPUT"; fi
 
 pull-request-merge: ## Merge the pull request of this branch when its checks passed. WAIT=1 waits for the checks
 	@set -eu; \
@@ -407,10 +390,9 @@ endef
 
 # Runs skills-bump. A new tag gets the branch ralfskills-vX.Y.Z,
 # workflow-sync, a commit, and a pull request. The commit holds the
-# workflow files only with SKILLS_TOKEN and a clean workflow-sync, because
-# GitHub refuses a push of .github/workflows with the token of the
-# workflow. Else the target restores them, and the body says
-# `workflow-sync: pending` with the reason.
+# workflow files only with SKILLS_TOKEN, because GitHub refuses a push of
+# .github/workflows with the token of the workflow. Else the target
+# restores them, and the body says `workflow-sync: pending`.
 define SKILLS_UPDATE_OPEN
 before=$$($(SKILLS_PINNED_REF)); \
 $(THIS_MAKE) --no-print-directory skills-bump; \
@@ -418,16 +400,12 @@ after=$$($(SKILLS_PINNED_REF)); \
 if [ "$$before" = "$$after" ]; then exit 0; fi; \
 branch="ralfskills-$$after"; \
 git checkout -b "$$branch"; \
-base=$$(git rev-parse HEAD); \
-sync=0; $(THIS_MAKE) --no-print-directory workflow-sync || sync=$$?; \
+$(THIS_MAKE) --no-print-directory workflow-sync; \
 body="The pin of rbe/ralfskills in apm.yml moved from $$before to $$after. make skills-update-ci opened this pull request. It merges at the end of its CI run when every job passed, unless the repository variable SKILLS_AUTO_MERGE is false."; \
 paths=""; for p in apm.yml apm.lock.yaml .claude; do if [ -e "$$p" ]; then paths="$$paths $$p"; fi; done; \
-reason=""; \
-if [ "$$sync" -ne 0 ]; then reason="The template of the workflow changed and conflicts with the workflow files of this repository. A human merges it by hand"; \
-elif [ -n "$$(git status --porcelain -- .github/workflows)" ] && [ "$${SKILLS_TOKEN_SET:-}" != true ]; then reason="The template of the workflow changed, and the repository secret SKILLS_TOKEN is not set. A human pushes the result"; fi; \
-if [ -n "$$reason" ]; then \
+if [ -n "$$(git status --porcelain -- .github/workflows)" ] && [ "$${SKILLS_TOKEN_SET:-}" != true ]; then \
   git checkout -- .github/workflows; \
-  body=$$(printf '%s\n\nworkflow-sync: pending\n\n%s: run make workflow-sync WORKFLOW_BASE=%s on this branch, resolve any conflict, and push.' "$$body" "$$reason" "$$base"); \
+  body=$$(printf '%s\n\nworkflow-sync: pending\n\nThe template of the workflow changed, and the repository secret SKILLS_TOKEN is not set. A human runs make workflow-sync on this branch and pushes.' "$$body"); \
 elif [ -d .github/workflows ]; then paths="$$paths .github/workflows"; fi; \
 git add -A -- $$paths; \
 git -c user.name='$(BOT_NAME)' -c user.email='$(BOT_EMAIL)' commit -q -m "Update RalfSkills to $$after" -m "The pin of rbe/ralfskills in apm.yml moved from $$before to $$after."; \
@@ -436,38 +414,19 @@ $(GH) api -X POST "repos/$$repo/pulls" -f title="Update RalfSkills to $$after" -
 $(call SKILLS_UPDATE_START_CI,$$branch,opened the pull request for $$after)
 endef
 
-# workflow-sync carries a change of a workflow template into the workflow
-# file of the project. A project file is the template with optional
-# blocks deleted and a few project lines, so it is merged, not copied.
-# The old template is the file at WORKFLOW_BASE. The new template is the
-# file in the work tree. git merge-file merges with the old template as the
-# common base. A conflict leaves the project file unchanged and the target
-# exits 1.
+# The workflow files of a project are copies of the templates. A project
+# file that does not exist stays absent.
 # help-group: Delivery
-workflow-sync: ## Merge a change of the workflow templates into .github/workflows. WORKFLOW_BASE=<commit> names the old templates
+workflow-sync: ## Copy the workflow templates to .github/workflows, for each file that exists there
 	@set -eu; \
-	mkdir -p build; failed=0; \
 	for name in ci.yml publish-client.yml; do \
 	  file=".github/workflows/$$name"; \
 	  tpl="$(SDLC_MK_DIR)templates/$$name"; \
 	  if [ ! -f "$$file" ]; then continue; fi; \
-	  old="build/workflow-sync-old-$$name"; \
-	  merged="build/workflow-sync-$$name"; \
-	  if ! git show "$(WORKFLOW_BASE):$$tpl" > "$$old" 2>/dev/null; then echo "workflow-sync: $$file is unchanged. The old template is not in $(WORKFLOW_BASE)."; continue; fi; \
-	  if cmp -s "$$old" "$$tpl"; then echo "workflow-sync: $$file is unchanged. The template did not change."; continue; fi; \
-	  new="build/workflow-sync-new-$$name"; \
-	  drop=$$(sed -n 's/^ *# \([A-Za-z][A-Za-z]*\): keep.*/\1/p' "$$tpl" | sort -u | while read -r kind; do \
-	    grep -q "^ *# $$kind: keep" "$$file" || printf '%s\n' "$$kind"; done); \
-	  drop=" $$(printf '%s ' $$drop)"; \
-	  $(WORKFLOW_DROP_BLOCKS) "$$old" > "$$old.kept"; mv "$$old.kept" "$$old"; \
-	  $(WORKFLOW_DROP_BLOCKS) "$$tpl" > "$$new"; \
-	  if git merge-file -p -L "$$file" -L "template at $(WORKFLOW_BASE)" -L "template" "$$file" "$$old" "$$new" > "$$merged"; then \
-	    cp "$$merged" "$$file"; echo "workflow-sync: $$file follows the template change."; \
-	  else \
-	    echo "workflow-sync: $$file conflicts with the template change. Merge it by hand." >&2; failed=1; \
-	  fi; \
-	done; \
-	exit "$$failed"
+	  if cmp -s "$$tpl" "$$file"; then echo "workflow-sync: $$file is equal to its template."; continue; fi; \
+	  cp "$$tpl" "$$file"; \
+	  echo "workflow-sync: $$file is now a copy of its template."; \
+	done
 
 version: ## Print MAJOR.MINOR.PATCH-run. PRINT=tag prints the vX.Y.Z tag
 	@set -eu; \
@@ -511,13 +470,14 @@ check-tag: ## Fail when TAG is not a new vMAJOR.MINOR.PATCH at the tip of the de
 
 # help-group: Gates
 ci: ## Run the local CI targets, in order. Does not publish
-	@set -eu; for t in $(SDLC_CI); do \
+	@set -eu; NEEDS=""; export NEEDS; for t in $(SDLC_CI); do \
 	  $(MAKE) --no-print-directory "$$t"; \
-	  key=$$(printf '%s' "$$t" | tr 'a-z-' 'A-Z_'); \
-	  eval "JOB_RESULT_$$key=success; export JOB_RESULT_$$key"; \
+	  NEEDS=$$(printf '%s\n"%s": {\n"result": "success"' "$$NEEDS" "$$t"); \
 	done
 
 # help-group: Delivery
+# NEEDS is toJSON(needs) of the workflow: one object for each job, with its
+# result on a line of its own. make ci writes the same lines.
 report: ## Match CI: write build/report/index.md from logs, summaries, and job results
 	@set -eu; \
 	mkdir -p build/logs build/summaries build/report; \
@@ -549,13 +509,8 @@ report: ## Match CI: write build/report/index.md from logs, summaries, and job r
 	  echo; \
 	  echo "| Job | Result |"; \
 	  echo "| --- | --- |"; \
-	  for job in $(SDLC_JOBS) report; do \
-	    if [ "$$job" = report ]; then continue; fi; \
-	    key=$$(printf '%s' "$$job" | tr 'a-z-' 'A-Z_'); \
-	    result=$$(awk -v k="JOB_RESULT_$$key" 'BEGIN { print ENVIRON[k] }'); \
-	    if [ -z "$$result" ]; then result="not recorded"; fi; \
-	    printf '| %s | %s |\n' "$$job" "$$result"; \
-	  done; \
+	  if [ -z "$${NEEDS:-}" ]; then echo "| all | not recorded |"; fi; \
+	  printf '%s\n' "$${NEEDS:-}" | awk -F '"' '/^ *"[a-z-]+": *[{]/ && $$2 != "outputs" { job = $$2 } /^ *"result": / { printf "| %s | %s |\n", job, $$4 }'; \
 	  echo; \
 	  find "$$out/jobs" -type f -name '*.md' | sort | while IFS= read -r f; do \
 	    sed 's/^# /## /' "$$f"; \

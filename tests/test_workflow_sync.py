@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """workflow-sync and the SDLC_CI default of sdlc.mk against a temporary project."""
 
-import re
 import shutil
 import tempfile
 import unittest
@@ -12,10 +11,6 @@ from tests import support
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = Path(".claude/skills/r-github-pipeline/templates")
 FIRST = "# One pipeline for any language. Delivery is the container image.\n"
-
-
-def without_block(text, name):
-    return re.sub(rf"(?ms)^ *# {name}: keep.*?^ *# End of {name}\.\n", "", text)
 
 
 class Project(unittest.TestCase):
@@ -47,130 +42,76 @@ class Project(unittest.TestCase):
 
 
 class WorkflowSync(Project):
-    def project_ci(self):
-        """The template without the Node block, plus one project line."""
-        template = (ROOT / "skills/r-github-pipeline/templates/ci.yml").read_text(
-            encoding="utf-8"
-        )
-        return without_block(template, "Node") + "# project line\n"
+    CI = ".github/workflows/ci.yml"
+    CLIENT = ".github/workflows/publish-client.yml"
 
-    def change_template(self):
-        self.write(
-            str(TEMPLATES / "ci.yml"),
-            self.read(str(TEMPLATES / "ci.yml")).replace(
-                FIRST, "# One pipeline, changed by the new tag.\n", 1
-            ),
-        )
-
-    def test_a_clean_merge_applies_the_template_change_to_the_project_file(self):
+    def test_the_project_file_becomes_a_copy_of_the_template(self):
         """id: R-183"""
-        self.write(".github/workflows/ci.yml", self.project_ci())
-        self.commit()
-        self.change_template()
+        self.write(self.CI, "# An older workflow.\n")
         result = self.make("workflow-sync")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(
-            "workflow-sync: .github/workflows/ci.yml follows the template change.",
-            result.stdout,
-        )
-        text = self.read(".github/workflows/ci.yml")
-        self.assertTrue(text.startswith("# One pipeline, changed by the new tag.\n"))
-        self.assertTrue(text.endswith("# project line\n"))
-        self.assertNotIn("# Node: keep", text)
+        self.assertIn(f"{self.CI} is now a copy of its template.", result.stdout)
+        self.assertEqual(self.read(self.CI), self.read(str(TEMPLATES / "ci.yml")))
 
-    def test_a_change_inside_a_block_the_project_deleted_merges_cleanly(self):
+    def test_an_equal_file_stays_and_the_target_says_so(self):
+        """id: R-183"""
+        self.write(self.CI, self.read(str(TEMPLATES / "ci.yml")))
+        result = self.make("workflow-sync")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"{self.CI} is equal to its template.", result.stdout)
+
+    def test_a_file_that_the_project_does_not_have_stays_absent(self):
+        """id: R-183"""
+        result = self.make("workflow-sync")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.root / self.CI).exists())
+        self.assertFalse((self.root / self.CLIENT).exists())
+
+
+class PipelineReport(Project):
+    # The text of toJSON(needs) in a GitHub run.
+    NEEDS = """{
+  "setup": {
+    "result": "success",
+    "outputs": {
+      "board-only": "false"
+    }
+  },
+  "publish-container": {
+    "outputs": {},
+    "result": "skipped"
+  }
+}"""
+
+    def rows(self):
+        text = self.read("build/report/index.md")
+        return text.split("| Job | Result |")[1].split("\n\n")[0].splitlines()[2:]
+
+    def test_the_report_lists_the_result_of_each_job_of_needs(self):
         """id: R-196"""
-        template = (ROOT / "skills/r-github-pipeline/templates/ci.yml").read_text(
-            encoding="utf-8"
-        )
-        own = (
-            without_block(without_block(template, "Node"), "Gradle")
-            + "# project line\n"
-        )
-        self.write(".github/workflows/ci.yml", own)
-        self.commit()
-        marker = "# Gradle: keep for a Gradle project.\n"
-        self.assertIn(marker, template)
-        self.write(
-            str(TEMPLATES / "ci.yml"),
-            template.replace(marker, marker + "      # a new Gradle line\n").replace(
-                FIRST, "# One pipeline, changed by the new tag.\n", 1
-            ),
-        )
-        result = self.make("workflow-sync")
+        env = support.git_env(TOOLS="host", NEEDS=self.NEEDS)
+        result = support.run_make(self.root, "report", env=env)
         self.assertEqual(result.returncode, 0, result.stderr)
-        text = self.read(".github/workflows/ci.yml")
-        self.assertTrue(text.startswith("# One pipeline, changed by the new tag.\n"))
-        self.assertNotIn("a new Gradle line", text)
-        self.assertNotIn("# Gradle: keep", text)
-        self.assertTrue(text.endswith("# project line\n"))
+        self.assertEqual(
+            self.rows(), ["| setup | success |", "| publish-container | skipped |"]
+        )
 
-    def test_a_kept_block_still_receives_the_change(self):
+    def test_a_report_without_needs_says_that_no_result_is_recorded(self):
         """id: R-196"""
-        template = (ROOT / "skills/r-github-pipeline/templates/ci.yml").read_text(
-            encoding="utf-8"
-        )
-        self.write(".github/workflows/ci.yml", self.project_ci())
-        self.commit()
-        marker = "# Gradle: keep for a Gradle project.\n"
+        self.assertEqual(self.make("report").returncode, 0)
+        self.assertEqual(self.rows(), ["| all | not recorded |"])
+
+    def test_make_ci_hands_its_results_to_the_report(self):
+        """id: R-98"""
         self.write(
-            str(TEMPLATES / "ci.yml"),
-            template.replace(marker, marker + "      # a new Gradle line\n", 1),
+            "Makefile",
+            "SDLC_CI = one two report\n"
+            "include .claude/skills/r-github-pipeline/sdlc.mk\n"
+            "one two:\n\t@true\n",
         )
-        result = self.make("workflow-sync")
+        result = self.make("ci")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("a new Gradle line", self.read(".github/workflows/ci.yml"))
-
-    def test_a_conflicting_change_leaves_the_file_unchanged_and_fails(self):
-        """id: R-183"""
-        own = self.project_ci().replace(FIRST, "# A project first line.\n", 1)
-        self.write(".github/workflows/ci.yml", own)
-        self.commit()
-        self.change_template()
-        result = self.make("workflow-sync")
-        # The recipe exits 1, and make reports a failed recipe as 2.
-        self.assertEqual(result.returncode, 2, result.stdout)
-        self.assertIn("Error 1", result.stderr)
-        self.assertIn(
-            "workflow-sync: .github/workflows/ci.yml conflicts with the template "
-            "change. Merge it by hand.",
-            result.stderr,
-        )
-        self.assertEqual(self.read(".github/workflows/ci.yml"), own)
-
-    def test_a_missing_publish_client_file_is_skipped(self):
-        """id: R-183"""
-        self.write(".github/workflows/ci.yml", self.project_ci())
-        self.commit()
-        self.change_template()
-        result = self.make("workflow-sync")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn("publish-client", result.stdout + result.stderr)
-        self.assertFalse((self.root / ".github/workflows/publish-client.yml").exists())
-
-    def test_an_unchanged_template_leaves_the_file_and_says_so(self):
-        """id: R-183"""
-        self.write(".github/workflows/ci.yml", self.project_ci())
-        self.commit()
-        result = self.make("workflow-sync")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("is unchanged", result.stdout)
-        self.assertEqual(self.read(".github/workflows/ci.yml"), self.project_ci())
-
-    def test_workflow_base_names_the_commit_of_the_old_template(self):
-        """id: R-183"""
-        self.write(".github/workflows/ci.yml", self.project_ci())
-        self.commit()
-        old = self.git("rev-parse", "HEAD").strip()
-        self.change_template()
-        self.commit()
-        result = self.make("workflow-sync", f"WORKFLOW_BASE={old}")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertTrue(
-            self.read(".github/workflows/ci.yml").startswith(
-                "# One pipeline, changed by the new tag.\n"
-            )
-        )
+        self.assertEqual(self.rows(), ["| one | success |", "| two | success |"])
 
 
 class DefaultOfSdlcCi(Project):
