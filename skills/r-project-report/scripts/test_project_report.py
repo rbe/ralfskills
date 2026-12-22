@@ -2047,8 +2047,8 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
         gradle = (self.PIPELINE / "templates" / "Makefile.image").read_text(
             encoding="utf-8"
         )
-        for variable in ("IMAGE_CONTEXT", "IMAGE_PREPARE", "PUBLISH_PREPARE"):
-            self.assertRegex(gradle, rf"(?m)^{variable} = ")
+        self.assertRegex(gradle, r"(?m)^IMAGE_FROM_DIST = 1$")
+        self.assertRegex(gradle, r"(?m)^IMAGE_PREPARE = ")
         node = (self.PIPELINE / "templates" / "Makefile.image").read_text(
             encoding="utf-8"
         )

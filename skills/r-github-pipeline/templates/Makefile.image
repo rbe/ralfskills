@@ -50,19 +50,14 @@ BUILD_CMD += && $(MAKE) --no-print-directory image-ci
 
 # Image from the tested build output: keep for every language. The
 # Containerfile compiles nothing. make build writes the tested output to
-# build/dist. IMAGE_PREPARE copies build/dist into build/image-context
-# as dist/, together with the Containerfile. make image and
-# publish-container build the image from that context. The image holds
-# the output that the tests ran against, never a second compile of the
-# source. The cp line copies the root Containerfile. A project that keeps
-# its Containerfile in another folder copies that file.
-CONTAINERFILE = build/image-context/Containerfile
-IMAGE_CONTEXT = build/image-context
-IMAGE_PREPARE = rm -rf build/image-context; \
-	mkdir -p build/image-context; \
-	cp Containerfile build/image-context/; \
-	cp -R build/dist build/image-context/dist
-PUBLISH_PREPARE = $(THIS_MAKE) --no-print-directory image
+# build/dist. IMAGE_FROM_DIST = 1 makes container.mk copy build/dist into
+# build/image-context as dist/, together with the Containerfile and
+# .containerignore. make image and publish-container build the image from
+# that context. The image holds the output that the tests ran against,
+# never a second compile of the source. A project that keeps its
+# Containerfile in another folder sets IMAGE_CONTAINERFILE to it, and
+# IMAGE_PREPARE_EXTRA adds more files to the context.
+IMAGE_FROM_DIST = 1
 # language: the BUILD_CMD that writes build/dist. Keep the example of
 # the language, put it in place of the BUILD_CMD += line above, and end
 # it with the line that calls image-ci.
@@ -124,8 +119,7 @@ SETUP_CMD += && mkdir -p build/deps build/summaries \
 # package-lock.json, and compiles nothing. make build copies the output
 # of npm run build to build/dist. IMAGE_PREPARE copies it into the
 # context as dist/, and adds the two package files.
-IMAGE_PREPARE += ; \
-	cp package.json package-lock.json build/image-context/
+IMAGE_PREPARE_EXTRA = cp package.json package-lock.json build/image-context/
 BUILD_CMD = set -eu; \
 	$(NODE_DEPS); \
 	$(NODE) npm run build; \
