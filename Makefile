@@ -37,6 +37,9 @@ include skills/r-board-merge-report/merge-report.mk
 OWNER ?= rbe
 include skills/r-github-pipeline/gh.mk
 
+# READ_VERSION prints the version of apm.yml, from a file or a pipe.
+READ_VERSION = sed -n '/^version:[[:space:]]*\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)[[:space:]]*$$/{s//\1/p;q;}'
+
 # release-tag belongs to this collection only. It is no skill. The CI job
 # release-tag runs it on a push to main. The merge of the release pull
 # request, which raises version in apm.yml (R-205), creates the tag vX.Y.Z, and
@@ -50,7 +53,7 @@ RELEASE_REMOTE ?= origin
 # help-group: Delivery
 release-tag: ## Tag HEAD with v<version> of apm.yml when that version is higher than the newest v* tag, and push the tag
 	@set -eu; \
-	version=$$(sed -n 's/^version:[[:space:]]*\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)[[:space:]]*$$/\1/p' apm.yml | head -n 1); \
+	version=$$($(READ_VERSION) apm.yml); \
 	if [ -z "$$version" ]; then printf '%s\n' "release-tag: apm.yml has no version of the form MAJOR.MINOR.PATCH." >&2; exit 1; fi; \
 	tag="v$$version"; \
 	if git rev-parse -q --verify "refs/tags/$$tag" >/dev/null; then printf '%s\n' "release-tag: the tag $$tag exists. Nothing tagged."; exit 0; fi; \
@@ -76,10 +79,9 @@ release-tag: ## Tag HEAD with v<version> of apm.yml when that version is higher 
 # help-group: Delivery
 release-check: ## Fail when the branch changes version in apm.yml and also another file
 	@set -eu; \
-	read_version() { sed -n 's/^version:[[:space:]]*\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)[[:space:]]*$$/\1/p' | head -n 1; }; \
 	base=$$($(DIFF_BASE)); \
-	old=$$(git show "$$base:apm.yml" 2>/dev/null | read_version || true); \
-	new=$$(git show HEAD:apm.yml | read_version); \
+	old=$$(git show "$$base:apm.yml" 2>/dev/null | $(READ_VERSION) || true); \
+	new=$$(git show HEAD:apm.yml | $(READ_VERSION)); \
 	if [ "$$old" = "$$new" ]; then printf '%s\n' "release-check: version $$new is unchanged. This is no release pull request."; exit 0; fi; \
 	others=$$(git diff --name-only "$$base" HEAD -- . ':(exclude)apm.yml'); \
 	if [ -n "$$others" ]; then \
@@ -101,7 +103,7 @@ release-check: ## Fail when the branch changes version in apm.yml and also anoth
 # help-group: Delivery
 release-notes: ## Create the GitHub Release of the tag on HEAD, with the description of the release pull request as its text
 	@set -eu; \
-	version=$$(sed -n 's/^version:[[:space:]]*\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)[[:space:]]*$$/\1/p' apm.yml | head -n 1); \
+	version=$$($(READ_VERSION) apm.yml); \
 	tag="v$$version"; \
 	if ! git tag --points-at HEAD | grep -qx "$$tag"; then printf '%s\n' "release-notes: HEAD does not carry $$tag. No release created."; exit 0; fi; \
 	$(SDLC_GH_REPO); \
@@ -132,7 +134,7 @@ release-notes: ## Create the GitHub Release of the tag on HEAD, with the descrip
 # help-group: Delivery
 release-dispatch: ## Start skills-update in each repository of DISPATCH_REPOS when HEAD carries the tag of apm.yml
 	@set -eu; \
-	version=$$(sed -n 's/^version:[[:space:]]*\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)[[:space:]]*$$/\1/p' apm.yml | head -n 1); \
+	version=$$($(READ_VERSION) apm.yml); \
 	tag="v$$version"; \
 	if ! git tag --points-at HEAD | grep -qx "$$tag"; then printf '%s\n' "release-dispatch: HEAD does not carry $$tag. Nothing started."; exit 0; fi; \
 	if [ -z "$${DISPATCH_REPOS:-}" ]; then printf '%s\n' "release-dispatch: DISPATCH_REPOS is empty. Nothing started. The nightly skills-update takes $$tag."; exit 0; fi; \

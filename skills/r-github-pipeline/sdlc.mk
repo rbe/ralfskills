@@ -712,7 +712,7 @@ cleanup-actions-artifacts: ## Match CI: delete the artifacts of every finished r
 	printf '# cleanup-actions-artifacts\n\nStatus: %s\nDeleted: %s\n\n%s\n' "$$word" "$$count" "$$reason" > build/summaries/cleanup-actions-artifacts.md; \
 	echo "cleanup-actions-artifacts: $$reason"
 
-# The optional fragments (index, report, migrate, merge-report) are
+# The optional fragments (index, report, merge-report) are
 # included once, by project.mk.
 
 # After the fragments this file includes. A fragment must not replace it.

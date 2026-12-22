@@ -21,6 +21,8 @@ def load(name, path):
 
 
 HERE = Path(__file__).resolve().parent
+# The scripts import each other by name, as they do when Python runs one of them.
+sys.path.insert(0, str(HERE))
 ids = load("ids", HERE / "ids.py")
 links = load("links", HERE / "links.py")
 requirements_index = load("requirements_index", HERE / "requirements_index.py")
