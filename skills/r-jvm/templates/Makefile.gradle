@@ -50,7 +50,8 @@ COVERAGE_CMD = set -eu; \
 	$(PYTHON) .claude/skills/r-project-report/scripts/jacoco_summary.py "$$repo"; \
 	REPORT="$$repo" $(DIFF_COVER)
 # test-changed.mk passes the tests that the coverage map selects to Gradle.
-TEST_CHANGED_RUNNER = $(GRADLE) test
+# -PtestChanged lets a module with none of these tests pass (reports.gradle).
+TEST_CHANGED_RUNNER = $(GRADLE) -PtestChanged test
 TEST_CHANGED_ARG = --tests
 
 include .claude/skills/r-project-setup/project.mk
