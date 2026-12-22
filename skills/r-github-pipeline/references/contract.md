@@ -2,7 +2,7 @@
 
 ## Divergences
 
-A project writes a divergence under "Divergences" in `docs/pipeline-rules.md`. A divergence is a match only when this list allows it.
+A project records in `docs/pipeline-rules.md` how it differs from the template. A case that the "Allowed" list permits is a fact of the project. It stands under "This repository" and needs no entry under "Divergences". Each other difference is a divergence. It stands under "Divergences" and is no match.
 
 Allowed, when the project differs in fact:
 

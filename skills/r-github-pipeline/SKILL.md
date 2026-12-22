@@ -19,7 +19,7 @@ This skill owns the GitHub delivery contract and `sdlc.mk`, the makefile that im
 6. If `docs/pipeline-rules.md` is missing, copy `templates/pipeline-rules.md` and fill "This repository". If the file exists, leave "This repository" and "Divergences" as written, and replace any other section with the first paragraph of the template.
 7. If the project has no image Containerfile, copy the template of the toolchain to `Containerfile`. In it, change the paths and the start command to those of the project. The image Containerfile may stand in any folder: `IMAGE_PREPARE` copies it into `IMAGE_CONTEXT`, and `CONTAINERFILE` names that copy. If `.containerignore` or `.gitignore` is missing, copy the template. If one exists, add only the template lines that are missing.
 8. Run `make setup`, `make build`, and `make test`. If one of them runs no recipe or prints that there is nothing to do, the include switch lost a contract target. Repair the Makefile.
-9. Write each divergence under "Divergences" in `docs/pipeline-rules.md`. Read `references/contract.md` for the divergences that the contract allows.
+9. Read `references/contract.md`. In `docs/pipeline-rules.md`, write each case that its "Allowed" list permits under "This repository". Write each other difference under "Divergences".
 </steps>
 <rules>
 - Add no tag trigger to `ci.yml`.
