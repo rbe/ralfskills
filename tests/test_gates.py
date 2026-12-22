@@ -590,6 +590,12 @@ class SeveralCoverageReports(unittest.TestCase):
         empty = self.coverage("")
         self.assertIn("COVERAGE_REPORTS is empty", empty.stdout)
 
+    def test_a_failed_command_before_the_reports_fails_the_target(self):
+        """id: R-2026-12-22-3zu"""
+        result = self.coverage("server.xml", command="false && $(DIFF_COVER_ALL)")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.root / "build/coverage/diff.md").exists())
+
     def test_the_arguments_of_diff_cover_reach_one_report(self):
         """id: R-2026-12-22-3zu"""
         result = self.coverage(

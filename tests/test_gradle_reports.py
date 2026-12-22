@@ -89,7 +89,7 @@ class GradleReports(unittest.TestCase):
         self.assertIn('jacoco_summary.py "$repo"', command.replace("$$", "$"))
         self.assertNotIn("jacocoTestReport", command)
 
-    def test_only_the_test_changed_property_lets_an_unmatched_module_pass(self):
+    def test_reports_gradle_sets_the_filter_only_under_the_property(self):
         """id: R-2026-12-22-xtn"""
         text = SCRIPT.read_text(encoding="utf-8")
         head = (

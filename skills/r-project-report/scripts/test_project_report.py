@@ -2003,9 +2003,11 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
 
     def test_the_summary_of_a_pipeline_command_writes_a_hash_as_backslash_hash(self):
         """id: R-71"""
-        text = (self.PIPELINE / "templates" / "Makefile.image").read_text(
-            encoding="utf-8"
+        sources = (
+            self.PIPELINE / "templates" / "Makefile.image",
+            self.PIPELINE.parent / "r-node" / "node.mk",
         )
+        text = "\n".join(path.read_text(encoding="utf-8") for path in sources)
         lines = [
             line
             for line in text.splitlines()

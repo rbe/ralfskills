@@ -4,7 +4,7 @@
 #   host-targets.sh "NAMES" MAKEFILE...
 #
 # NAMES are the targets that run a tool on the host. The help text of each
-# one starts with "Host: ", and no job of .github/workflows/*.yml runs one.
+# one starts with "Host: ", and no job of a workflow (.yml, .yaml) runs one.
 # Each failure is one line on standard error.
 set -eu
 
@@ -12,7 +12,7 @@ names=$1
 shift
 
 workflows=
-for file in .github/workflows/*.yml; do
+for file in .github/workflows/*.yml .github/workflows/*.yaml; do
   if [ -f "$file" ]; then workflows="$workflows $file"; fi
 done
 
@@ -20,7 +20,9 @@ done
 awk -v names="$names" '
   BEGIN { count = split(names, host, " "); for (i = 1; i <= count; i++) named[host[i]] = 1 }
   FILENAME ~ /^\.github\/workflows\// {
-    line = $0
+    line = held $0
+    held = ""
+    if (line ~ /\\$/) { sub(/\\$/, " ", line); held = line; next }
     if (line ~ /^[ \t]*-?[ \t]*name:/) next
     sub(/^[ \t]*#.*/, "", line)
     sub(/[ \t]#.*/, "", line)

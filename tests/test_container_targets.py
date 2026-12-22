@@ -816,18 +816,16 @@ class ImageFromDist(ContainerCase):
         (self.root / "build" / "dist" / "app").write_text("a", encoding="utf-8")
         (self.root / "Containerfile").write_text("FROM root\n", encoding="utf-8")
 
-    def test_the_context_holds_the_containerfile_the_ignore_file_and_dist(self):
+    def test_the_context_holds_only_the_containerfile_and_dist(self):
         """id: R-2026-12-22-s6z"""
         self.dist()
-        (self.root / ".containerignore").write_text("x\n", encoding="utf-8")
+        (self.root / ".containerignore").write_text("dist\n", encoding="utf-8")
         old = self.root / "build" / "image-context" / "stale"
         old.parent.mkdir(parents=True)
         old.write_text("x", encoding="utf-8")
         result = self.prepare("IMAGE_FROM_DIST = 1\n")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(
-            self.built(), [".containerignore", "Containerfile", "dist/app"]
-        )
+        self.assertEqual(self.built(), ["Containerfile", "dist/app"])
 
     def test_another_containerfile_and_extra_commands_fill_the_context(self):
         """id: R-2026-12-22-s6z"""

@@ -95,6 +95,7 @@ class HostTargets(unittest.TestCase):
             "- run: make model\n",
             "  run: |\n    make -s A=1 build model\n",
             '- run: true && make "model"\n',
+            "  run: |\n    make -s \\\n      model\n",
         ):
             with self.subTest(step=step):
                 result = self.lint("HOST_TARGETS = model", workflow=step)
@@ -102,6 +103,17 @@ class HostTargets(unittest.TestCase):
                 out = self.failures(result)
                 self.assertEqual(len(out), 1, out)
                 self.assertIn(".github/workflows/ci.yml runs make model", out[0])
+
+    def test_a_workflow_with_the_ending_yaml_is_read_too(self):
+        """id: R-2026-12-22-63v"""
+        folder = self.root / ".github" / "workflows"
+        folder.mkdir(parents=True)
+        (folder / "night.yaml").write_text("- run: make model\n", encoding="utf-8")
+        result = self.lint("HOST_TARGETS = model")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(
+            ".github/workflows/night.yaml runs make model", self.failures(result)[0]
+        )
 
 
 if __name__ == "__main__":

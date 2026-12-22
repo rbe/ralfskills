@@ -62,8 +62,10 @@ DIFF_COVER = podman run --rm --quiet -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -
 # each report. For FILE@DIR it reads a copy of the lcov file in
 # build/coverage/, in which each SF: path starts with DIR/. The file
 # itself stays as it is. A missing report or a failed diff-cover fails.
+# The braces make it one command, so `tests && $(DIFF_COVER_ALL)` stops
+# when the tests fail.
 define DIFF_COVER_ALL
-set -eu; \
+{ set -eu; \
 mkdir -p build/coverage; \
 : > build/coverage/diff.all.md; \
 n=0; \
@@ -84,7 +86,7 @@ for entry in $(COVERAGE_REPORTS); do \
   rm -f build/coverage/diff.md; \
 done; \
 [ "$$n" -gt 0 ] || { printf '%s\n' "coverage: COVERAGE_REPORTS is empty." >&2; exit 1; }; \
-mv build/coverage/diff.all.md build/coverage/diff.md
+mv build/coverage/diff.all.md build/coverage/diff.md; }
 endef
 
 # Version tags. SEMVER_RE matches vMAJOR.MINOR.PATCH (grep -E). SEMVER_MAX

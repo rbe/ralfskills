@@ -51,8 +51,8 @@ BUILD_CMD += && $(MAKE) --no-print-directory image-ci
 # Image from the tested build output: keep for every language. The
 # Containerfile compiles nothing. make build writes the tested output to
 # build/dist. IMAGE_FROM_DIST = 1 makes container.mk copy build/dist into
-# build/image-context as dist/, together with the Containerfile and
-# .containerignore. make image and publish-container build the image from
+# build/image-context as dist/, together with the Containerfile.
+# make image and publish-container build the image from
 # that context. The image holds the output that the tests ran against,
 # never a second compile of the source. A project that keeps its
 # Containerfile in another folder sets IMAGE_CONTAINERFILE to it, and
@@ -108,13 +108,9 @@ RUN_IMAGE = 1
 RUN_PREPARE = mkdir -p "$(DATA_DIR)"
 RUN_ARGS = -e $(DATA_ENV)=/app/data -v "$(CURDIR)/$(DATA_DIR):/app/data:Z"
 IMAGE_BUILD_ARGS = --build-arg NODE_VERSION=$(NODE_VERSION)
-# The jobs after setup unpack the dependencies that setup packed. The CI
-# workflow keeps its Deps blocks for this. A # inside a command is
-# written \#.
-NODE_DEPS = if [ ! -d node_modules ]; then tar -xf build/deps/node_modules.tar; fi
-SETUP_CMD += && mkdir -p build/deps build/summaries \
-	&& tar -cf build/deps/node_modules.tar node_modules \
-	&& printf '\# setup\n\nNode %s. Dependencies packed.\n' "$(NODE_VERSION)" > build/summaries/setup.md
+# NODE_SETUP of node.mk packs the dependencies in CI, and NODE_DEPS
+# unpacks them in the later jobs. The CI workflow keeps its Deps blocks
+# for this.
 # The Containerfile of the web app copies dist/, package.json, and
 # package-lock.json, and compiles nothing. make build copies the output
 # of npm run build to build/dist. IMAGE_PREPARE copies it into the

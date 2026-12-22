@@ -205,6 +205,13 @@ class NodeDependencies(unittest.TestCase):
                 self.assertEqual(result.stdout.strip(), word, f"{place} {goal}")
         self.assertEqual(self.calls(), [])
 
+    def test_the_node_block_of_the_image_template_keeps_the_install_of_node_mk(self):
+        """id: R-2026-12-22-r3u"""
+        image = ROOT / "skills/r-github-pipeline/templates/Makefile.image"
+        text = image.read_text(encoding="utf-8")
+        self.assertNotRegex(text, r"(?m)^NODE_DEPS\b")
+        self.assertNotIn("node_modules.tar", text)
+
     def test_make_setup_of_the_template_checks_the_token_and_then_installs(self):
         """id: R-2026-12-22-r3u R-161"""
         text = TEMPLATE.read_text(encoding="utf-8")

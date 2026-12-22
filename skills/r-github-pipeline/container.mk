@@ -121,9 +121,12 @@
 #                 IMAGE_CONTEXT is build/image-context, CONTAINERFILE is
 #                 build/image-context/Containerfile, IMAGE_PREPARE fails
 #                 when build/dist is missing, and else fills the context
-#                 with the Containerfile, .containerignore when it exists,
-#                 and build/dist as dist/. PUBLISH_PREPARE runs make image.
-#                 A variable that the project sets keeps its value
+#                 with the Containerfile and build/dist as dist/. It does
+#                 not copy .containerignore, which describes the project
+#                 root and may leave out dist. PUBLISH_PREPARE runs make
+#                 image. A variable that the project sets keeps its value.
+#                 A project with another IMAGE_CONTEXT also sets
+#                 CONTAINERFILE and IMAGE_PREPARE
 #   IMAGE_CONTAINERFILE  the source Containerfile of IMAGE_FROM_DIST.
 #                 Default Containerfile
 #   IMAGE_PREPARE_EXTRA  shell commands that IMAGE_PREPARE of
@@ -173,7 +176,6 @@ IMAGE_PREPARE ?= test -d build/dist || { printf '%s\n' "image: build/dist is mis
 	rm -rf build/image-context; \
 	mkdir -p build/image-context; \
 	cp "$(IMAGE_CONTAINERFILE)" build/image-context/Containerfile; \
-	if [ -f .containerignore ]; then cp .containerignore build/image-context/; fi; \
 	cp -R build/dist build/image-context/dist; \
 	$(if $(strip $(value IMAGE_PREPARE_EXTRA)),$(IMAGE_PREPARE_EXTRA),true)
 PUBLISH_PREPARE ?= $(THIS_MAKE) --no-print-directory image
