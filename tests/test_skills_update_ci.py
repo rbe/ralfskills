@@ -141,12 +141,12 @@ class SkillsUpdateCi(unittest.TestCase):
         )
 
     def add_workflow(self):
-        """Commit a project ci.yml: the template and one project line."""
+        """Commit a project ci.yml: a copy of the template."""
         template = ROOT / "skills" / "r-github-pipeline" / "templates" / "ci.yml"
         workflow = self.project / ".github" / "workflows" / "ci.yml"
         workflow.parent.mkdir(parents=True)
         workflow.write_text(
-            template.read_text(encoding="utf-8") + "# project line\n",
+            template.read_text(encoding="utf-8"),
             encoding="utf-8",
         )
         self.git(self.project, "add", "--", ".github")
@@ -239,7 +239,6 @@ class SkillsUpdateCi(unittest.TestCase):
     def test_a_changed_template_without_the_token_leaves_the_workflow_to_a_human(self):
         """id: R-183"""
         self.add_workflow()
-        base = self.git(self.project, "rev-parse", "HEAD").strip()
         result = self.update(APM_EDIT_TEMPLATE="1")
         self.assertEqual(result.returncode, 0, result.stderr)
         files = self.branch_files()
@@ -247,7 +246,7 @@ class SkillsUpdateCi(unittest.TestCase):
         self.assertNotIn(".github/workflows/ci.yml", files)
         log = self.pending_log()
         self.assertIn("workflow-sync: pending", log)
-        self.assertIn(f"WORKFLOW_BASE={base}", log)
+        self.assertIn("A human runs make workflow-sync", log)
         self.assertEqual(len(self.dispatches()), 1, self.calls())
         workflow = (self.project / ".github/workflows/ci.yml").read_text("utf-8")
         self.assertTrue(workflow.startswith("# One pipeline for any language"))
@@ -264,27 +263,8 @@ class SkillsUpdateCi(unittest.TestCase):
             self.origin, "show", "ralfskills-v0.10.0:.github/workflows/ci.yml"
         )
         self.assertTrue(workflow.startswith("# One pipeline, changed by the new tag."))
-        self.assertTrue(workflow.endswith("# project line\n"))
         self.assertEqual(self.dispatches(), [], self.calls())
         self.assertNotIn("workflow-sync: pending", self.pending_log())
-
-    def test_a_conflicting_template_change_leaves_a_pending_pull_request_even_with_the_token(
-        self,
-    ):
-        """id: R-183"""
-        self.add_workflow()
-        workflow = self.project / ".github/workflows/ci.yml"
-        text = workflow.read_text(encoding="utf-8").splitlines(keepends=True)
-        text[0] = "# A project first line.\n"
-        workflow.write_text("".join(text), encoding="utf-8")
-        self.git(self.project, "commit", "-q", "-am", "own first line")
-        self.git(self.project, "push", "-q", "origin", "main")
-        result = self.update(APM_EDIT_TEMPLATE="1", SKILLS_TOKEN_SET="true")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn(".github/workflows/ci.yml", self.branch_files())
-        log = self.pending_log()
-        self.assertIn("workflow-sync: pending", log)
-        self.assertIn("merges it by hand", log)
 
     def test_an_unchanged_template_changes_no_workflow_and_starts_the_run(self):
         """id: R-183"""

@@ -2,7 +2,7 @@
 
 ## Jobs
 
-The job ids are `setup`, `build`, `test`, `docs` when the repository renders docs (the Docs blocks of the template), `publish-container`, `skills-update`, `report`, and `skills-merge`. `skills-update` stands apart from the graph below: it needs no job, and `report` does not wait for it. `skills-merge` needs every job of the graph and runs only on a branch `ralfskills-vX.Y.Z`.
+The job ids are `setup`, `build`, `test`, `docs`, `publish-container`, `skills-update`, `report`, and `skills-merge`. `skills-update` stands apart from the graph below: it needs no job, and `report` does not wait for it. `skills-merge` needs every job of the graph and runs only on a branch `ralfskills-vX.Y.Z`.
 
 ```
 setup ──┬── build ──┬── publish-container ──┐
@@ -10,8 +10,8 @@ setup ──┬── build ──┬── publish-container ──┐
         └── docs ───────────────────────────┘
 ```
 
-- `test` runs beside `build`. The `test` job runs `make test`. `docs` runs beside them, needs `setup`, runs `make docs`, and uploads `build/docs` as the artifact `docs` for 14 days and its logs as `report-docs`.
-- `setup` uploads the directory `build/deps/` as the artifact `deps` (the Deps blocks). A project whose `make setup` packs its dependencies there, such as Node with `node_modules.tar` or Python, keeps these blocks, and `build`, `test`, and `docs` download the artifact into `build/deps`.
+- `test` runs beside `build`. The `test` job runs `make test`. `docs` runs beside them when the project sets `RENDER_DOCS = 1`: `make ci-scope` in `setup` prints `docs=true`. It needs `setup`, runs `make docs`, and uploads `build/docs` as the artifact `docs` for 14 days and its logs as `report-docs`.
+- If `make setup` packs the dependencies into `build/deps/`, such as Node with `node_modules.tar` or Python, `setup` uploads that directory as the artifact `deps`. `build`, `test`, and `docs` download it into `build/deps` when it exists.
 - `report` has `if: ${{ !cancelled() && github.event_name != 'schedule' && inputs.job != 'skills-update' }}` and is the last job, except for `skills-merge`.
 - `skills-merge` has `!cancelled()` in its `if:`, because `publish-container` is skipped and the implicit `success()` would skip the job. It runs when the branch starts with `ralfskills-v`, `report` passed, and the run is a push or a dispatch of the job `report`. It runs `make skills-merge-ci` with the permissions of `skills-update`, with `SKILLS_AUTO_MERGE` (the repository variable of the same name), and with `JOB_RESULTS`, the results of the jobs that it needs. So an update pull request merges at the end of its own CI run and does not wait for the scheduled run (R-2026-12-14-2n9).
 - `setup` runs `make cleanup-actions-artifacts` before it uploads.
@@ -33,8 +33,8 @@ setup ──┬── build ──┬── publish-container ──┐
 - The workflow cancels a run in progress only when the push is not on the default branch. The concurrency group also holds `skills-update` for a scheduled run and for that job, so a scheduled run and a push run on the default branch never queue behind or replace each other.
 - Permissions: `contents: read` at the top, `actions: write` on `setup`, `packages: write` on `publish-container`.
 - The YAML contains no `./gradlew`, `npm`, `podman`, `python`, `tar`, `printf`, or `tee`. Gradle is `make build`. The registry login is `make login`.
-- The workflow `env` holds `IMAGE` and `SDLC_DEFAULT_BRANCH`, which is `github.event.repository.default_branch`. The Makefile sets `IMAGE` to the same image name.
-- The Node block of `templates/ci.yml` holds `NODE_VERSION` at 24. A Gradle project deletes that block and uses the JDK of `r-jvm`.
+- `ci.yml` is the same file in every project, a copy of `templates/ci.yml`. A step that only some projects need has a condition that reads the project. The image name and the Node version stand only in the Makefile.
+- The workflow `env` holds `SDLC_DEFAULT_BRANCH`, which is `github.event.repository.default_branch`.
 - The workflow pins one runner label, `ubuntu-26.04`.
 
 ## Artifacts and retention
@@ -46,16 +46,16 @@ All repositories of one account share the artifact quota, so each upload has a s
 
 ## Tool image cache
 
-A project with `tools/Containerfile` has a tool image for any language (`tool-image.mk` of `r-project-setup`). The steps are plain steps of `templates/ci.yml`, outside the optional blocks.
+A project with `tools/Containerfile` has a tool image for any language (`tool-image.mk` of `r-project-setup`).
 
 - The workflow `env` sets `TOOL_IMAGE_TAR`. `make` loads the image from that file when it exists, and saves the image there after a build.
 - `setup` restores the Actions cache of that tar, `make setup` builds the image on a miss, and `setup` saves the cache. `build` and `test` restore it.
-- Each step runs only when `hashFiles('tools/Containerfile') != ''`. The key is `tool-image-<os>-` and the checksum that `make tool-image-sum` prints.
+- The steps run only when the project has `tools/Containerfile`. The key is `tool-image-<os>-` and the checksum that `make tool-image-sum` prints. `setup` runs that target once and passes the checksum on as the job output `tool-image`.
 - CI pushes no tool image to a registry.
 
 ## Gradle cache and Maven mirror
 
-A Gradle project keeps the Gradle blocks of `templates/ci.yml`. Without them, each job resolves every dependency again, and Maven Central can answer HTTP 429.
+The Gradle cache steps run only when the project has a `gradlew`. Without the cache, each job resolves every dependency again, and Maven Central can answer HTTP 429.
 
 - `setup` restores `caches` and `wrapper` of `~/.gradle/projects/*` with `actions/cache/restore`, then runs `make setup`. `GRADLE_CACHE` of `r-jvm` is one folder there for each project.
 - If the key was new, `setup` saves both folders with `actions/cache/save`. No other job saves the cache.

@@ -2857,6 +2857,7 @@ class CiScopeRecipeTest(unittest.TestCase):
                 {
                     "DEFAULT_BRANCH": "main",
                     "CI_BOARD_FILES": self.BOARD,
+                    "RENDER_DOCS": "1",
                     "THIS_MAKE": str(root / "bin" / "status"),
                 },
             )
@@ -2889,7 +2890,7 @@ class CiScopeRecipeTest(unittest.TestCase):
             ["docs/history/H-1.md", "docs/ROADMAP.md", "docs/proposals/P-1.md"]
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(written, "board-only=true\n")
+        self.assertEqual(written, "board-only=true\ndocs=true\n")
         self.assertEqual(calls, "--no-print-directory ci-status SHA=a1\n")
         self.assertIn("setup, build, and test skip", summary)
 
@@ -2899,7 +2900,7 @@ class CiScopeRecipeTest(unittest.TestCase):
             ["docs/history/H-1.md"], before="0" * 40, base="m1"
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(written, "board-only=true\n")
+        self.assertEqual(written, "board-only=true\ndocs=true\n")
         self.assertEqual(calls, "--no-print-directory ci-status SHA=m1\n")
 
     def test_every_other_push_runs_the_jobs_and_names_the_reason(self):
@@ -2917,7 +2918,7 @@ class CiScopeRecipeTest(unittest.TestCase):
         for kwargs, reason in cases:
             result, written, _calls, summary = self.scope(**kwargs)
             self.assertEqual(result.returncode, 0, f"{kwargs} {result.stderr}")
-            self.assertEqual(written, "board-only=false\n", str(kwargs))
+            self.assertEqual(written, "board-only=false\ndocs=true\n", str(kwargs))
             self.assertIn("setup, build, and test run", summary, str(kwargs))
             self.assertIn(reason, summary, str(kwargs))
 

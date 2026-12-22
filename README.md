@@ -175,7 +175,7 @@ A project that publishes through GitHub follows the newest tag without a person.
 - Optional: add the repository secret `SKILLS_TOKEN`, a fine-grained token with Contents, Pull requests, Actions, and Workflows read and write. Without it, a change of the workflow template waits for a person.
 - Optional: set the repository variable `SKILLS_AUTO_MERGE` to `false`, so that a person merges each update.
 
-[`references/workflow.md`](skills/r-github-pipeline/references/workflow.md) of `r-github-pipeline` owns the rules of the job. [`references/makefile.md`](skills/r-github-pipeline/references/makefile.md) of `r-github-pipeline` owns the targets `skills-update-ci` and `workflow-sync`, and [`references/makefile.md`](skills/r-project-setup/references/makefile.md) of `r-project-setup` owns `skills-bump`. After a manual `make skills-bump`, run `make workflow-sync` before the commit. `make workflow-sync` ignores an optional block of the template that the project deleted, so a template change inside that block causes no conflict.
+[`references/workflow.md`](skills/r-github-pipeline/references/workflow.md) of `r-github-pipeline` owns the rules of the job. [`references/makefile.md`](skills/r-github-pipeline/references/makefile.md) of `r-github-pipeline` owns the targets `skills-update-ci` and `workflow-sync`, and [`references/makefile.md`](skills/r-project-setup/references/makefile.md) of `r-project-setup` owns `skills-bump`. After a manual `make skills-bump`, run `make workflow-sync` before the commit. It replaces the workflow files with the templates, so keep no change of the project in them.
 
 ## Release
 

@@ -24,13 +24,6 @@ def if_line(job):
     return match.group(1) if match else ""
 
 
-def strip_blocks(text, *names):
-    """Return the text without the optional blocks of the given names."""
-    for name in names:
-        text = re.sub(rf"(?ms)^ *# {name}: keep.*?^ *# End of {name}\.\n", "", text)
-    return text
-
-
 class WorkflowTemplate(unittest.TestCase):
     def setUp(self):
         self.text = TEMPLATE.read_text(encoding="utf-8")
@@ -148,90 +141,73 @@ class WorkflowTemplate(unittest.TestCase):
         self.assertIn("inputs.job == 'skills-update'", group)
         self.assertIn("github.ref", group)
 
-    def test_the_docs_job_stands_in_docs_blocks_beside_build_and_test(self):
+    def test_the_template_is_one_file_for_every_project(self):
+        """id: R-196"""
+        self.assertNotIn(": keep", self.text)
+        self.assertNotIn("OWNER", self.text)
+        self.assertNotIn("NODE_VERSION", self.text)
+
+    def test_the_docs_job_runs_only_when_the_project_renders_docs(self):
         """id: R-176"""
-        text = self.text
-        self.assertEqual(text.count("# Docs: keep"), text.count("# End of Docs."))
-        self.assertGreaterEqual(text.count("# End of Docs."), 4)
         job = self.jobs["docs"]
         self.assertIn("    needs: setup\n", job)
+        self.assertIn("needs.setup.outputs.docs == 'true' &&", if_line(job))
+        self.assertIn("docs: ${{ steps.scope.outputs.docs }}\n", self.jobs["setup"])
         self.assertIn("      - run: make docs\n", job)
         self.assertIn("path: build/docs\n", job)
         self.assertIn("name: report-docs\n", job)
         self.assertIn('contains(fromJSON(\'["docs","report"]\'), inputs.job)', job)
         self.assertEqual(len(re.findall(r"retention-days: (\d+)", job)), 2)
         self.assertIn("retention-days: 14\n", job)
-        plain = strip_blocks(text, "Docs")
-        self.assertNotIn("- run: make docs", plain)
-        self.assertNotIn("docs", jobs(plain))
-        self.assertNotIn("JOB_RESULT_DOCS", plain)
-        self.assertNotIn("- docs\n", plain)
-        self.assertIn("      - docs\n", text.split("  report:\n")[1])
-        self.assertIn("JOB_RESULT_DOCS: ${{ needs.docs.result }}", text)
 
-    def test_the_deps_blocks_pass_the_directory_build_deps_between_the_jobs(self):
+    def test_the_report_gets_the_result_of_every_job(self):
+        """id: R-196"""
+        job = self.jobs["report"]
+        self.assertIn("          NEEDS: ${{ toJSON(needs) }}\n", job)
+        self.assertEqual(
+            set(re.findall(r"(?m)^      - ([a-z-]+)$", job)),
+            {"setup", "build", "test", "docs", "publish-container"},
+        )
+
+    def test_the_dependencies_pass_only_when_make_setup_packed_them(self):
         """id: R-177"""
-        text = self.text
-        self.assertEqual(text.count("# Deps: keep"), text.count("# End of Deps."))
-        self.assertEqual(text.count("# End of Deps."), 4)
-        self.assertIn("          name: deps\n          path: build/deps/\n", text)
-        self.assertNotIn("node_modules.tar", text)
+        self.assertIn("hashFiles('build/deps/**') != ''", self.jobs["setup"])
         for name in ("build", "test", "docs"):
-            self.assertRegex(
-                self.jobs[name],
-                r"(?s)# Deps: keep.*actions/download-artifact@v8\n        with:\n"
-                r"          name: deps\n          path: build/deps\n.*# End of Deps\.",
+            job = " ".join(self.jobs[name].split())
+            self.assertIn(
+                "download-artifact@v8 with: pattern: deps merge-multiple: true path: build/deps",
+                job,
+                name,
             )
-        plain = strip_blocks(text, "Deps", "Docs")
-        self.assertNotIn("name: deps", plain)
-        # NODE_VERSION stays in the Node block.
-        self.assertEqual(text.count("# Node: keep"), 1)
-        self.assertIn('NODE_VERSION: "24"', text.split("# End of Node.")[0])
 
-    def test_plain_steps_cache_the_tool_image_tar_between_the_jobs(self):
+    def test_the_gradle_cache_steps_run_only_with_a_gradle_wrapper(self):
+        """id: R-154"""
+        for name in ("setup", "build", "test"):
+            for step in re.split(r"(?m)^      - ", self.jobs[name]):
+                if "Gradle cache" in step:
+                    self.assertIn("hashFiles('gradlew') != ''", step, name)
+
+    def test_setup_names_the_tool_image_once_for_every_job(self):
         """id: R-193"""
         env = self.text.split("\njobs:\n")[0]
         self.assertIn(
             "TOOL_IMAGE_TAR: /home/runner/.cache/ralfskills/tool-image.tar", env
         )
-        self.assertNotIn("GRADLE_IMAGE_TAR", self.text)
-        plain = strip_blocks(self.text, "Node", "Deps", "Docs", "Gradle")
-        for name in ("setup", "build", "test"):
-            job = jobs(plain)[name]
-            self.assertIn("name: Restore the tool image", job, name)
-            self.assertIn(
-                "run: make tool-image-sum",
-                job,
-                name,
-            )
-            self.assertLess(
-                job.index("id: tool-image-sum"),
-                job.index("name: Restore the tool image"),
-                name,
-            )
-            self.assertIn("actions/cache/restore@v6", job, name)
-            self.assertIn("hashFiles('tools/Containerfile') != ''", job, name)
-            self.assertIn("path: ${{ env.TOOL_IMAGE_TAR }}", job, name)
-            self.assertIn(
-                "key: tool-image-${{ runner.os }}-${{ steps.tool-image-sum.outputs.sum }}",
-                job,
-                name,
-            )
-        self.assertIn("name: Save the tool image", self.jobs["setup"])
-        self.assertIn(
-            "steps.tool-image.outputs.cache-hit != 'true'", self.jobs["setup"]
-        )
+        self.assertEqual(self.text.count("run: make tool-image-sum\n"), 1)
+        setup = self.jobs["setup"]
+        self.assertIn("hashFiles('tools/Containerfile') != ''", setup)
+        self.assertIn("tool-image: ${{ steps.tool-image-sum.outputs.sum }}\n", setup)
+        self.assertIn("name: Save the tool image", setup)
+        self.assertIn("steps.tool-image.outputs.cache-hit != 'true'", setup)
         for name in ("build", "test"):
-            self.assertNotIn("actions/cache/save", self.jobs[name])
-
-    def test_the_gradle_blocks_keep_only_the_gradle_dependency_cache(self):
-        """id: R-193"""
-        for name in ("setup", "build", "test"):
-            block = re.search(
-                r"(?ms)^ *# Gradle: keep.*?^ *# End of Gradle\.\n", self.jobs[name]
-            ).group(0)
-            self.assertNotIn("tool image", block, name)
-            self.assertIn("name: Restore the Gradle cache", block, name)
+            job = self.jobs[name]
+            self.assertIn("if: needs.setup.outputs.tool-image != ''", job, name)
+            self.assertIn(
+                "key: tool-image-${{ runner.os }}-${{ needs.setup.outputs.tool-image }}",
+                job,
+                name,
+            )
+            self.assertNotIn("actions/cache/save", job)
 
     def test_the_test_report_artifact_holds_the_reports_of_every_module(self):
         """id: R-194"""
@@ -245,13 +221,6 @@ class WorkflowTemplate(unittest.TestCase):
             "!.claude/**",
         ):
             self.assertIn(f"            {line}\n", upload)
-
-    def test_the_template_with_every_optional_block_deleted_is_the_image_pipeline(self):
-        """id: R-177"""
-        plain = strip_blocks(self.text, "Node", "Deps", "Docs", "Gradle")
-        self.assertNotIn("name: deps", plain)
-        self.assertNotIn("- run: make docs", plain)
-        self.assertIn("make skills-update-ci", plain)
 
 
 class CollectionWorkflow(unittest.TestCase):

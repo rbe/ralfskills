@@ -104,8 +104,7 @@ RUN_PREPARE = mkdir -p "$(DATA_DIR)"
 RUN_ARGS = -e $(DATA_ENV)=/app/data -v "$(CURDIR)/$(DATA_DIR):/app/data:Z"
 IMAGE_BUILD_ARGS = --build-arg NODE_VERSION=$(NODE_VERSION)
 # NODE_SETUP of node.mk packs the dependencies in CI, and NODE_DEPS
-# unpacks them in the later jobs. The CI workflow keeps its Deps blocks
-# for this.
+# unpacks them in the later jobs, which get build/deps from the setup job.
 # The Containerfile of the web app copies dist/, package.json, and
 # package-lock.json, and compiles nothing. make build copies the output
 # of npm run build to build/dist. IMAGE_PREPARE copies it into the
