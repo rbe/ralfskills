@@ -59,7 +59,7 @@ NODE_USER ?= --user $(PYTHON_UID):$(PYTHON_GID)
 NODE ?= podman run --rm --quiet $(if $(strip $(NODE_USER)),$(PYTHON_USERNS) $(NODE_USER)) -e HOME=/tmp -e CI \
 	-e NODE_V8_COVERAGE -e npm_config_cache=/tmp/npm-cache \
 	-e npm_config_update_notifier=false $(PODMAN_NET_ARGS) -v "$(CURDIR)":/work:Z -w $(NODE_WORKDIR) \
-	$(NODE_RUN_ARGS) $(if $(NODE_WITH_DEPS),$(DEPS_TOKEN_ENV) $(NODE_DEPS_IMAGE),$(NODE_IMAGE))
+	$(NODE_RUN_ARGS) $(if $(value NODE_WITH_DEPS),$(DEPS_TOKEN_ENV) $(NODE_DEPS_IMAGE),$(NODE_IMAGE))
 # Host mode (TOOLS=host of podman-python.mk): node and npm run from PATH.
 # It replaces a NODE that the project set before the include. A
 # NODE_WORKDIR below /work makes the command cd into the same folder
