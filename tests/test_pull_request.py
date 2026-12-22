@@ -52,7 +52,8 @@ class PullRequestCloses(unittest.TestCase):
         self.write("Makefile", "include .claude/skills/r-github-pipeline/sdlc.mk\n")
         self.write(".gitignore", "build/\n")
         self.write(
-            "docs/ROADMAP.md", "| Id | Title |\n| --- | --- |\n| W-3 | The close |\n"
+            "docs/roadmap/W-3.md",
+            "---\nid: W-3\ntitle: The close\nkind: feature\n---\n",
         )
         # A history file that is open on main is not a file of the branch.
         self.write("docs/history/H-2026-12-01-old.md", history("old"))
@@ -104,7 +105,10 @@ class PullRequestCloses(unittest.TestCase):
         self.assertIn(
             "The merge of the branch `task` into `main` ships this slice.", pushed
         )
-        self.assertNotIn("W-3", self.git("show", "origin/task:docs/ROADMAP.md"))
+        self.assertNotIn(
+            "docs/roadmap/W-3.md",
+            self.git("ls-tree", "-r", "--name-only", "origin/task", "docs"),
+        )
         self.assertEqual(
             self.git("log", "-1", "--format=%s", "origin/task").strip(),
             "Close the task of H-2026-12-13-task",

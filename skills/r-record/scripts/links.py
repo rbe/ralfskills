@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Make every document id in running text a link.
 
-An id is defined by a table row in a file of docs/requirements/,
-in docs/ROADMAP.md, or by `id:` in the
-frontmatter of a Markdown file. A table row gets an anchor. Every other
+An id is defined by a table row in a file of docs/requirements/, or by
+`id:` in the frontmatter of a Markdown file. A table row gets an anchor. Every other
 mention of the id in running text links to the definition.
 """
 
@@ -28,10 +27,8 @@ SPANS = re.compile(
 
 
 def table_paths(root: Path) -> list[Path]:
-    """The files whose table rows define an id: the roadmap and each requirement file."""
-    docs = root / "docs"
-    listed = sorted((docs / "requirements").glob("*.md"))
-    return [*listed, docs / "ROADMAP.md"]
+    """The files whose table rows define an id: each requirement file."""
+    return sorted((root / "docs" / "requirements").glob("*.md"))
 
 
 def repo_root(start: Path) -> Path:
@@ -215,8 +212,6 @@ def targets(root: Path) -> dict[str, tuple[str, str]]:
     if not docs.is_dir():
         return found
     for path in table_paths(root):
-        if not path.is_file():
-            continue
         relative = path.relative_to(root).as_posix()
         for line in path.read_text(encoding="utf-8").splitlines():
             match = ROW.match(line)

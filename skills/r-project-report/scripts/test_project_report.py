@@ -1635,15 +1635,11 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
         self.assertNotIn("Run `apm update`", readme)
         self.assertNotIn("run `apm install`", readme)
 
-    def test_the_readme_states_three_facts_for_the_migration_of_a_project(self):
+    def test_the_readme_states_how_to_replace_unmanaged_skill_files(self):
         """id: R-72"""
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("APM calls them unmanaged", readme)
         self.assertIn("`make apm ARGS='install --force'`", readme)
-        self.assertIn("`make ids` fails", readme)
-        self.assertIn("`make board-migrate`", readme)
-        index = (ROOT / "skills" / "r-record" / "index.mk").read_text(encoding="utf-8")
-        self.assertIn("board-migrate:", index)
         skills = (self.SETUP / "skills.mk").read_text(encoding="utf-8")
         self.assertIn("apm: ##", skills)
 
@@ -3220,7 +3216,6 @@ HELP_GROUP_OF = {
     "ids": "Board",
     "id": "Board",
     "roadmap": "Board",
-    "board-migrate": "Board",
     "req": "Board",
     "links": "Board",
     "links-check": "Board",
