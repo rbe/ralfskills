@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The gate stamp, the pre-push hook, and the warning-free Make contract."""
 
+import configparser
 import os
 import shutil
 import subprocess
@@ -495,6 +496,26 @@ class UndefinedVariableTest(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertNotIn("undefined variable", result.stderr)
+
+
+class EditorconfigTemplate(unittest.TestCase):
+    TEMPLATE = ROOT / "skills" / "r-project-setup" / "templates" / "editorconfig"
+
+    def test_a_formatter_owns_the_layout_of_go_java_and_python(self):
+        """id: R-2026-12-22-8qx"""
+        config = configparser.ConfigParser()
+        config.read_string("[top]\n" + self.TEMPLATE.read_text(encoding="utf-8"))
+        section = config["{*.go,go.mod,go.sum,*.java,*.py}"]
+        self.assertEqual(section["indent_style"], "unset")
+        self.assertEqual(section["indent_size"], "unset")
+        self.assertNotIn("*.py", config.sections())
+
+    def test_this_collection_uses_the_template(self):
+        """id: R-2026-12-22-8qx"""
+        self.assertEqual(
+            (ROOT / ".editorconfig").read_text(encoding="utf-8"),
+            self.TEMPLATE.read_text(encoding="utf-8"),
+        )
 
 
 if __name__ == "__main__":
