@@ -6,10 +6,12 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | --- | --- | --- |
 | ADR | An architecture decision record: one architecture or development rule of a product repository. | `docs/adr/` in a product repository |
 | board | The documents under `docs/` that hold the work, the rules, the plans, and the history. | `docs/` |
+| divergence | A difference between a project and the pipeline rules that the "Allowed" list of `references/contract.md` does not permit; the project records the rule, what differs, and why. | `docs/pipeline-rules.md` in a product repository |
 | free host port | A port of the host that no project binds: 8080 and 8443. The owner keeps them for other projects in development and test. | `skills/r-github-pipeline/references/ports.md` |
 | gate | One of the six Make targets that must pass before a change is done. | `skills/r-project-setup/rules.md` |
 | glossary | This file: one row for each term that the user and the agents use. | `docs/glossary.md` |
 | history file | The report of one started slice, with the sections Plan, Develop, Review, and Release. | `docs/history/` |
+| host target | A Make target of a project that runs a tool on the host, because a container cannot reach what it needs; `HOST_TARGETS` names it, and no CI job runs it. | `skills/r-project-setup/references/makefile.md` |
 | launcher | The script that `make install` writes to `PREFIX/bin/IMAGE_NAME` (the name in lower case) when `INSTALL_LAUNCHER = 1`; it runs the image of the project. | `skills/r-github-pipeline/templates/launcher.sh` |
 | local image | The image that `make image` builds and tags `localhost/NAME:local` only (NAME in lower case); only `publish-container` gives it the registry name. | `skills/r-github-pipeline/container.mk` |
 | owner | The human who decides the direction and answers the questions of a project. | none |
