@@ -2003,9 +2003,11 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
 
     def test_the_summary_of_a_pipeline_command_writes_a_hash_as_backslash_hash(self):
         """id: R-71"""
-        text = (self.PIPELINE / "templates" / "Makefile.image").read_text(
-            encoding="utf-8"
+        sources = (
+            self.PIPELINE / "templates" / "Makefile.image",
+            self.PIPELINE.parent / "r-node" / "node.mk",
         )
+        text = "\n".join(path.read_text(encoding="utf-8") for path in sources)
         lines = [
             line
             for line in text.splitlines()
@@ -2047,8 +2049,8 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
         gradle = (self.PIPELINE / "templates" / "Makefile.image").read_text(
             encoding="utf-8"
         )
-        for variable in ("IMAGE_CONTEXT", "IMAGE_PREPARE", "PUBLISH_PREPARE"):
-            self.assertRegex(gradle, rf"(?m)^{variable} = ")
+        self.assertRegex(gradle, r"(?m)^IMAGE_FROM_DIST = 1$")
+        self.assertRegex(gradle, r"(?m)^IMAGE_PREPARE = ")
         node = (self.PIPELINE / "templates" / "Makefile.image").read_text(
             encoding="utf-8"
         )

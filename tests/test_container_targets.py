@@ -793,5 +793,95 @@ class AllTarget(ContainerCase):
         self.assertIn("\n  all  ", delivery)
 
 
+class ImageFromDist(ContainerCase):
+    def prepare(self, before, *args):
+        """Runs the image build with a stand-in podman, so IMAGE_PREPARE runs."""
+        shim = self.root / "shim"
+        shim.mkdir(exist_ok=True)
+        (shim / "podman").write_text("#!/bin/sh\n", encoding="utf-8")
+        (shim / "podman").chmod(0o755)
+        path = os.environ["PATH"]
+        os.environ["PATH"] = f"{shim}:{path}"
+        self.addCleanup(os.environ.__setitem__, "PATH", path)
+        return self.make(before, "", "_container-image", *args)
+
+    def built(self):
+        context = self.root / "build" / "image-context"
+        return sorted(
+            str(f.relative_to(context)) for f in context.rglob("*") if f.is_file()
+        )
+
+    def dist(self):
+        (self.root / "build" / "dist").mkdir(parents=True)
+        (self.root / "build" / "dist" / "app").write_text("a", encoding="utf-8")
+        (self.root / "Containerfile").write_text("FROM root\n", encoding="utf-8")
+
+    def test_the_context_holds_only_the_containerfile_and_dist(self):
+        """id: R-2026-12-22-s6z"""
+        self.dist()
+        (self.root / ".containerignore").write_text("dist\n", encoding="utf-8")
+        old = self.root / "build" / "image-context" / "stale"
+        old.parent.mkdir(parents=True)
+        old.write_text("x", encoding="utf-8")
+        result = self.prepare("IMAGE_FROM_DIST = 1\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.built(), ["Containerfile", "dist/app"])
+
+    def test_another_containerfile_and_extra_commands_fill_the_context(self):
+        """id: R-2026-12-22-s6z"""
+        self.dist()
+        (self.root / "image").mkdir()
+        (self.root / "image" / "File").write_text("FROM other\n", encoding="utf-8")
+        result = self.prepare(
+            "IMAGE_FROM_DIST = 1\nIMAGE_CONTAINERFILE = image/File\n"
+            "IMAGE_PREPARE_EXTRA = cp image/File build/image-context/extra\n"
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.built(), ["Containerfile", "dist/app", "extra"])
+        copy = self.root / "build" / "image-context" / "Containerfile"
+        self.assertEqual(copy.read_text(encoding="utf-8"), "FROM other\n")
+
+    def test_a_missing_dist_stops_the_image_with_a_message(self):
+        """id: R-2026-12-22-s6z"""
+        result = self.prepare("IMAGE_FROM_DIST = 1\n")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("build/dist is missing. Run make build first.", result.stderr)
+
+    def test_the_build_and_the_publish_use_the_context(self):
+        """id: R-2026-12-22-s6z"""
+        result = self.make("IMAGE_FROM_DIST = 1\nPLATFORMS =\n", "", "-n", "image")
+        self.assertIn('-f "build/image-context/Containerfile"', result.stdout)
+        self.assertIn('"build/image-context"', result.stdout)
+        publish = self.make(
+            "IMAGE_FROM_DIST = 1\nPLATFORMS =\n", "", "-n", "_publish-container"
+        )
+        self.assertRegex(publish.stdout, r"make --no-print-directory image\b")
+
+    def test_a_variable_of_the_project_wins(self):
+        """id: R-2026-12-22-s6z"""
+        for before, after in (
+            ("IMAGE_PREPARE = echo own\n", ""),
+            ("", "IMAGE_PREPARE = echo own\n"),
+        ):
+            with self.subTest(before=before):
+                (self.root / "Makefile").unlink(missing_ok=True)
+                result = self.make(
+                    "IMAGE_FROM_DIST = 1\nCONTAINERFILE = My\n" + before,
+                    after,
+                    "-n",
+                    "image",
+                )
+                self.assertIn("echo own", result.stdout)
+                self.assertNotIn("image-context/dist", result.stdout)
+                self.assertIn('-f "My"', result.stdout)
+
+    def test_without_the_switch_the_defaults_stay(self):
+        """id: R-2026-12-22-s6z"""
+        result = self.make("", "", "-n", "image")
+        self.assertIn('-f "Containerfile"', result.stdout)
+        self.assertIn('-t "localhost/app:local" "."', result.stdout)
+        self.assertNotIn("image-context", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

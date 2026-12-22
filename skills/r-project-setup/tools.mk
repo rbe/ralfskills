@@ -3,6 +3,11 @@
 # diff-cover writes build/coverage/diff.md for the lines this change
 # touched. The recipe sets REPORT to the Cobertura, JaCoCo, or lcov
 # file. fail-under is 0: the report is the lines, not a percentage gate.
+# DIFF_COVER_ARGS adds arguments of diff-cover, such as
+# --src-roots server/src/main/java. For more than one report, the recipe
+# runs $(DIFF_COVER_ALL) in place of $(DIFF_COVER), and COVERAGE_REPORTS
+# lists the reports, each as FILE or FILE@DIR. DIR is the folder that the
+# paths of an lcov file are relative to.
 # Python runs in the image from podman-python.mk. Include that file first.
 
 ifndef PROJECT_TOOLS_MK
@@ -47,7 +52,42 @@ EDITORCONFIG = podman run --rm --quiet -v "$(CURDIR)":/check:Z $(EDITORCONFIG_IM
 # installs no system package.
 DIFF_COVER_IMAGE ?= docker.io/library/python:3.13
 
-DIFF_COVER = podman run --rm --quiet -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e REPORT $(PODMAN_NET_ARGS) -v "$(CURDIR)":/work:Z -w /work $(DIFF_COVER_IMAGE) sh -c 'set -eu; git config --global --add safe.directory /work; pip install --disable-pip-version-check --root-user-action=ignore -q --target /tmp/py "diff-cover==$(DIFF_COVER_VERSION)"; PYTHONPATH=/tmp/py python3 -m diff_cover.diff_cover_tool "$$REPORT" --diff-file build/change.diff --format markdown:build/coverage/diff.md --fail-under=0'
+DIFF_COVER_ARGS ?=
+COVERAGE_REPORTS ?=
+
+DIFF_COVER = podman run --rm --quiet -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e REPORT $(PODMAN_NET_ARGS) -v "$(CURDIR)":/work:Z -w /work $(DIFF_COVER_IMAGE) sh -c 'set -eu; git config --global --add safe.directory /work; pip install --disable-pip-version-check --root-user-action=ignore -q --target /tmp/py "diff-cover==$(DIFF_COVER_VERSION)"; PYTHONPATH=/tmp/py python3 -m diff_cover.diff_cover_tool "$$REPORT" --diff-file build/change.diff --format markdown:build/coverage/diff.md --fail-under=0 $(DIFF_COVER_ARGS)'
+
+# DIFF_COVER_ALL runs DIFF_COVER once for each entry of COVERAGE_REPORTS
+# and joins the results in build/coverage/diff.md, with one heading for
+# each report. For FILE@DIR it reads a copy of the lcov file in
+# build/coverage/, in which each SF: path starts with DIR/. The file
+# itself stays as it is. A missing report or a failed diff-cover fails.
+# The braces make it one command, so `tests && $(DIFF_COVER_ALL)` stops
+# when the tests fail.
+define DIFF_COVER_ALL
+{ set -eu; \
+mkdir -p build/coverage; \
+: > build/coverage/diff.all.md; \
+n=0; \
+for entry in $(COVERAGE_REPORTS); do \
+  n=$$((n + 1)); \
+  file=$${entry%%@*}; \
+  dir=$$(printf '%s' "$$entry" | sed -n 's|^[^@]*@||p' | sed 's|^\./||; s|/$$||'); \
+  [ -f "$$file" ] || { printf '%s\n' "coverage: the report $$file is missing." >&2; exit 1; }; \
+  report=$$file; \
+  if [ -n "$$dir" ]; then \
+    grep -q '^SF:' "$$file" || { printf '%s\n' "coverage: $$file has no SF: line. FILE@DIR takes an lcov file." >&2; exit 1; }; \
+    report=build/coverage/lcov-$$n.info; \
+    awk -v dir="$$dir" '/^SF:/ { p = substr($$0, 4); sub(/^\.\//, "", p); if (substr(p, 1, 1) != "/" && index(p, dir "/") != 1) p = dir "/" p; print "SF:" p; next } { print }' "$$file" > "$$report"; \
+  fi; \
+  rm -f build/coverage/diff.md; \
+  REPORT="$$report" $(DIFF_COVER); \
+  { printf '\043 %s\n\n' "$$file"; cat build/coverage/diff.md; printf '\n'; } >> build/coverage/diff.all.md; \
+  rm -f build/coverage/diff.md; \
+done; \
+[ "$$n" -gt 0 ] || { printf '%s\n' "coverage: COVERAGE_REPORTS is empty." >&2; exit 1; }; \
+mv build/coverage/diff.all.md build/coverage/diff.md; }
+endef
 
 # Version tags. SEMVER_RE matches vMAJOR.MINOR.PATCH (grep -E). SEMVER_MAX
 # is a pipe stage: it reads MAJOR.MINOR.PATCH lines, without the v, and
@@ -136,7 +176,7 @@ export PATH := $(HOST_TOOLS_DIR)/bin:$(PATH)
 EDITORCONFIG = editorconfig-checker
 RUFF = ruff
 COVERAGE_PYTHON = env PYTHONDONTWRITEBYTECODE=1 python3
-DIFF_COVER = sh -c 'set -eu; diff-cover "$$REPORT" --diff-file build/change.diff --format markdown:build/coverage/diff.md --fail-under=0'
+DIFF_COVER = sh -c 'set -eu; diff-cover "$$REPORT" --diff-file build/change.diff --format markdown:build/coverage/diff.md --fail-under=0 $(DIFF_COVER_ARGS)'
 APM = apm
 setup: host-tools
 endif

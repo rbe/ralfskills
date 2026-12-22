@@ -116,6 +116,22 @@
 #   PUBLISH_PREPARE  shell commands that run before publish-container
 #                 pushes. Default: load the saved tar when the image is
 #                 not in the local store
+#   IMAGE_FROM_DIST  1, set before the include, gives the defaults of an
+#                 image that holds the output in build/dist:
+#                 IMAGE_CONTEXT is build/image-context, CONTAINERFILE is
+#                 build/image-context/Containerfile, IMAGE_PREPARE fails
+#                 when build/dist is missing, and else fills the context
+#                 with the Containerfile and build/dist as dist/. It does
+#                 not copy .containerignore, which describes the project
+#                 root and may leave out dist. PUBLISH_PREPARE runs make
+#                 image. A variable that the project sets keeps its value.
+#                 A project with another IMAGE_CONTEXT also sets
+#                 CONTAINERFILE and IMAGE_PREPARE
+#   IMAGE_CONTAINERFILE  the source Containerfile of IMAGE_FROM_DIST.
+#                 Default Containerfile
+#   IMAGE_PREPARE_EXTRA  shell commands that IMAGE_PREPARE of
+#                 IMAGE_FROM_DIST runs last, such as a cp of more files
+#                 into build/image-context
 #
 # What is built where. image and image-ci build one image for the native
 # platform, run the smoke check on it, and save the tar. The build job
@@ -149,6 +165,21 @@ CONTAINER_MK_DIR := $(dir $(lastword $(MAKEFILE_LIST)))
 OWNER ?= $(shell git remote get-url origin 2>/dev/null | sed -n 's|.*github\.com[:/]\([^/]*\)/.*|\1|p' | tr 'A-Z' 'a-z')
 IMAGE ?= ghcr.io/$(call LOWER,$(OWNER))/$(IMAGE_NAME)
 LOCAL_IMAGE ?= localhost/$(IMAGE_NAME):local
+# IMAGE_FROM_DIST = 1 gives its defaults before the general ones below.
+IMAGE_FROM_DIST ?=
+ifeq ($(IMAGE_FROM_DIST),1)
+IMAGE_CONTAINERFILE ?= Containerfile
+IMAGE_PREPARE_EXTRA ?=
+IMAGE_CONTEXT ?= build/image-context
+CONTAINERFILE ?= build/image-context/Containerfile
+IMAGE_PREPARE ?= test -d build/dist || { printf '%s\n' "image: build/dist is missing. Run make build first." >&2; exit 1; }; \
+	rm -rf build/image-context; \
+	mkdir -p build/image-context; \
+	cp "$(IMAGE_CONTAINERFILE)" build/image-context/Containerfile; \
+	cp -R build/dist build/image-context/dist; \
+	$(if $(strip $(value IMAGE_PREPARE_EXTRA)),$(IMAGE_PREPARE_EXTRA),true)
+PUBLISH_PREPARE ?= $(THIS_MAKE) --no-print-directory image
+endif
 CONTAINERFILE ?= Containerfile
 IMAGE_BUILD_ARGS ?=
 SMOKE_ARGS ?=

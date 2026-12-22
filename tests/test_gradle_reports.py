@@ -89,6 +89,24 @@ class GradleReports(unittest.TestCase):
         self.assertIn('jacoco_summary.py "$repo"', command.replace("$$", "$"))
         self.assertNotIn("jacocoTestReport", command)
 
+    def test_reports_gradle_sets_the_filter_only_under_the_property(self):
+        """id: R-2026-12-22-xtn"""
+        text = SCRIPT.read_text(encoding="utf-8")
+        head = (
+            "if (gradle.startParameter.projectProperties.containsKey('testChanged')) {"
+        )
+        self.assertEqual(text.count("failOnNoMatchingTests = false"), 1)
+        block = text.split(head)[1].split("\n}\n")[0]
+        self.assertIn("it.filter.failOnNoMatchingTests = false", block)
+        self.assertIn("instanceof org.gradle.api.tasks.testing.Test", block)
+
+    def test_the_test_changed_runner_of_the_template_passes_the_property(self):
+        """id: R-2026-12-22-xtn"""
+        runner = make_info(
+            TEMPLATE.read_text(encoding="utf-8"), "TEST_CHANGED_RUNNER", tools="host"
+        )
+        self.assertTrue(runner.endswith(" -PtestChanged test"), runner)
+
     def test_jvm_mk_gives_both_gradle_commands_on_the_tool_image(self):
         """id: R-192"""
         jvm = (ROOT / "skills" / "r-jvm" / "jvm.mk").read_text(encoding="utf-8")

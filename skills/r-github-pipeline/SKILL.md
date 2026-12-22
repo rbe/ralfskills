@@ -43,7 +43,7 @@ This skill owns the GitHub delivery contract and `sdlc.mk`, the makefile that im
 </mode>
 
 <rules>
-- Delivery is the container image. The collection has no GitHub release job. The Containerfile compiles nothing: `make build` writes the tested output to `build/dist`, `IMAGE_PREPARE` copies it into `IMAGE_CONTEXT`, and `publish-container` builds the image for `PLATFORMS` from that context. [R-202](../../docs/requirements/github-pipeline.md#r-202) holds the rule.
+- Delivery is the container image. The collection has no GitHub release job. The Containerfile compiles nothing: `make build` writes the tested output to `build/dist`, `IMAGE_PREPARE` copies it into `IMAGE_CONTEXT`, and `publish-container` builds the image for `PLATFORMS` from that context. `IMAGE_FROM_DIST = 1` gives the defaults of that copy ([R-2026-12-22-s6z](../../docs/requirements/github-pipeline.md#r-2026-12-22-s6z)). [R-202](../../docs/requirements/github-pipeline.md#r-202) holds the rule.
 - A package install in a Containerfile sends its standard output to `/dev/null`, and its errors stay on standard error: `apt-get ... > /dev/null`, `apk add -q`, `pip install -q`. [R-209](../../docs/requirements/github-pipeline.md#r-209) holds the rule.
 - `image-ci` writes the output of the smoke check to `build/logs/smoke.log` and prints it only when the check fails. [R-2026-12-13-2ws](../../docs/requirements/github-pipeline.md#r-2026-12-13-2ws) holds the rule.
 - An agent reads a failed CI job with `make ci-log`, not with the raw job log. [R-2026-12-13-pms](../../docs/requirements/github-pipeline.md#r-2026-12-13-pms) holds the rule.

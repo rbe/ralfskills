@@ -79,7 +79,7 @@ A choice that must hold becomes a requirement row, a sentence in an ADR, or a ne
 
 ## How a project is built, tested, and delivered
 
-A person and an agent type only `make` and Git. Make runs every other tool in a Podman image, so the host needs only Make, Git, and Podman ([R-75](docs/requirements/project-setup.md#r-75)). A laptop and GitHub run the same targets:
+A person and an agent type only `make` and Git. Make runs every other tool in a Podman image, so the host needs only Make, Git, and Podman ([R-75](docs/requirements/project-setup.md#r-75)). Only a target that `HOST_TARGETS` names runs a tool on the host ([R-2026-12-22-63v](docs/requirements/project-setup.md#r-2026-12-22-63v)). A laptop and GitHub run the same targets:
 
 | Step | Command | What it does |
 | --- | --- | --- |
