@@ -169,7 +169,7 @@ APM 0.36.1 does not overwrite a skill file that a person changed in `.claude/ski
 
 ### Automatic update
 
-A project that publishes through GitHub follows the newest tag without a person. The job `skills-update` of `ci.yml` runs `make skills-update-ci` every night at 05:17 UTC, and on `workflow_dispatch` with the job `skills-update`. It merges the open pull request `Update RalfSkills to vX.Y.Z` when every check passed, or it opens one when a newer tag exists. The job `skills-merge` merges that pull request at the end of its own CI run, so the merge does not wait for the next scheduled run. The owner of a project does 3 things once:
+A project that publishes through GitHub follows the newest tag without a person. The job `skills-update` of `ci.yml` runs `make skills-update-ci` every night at 05:17 UTC, and on `workflow_dispatch` with the job `skills-update`. It opens the pull request `Update RalfSkills to vX.Y.Z` when a newer tag exists. The job `skills-merge` merges that pull request at the end of its own CI run when every job passed, so the merge does not wait for the next scheduled run. The owner of a project does 3 things once:
 
 - Turn on the repository setting "Allow GitHub Actions to create and approve pull requests".
 - Optional: add the repository secret `SKILLS_TOKEN`, a fine-grained token with Contents, Pull requests, Actions, and Workflows read and write. Without it, a change of the workflow template waits for a person.
