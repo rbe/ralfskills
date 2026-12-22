@@ -2,4 +2,4 @@
 # apm.lock.yaml of each project. R-173 in docs/requirements/collection.md
 # says why. Only the release pull request of R-205 changes the version.
 name: ralfskills
-version: 0.43.0
+version: 0.44.0
