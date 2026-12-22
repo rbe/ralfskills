@@ -2038,10 +2038,9 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
         container = (self.PIPELINE / "container.mk").read_text(encoding="utf-8")
         self.assertIn("\nPLATFORMS ?= linux/amd64,linux/arm64\n", container)
         publish = container.split("\n_publish-container:")[1]
-        self.assertIn('--platform "$$platforms" --manifest', publish)
+        self.assertIn('--platform "$$platforms") --manifest', publish)
         self.assertIn("podman manifest push --all", publish)
         self.assertIn("multiarch-host", publish)
-        self.assertIn('podman push "$(IMAGE):$$tag"', publish)
         image = container.split("\nimage: ## ")[1].split("\nimage-ci:")[0]
         self.assertNotIn("--platform", image)
 
@@ -2050,7 +2049,7 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
     ):
         """id: R-71"""
         container = (self.PIPELINE / "container.mk").read_text(encoding="utf-8")
-        for variable in ("IMAGE_CONTEXT", "IMAGE_PREPARE", "PUBLISH_PREPARE"):
+        for variable in ("IMAGE_CONTEXT", "IMAGE_PREPARE"):
             self.assertRegex(container, rf"(?m)^{variable} \?= ")
         sdlc = (self.PIPELINE / "sdlc.mk").read_text(encoding="utf-8")
         self.assertIn("\ninclude $(SDLC_MK_DIR)container.mk\n", sdlc)

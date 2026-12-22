@@ -115,19 +115,27 @@ class WorkflowTemplate(unittest.TestCase):
         for name in ("build", "test", "docs"):
             self.assertIn("github.event_name == 'push'", if_line(self.jobs[name]))
 
-    def test_build_uploads_the_image_or_the_jar_only_for_a_run_that_publishes(self):
+    def test_build_uploads_dist_only_for_a_run_that_publishes(self):
         """id: R-94"""
         publish = " ".join(
             if_line(self.jobs["publish-container"]).replace(">-", "").split()
         )
-        build = self.jobs["build"]
-        for name in ("image", "jar"):
-            step = re.search(
-                rf"(?ms)^      - uses: actions/upload-artifact@v7\n((?:        .*\n)+?)          name: {name}\n",
-                build,
-            )
-            self.assertIsNotNone(step, name)
-            self.assertIn(f"        if: {publish}\n", step.group(1), name)
+        steps = re.split(r"(?m)^      - ", self.jobs["build"])
+        dist = [step for step in steps if "          name: dist\n" in step]
+        self.assertEqual(len(dist), 1)
+        self.assertIn(
+            f"if: >- ({publish}) && hashFiles('build/dist/**') != '' with:",
+            " ".join(dist[0].split()),
+        )
+        self.assertNotIn("build/image", self.text)
+
+    def test_publish_takes_dist_when_the_build_uploaded_it(self):
+        """id: R-126"""
+        job = " ".join(self.jobs["publish-container"].split())
+        self.assertIn(
+            "download-artifact@v8 with: pattern: dist merge-multiple: true path: build/dist",
+            job,
+        )
 
     def test_the_template_has_no_github_release_job(self):
         """id: R-202"""
@@ -189,7 +197,7 @@ class WorkflowTemplate(unittest.TestCase):
             "TOOL_IMAGE_TAR: /home/runner/.cache/ralfskills/tool-image.tar", env
         )
         self.assertNotIn("GRADLE_IMAGE_TAR", self.text)
-        plain = strip_blocks(self.text, "Node", "Deps", "Docs", "Gradle", "JAR")
+        plain = strip_blocks(self.text, "Node", "Deps", "Docs", "Gradle")
         for name in ("setup", "build", "test"):
             job = jobs(plain)[name]
             self.assertIn("name: Restore the tool image", job, name)
@@ -242,7 +250,7 @@ class WorkflowTemplate(unittest.TestCase):
 
     def test_the_template_with_every_optional_block_deleted_is_the_image_pipeline(self):
         """id: R-177"""
-        plain = strip_blocks(self.text, "Node", "Deps", "Docs", "Gradle", "JAR")
+        plain = strip_blocks(self.text, "Node", "Deps", "Docs", "Gradle")
         self.assertNotIn("name: deps", plain)
         self.assertNotIn("- run: make docs", plain)
         self.assertIn("make skills-update-ci", plain)

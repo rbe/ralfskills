@@ -9,7 +9,6 @@ Allowed, when the project differs in fact:
 - No `docs` job when there is nothing to render. The Docs blocks of the template are optional.
 - The job `skills-update`, its `schedule` trigger, its step `run: make skills-update-ci`, its permissions, and its use of the optional secret `SKILLS_TOKEN` are part of the template, so they are no divergence. `references/workflow.md` states them. The job `skills-merge` with its step `run: make skills-merge-ci` is part of the template too. No job other than `skills-merge` holds the permissions of `skills-update`.
 - No `publish-container` for a library.
-- In a Gradle project, `publish-container` may build the image from the tested JAR, and the workflow then passes no image tar.
 - Extra laptop targets, such as `dev` and `verify`, that no job calls.
 - `.github/workflows/publish-client.yml`, from `templates/publish-client.yml`, when the project has `client/package.json`. Its `run:` steps and its tag trigger `client-v*` are no failure.
 

@@ -267,10 +267,13 @@ class LocalTags(ContainerCase):
         """id: R-198"""
         result = self.make("LOCAL_IMAGE = localhost/mine:dev\n", "", "-n", "image-ci")
         self.assertIn('podman run --rm --quiet "localhost/mine:dev"', result.stdout)
-        self.assertIn(
-            'podman save -q -o "build/image/app-image.tar" "localhost/mine:dev"',
-            result.stdout,
-        )
+
+    def test_image_ci_saves_no_image_tar(self):
+        """id: R-94"""
+        result = self.make("", "", "-n", "image-ci")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("podman save", result.stdout)
+        self.assertNotIn("build/image/", result.stdout)
 
     def test_run_in_the_foreground_runs_the_local_image(self):
         """id: R-198"""
@@ -300,13 +303,23 @@ class LocalTags(ContainerCase):
         shown = support.run_make(self.root, *names, "show", env=env)
         self.assertEqual(shown.stdout.strip(), "ghcr.io/rbe/exampleapp")
 
-    def test_publish_tags_the_local_image_with_the_registry_name(self):
-        """id: R-198"""
-        container = (ROOT / "skills" / "r-github-pipeline" / "container.mk").read_text(
-            encoding="utf-8"
-        )
-        self.assertIn('podman tag "$(LOCAL_IMAGE)" "$(IMAGE):$$tag"', container)
-        self.assertNotIn("CI_IMAGE", container)
+    def test_publish_builds_a_manifest_for_one_platform_or_more(self):
+        """id: R-126"""
+        for before, platform in (
+            ("", '--platform "$platforms" --manifest'),
+            ("PLATFORMS =\n", " --manifest"),
+        ):
+            with self.subTest(before=before):
+                (self.root / "Makefile").unlink(missing_ok=True)
+                result = self.make(before, "", "-n", "_publish-container")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(platform, result.stdout)
+                self.assertEqual("--platform" in result.stdout, not before)
+                self.assertIn(
+                    'podman manifest push --all "$manifest" "ghcr.io/o/app:$tag"',
+                    result.stdout,
+                )
+                self.assertNotIn("podman tag", result.stdout)
 
 
 class InstallLauncher(ContainerCase):
@@ -797,7 +810,8 @@ class ImageFromDist(ContainerCase):
         publish = self.make(
             "IMAGE_FROM_DIST = 1\nPLATFORMS =\n", "", "-n", "_publish-container"
         )
-        self.assertRegex(publish.stdout, r"make --no-print-directory image\b")
+        self.assertIn('-f "build/image-context/Containerfile"', publish.stdout)
+        self.assertIn('"build/image-context"', publish.stdout)
 
     def test_a_variable_of_the_project_wins(self):
         """id: R-2026-12-22-s6z"""

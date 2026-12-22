@@ -16,10 +16,10 @@
 # build and test load that tar. Those steps are plain steps, outside the
 # optional blocks.
 # The image holds the tested build output, not a second build of the
-# source. A project whose make build writes that output to build/dist, such
-# as a JAR or a binary for each platform, keeps the JAR blocks: build
-# uploads build/dist, and publish-container builds the image from it. With
-# the JAR blocks deleted, build hands the image tar to publish-container.
+# source. make build writes that output to build/dist, such as a JAR or a
+# binary for each platform. build uploads build/dist, and publish-container
+# builds the image from it. Without build/dist, the image copies files of
+# the repository, and build uploads nothing.
 # There is no release job: delivery is the container image.
 # A repository that renders docs keeps the Docs blocks: the docs job runs
 # `make docs` beside build and test and uploads build/docs. Without them
@@ -33,9 +33,9 @@
 # a push to the default branch only when the repository variable
 # AUTO_PUBLISH is true. A tag push does not start a run; after tagging
 # vX.Y.Z, dispatch publish-container. Any other branch skips it.
-# build uploads the image tar or build/dist only for a run that publishes,
-# with the same condition. Any other run uploads neither, so a push stores
-# no image and no JAR in the Actions artifacts.
+# build uploads build/dist only for a run that publishes, with the same
+# condition. Any other run uploads nothing, so a push stores no build
+# output in the Actions artifacts.
 # A default-branch publish tags <X.Y.Z>-<run> and latest, then keeps that
 # run and the next-lower run on the same line. A manual publish from any
 # other ref tags the version only: it does not move latest and cleanup
@@ -227,27 +227,14 @@ jobs:
       - run: make build
         env:
           DEPS_TOKEN: ${{ secrets.DEPS_TOKEN }}
-      # Image: keep when publish-container pushes the image tar of make build.
-      # Delete it when the JAR blocks stay.
       - uses: actions/upload-artifact@v7
-        if: (github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && vars.AUTO_PUBLISH == 'true') || inputs.job == 'publish-container'
+        if: >-
+          ((github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && vars.AUTO_PUBLISH == 'true') ||
+          inputs.job == 'publish-container') && hashFiles('build/dist/**') != ''
         with:
-          name: image
-          path: build/image
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 1
-      # End of Image.
-      # JAR: keep when publish builds the image from the tested build
-      # output in build/dist. Delete it when the Image block stays.
-      - uses: actions/upload-artifact@v7
-        if: (github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && vars.AUTO_PUBLISH == 'true') || inputs.job == 'publish-container'
-        with:
-          name: jar
+          name: dist
           path: build/dist
-          if-no-files-found: error
           retention-days: 1
-      # End of JAR.
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -361,18 +348,12 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
-      # Image: keep with the Image block of the build job.
+      # pattern, not name: a build without build/dist uploaded no artifact.
       - uses: actions/download-artifact@v8
         with:
-          name: image
-          path: build/image
-      # End of Image.
-      # JAR: keep with the JAR block of the build job.
-      - uses: actions/download-artifact@v8
-        with:
-          name: jar
+          pattern: dist
+          merge-multiple: true
           path: build/dist
-      # End of JAR.
       - run: make login
         env:
           REGISTRY_USER: ${{ github.actor }}
