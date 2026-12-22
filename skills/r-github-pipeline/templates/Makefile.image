@@ -27,14 +27,9 @@
 
 # ---- Part 1: above the include ----
 
-IMAGE ?= ghcr.io/$(OWNER)/$(NAME)
-PACKAGE ?= $(OWNER)/$(NAME)
 # OWNER = <github owner>
 # NAME = <image name>
-KEEP_VERSIONS ?= 2
 PUBLISH_IMAGE = 1
-SDLC_JOBS = setup build test publish-container
-SDLC_CI = setup build editorconfig format lint test integration coverage report
 
 # language: the build argument the Containerfile reads. The Go and Gradle
 # Containerfiles need none for a compiler, because they compile nothing.
@@ -127,24 +122,19 @@ BUILD_CMD = set -eu; \
 
 # Gradle JAR: keep for a project on r-jvm. It follows the rule of the
 # block "Image from the tested build output": make build writes the
-# tested JAR to build/dist, and IMAGE_PREPARE copies it to app.jar in
-# build/image-context. No Gradle runs in the image. Delete the
-# BUILD_CMD += line above.
+# tested JAR to build/dist, and the Containerfile copies it from dist/.
+# No Gradle runs in the image. Delete the BUILD_CMD += line above.
 JRE_IMAGE ?= docker.io/library/eclipse-temurin:25-jre
 JAR_GLOB ?= build/libs/$(NAME)-*.jar
 BUILD_CMD = set -eu; \
 	$(GRADLE) assemble; \
 	jars=$$(ls $(JAR_GLOB) 2>/dev/null | grep -v -- '-original.jar$$' || true); \
 	test "$$(printf '%s\n' "$$jars" | grep -c .)" -eq 1; \
-	mkdir -p build/dist build/summaries; \
+	rm -rf build/dist; \
+	mkdir -p build/dist; \
 	cp "$$jars" build/dist/$(NAME).jar; \
-	printf '\# build\n\nJAR build/dist/%s.jar\n' "$(NAME)" > build/summaries/build.md
+	$(THIS_MAKE) --no-print-directory image-ci
 IMAGE_BUILD_ARGS = --build-arg JRE_IMAGE=$(JRE_IMAGE)
-IMAGE_PREPARE = test -f build/dist/$(NAME).jar; \
-	rm -rf build/image-context; \
-	mkdir -p build/image-context; \
-	cp build/dist/$(NAME).jar build/image-context/app.jar; \
-	cp Containerfile build/image-context/Containerfile
 # End of Gradle JAR.
 
 # ---- Part 2: after the includes of sdlc.mk and the language file ----

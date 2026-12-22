@@ -1930,7 +1930,7 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
         self.assertTrue(gh.endswith("$(GH_IMAGE)"))
         self.assertIn("\ngh-image: ## ", gh_mk)
         self.assertEqual(host_calls(self.PIPELINE / "gh.mk"), [])
-        self.assertEqual(sdlc.count("$(GH) api"), 17)
+        self.assertEqual(sdlc.count("$(GH) api"), 15)
         self.assertEqual(gh_mk.count("$(GH) api"), 2)
         self.assertEqual(host_calls(self.PIPELINE / "sdlc.mk"), [])
         for target in (
@@ -2018,27 +2018,19 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
                 found.append(str(path))
         self.assertEqual(found, [])
 
-    def test_the_summary_of_a_pipeline_command_writes_a_hash_as_backslash_hash(self):
+    def test_the_summary_of_a_command_variable_writes_a_hash_as_backslash_hash(self):
         """id: R-71"""
-        sources = (
-            self.PIPELINE / "templates" / "Makefile.image",
-            self.PIPELINE.parent / "r-node" / "node.mk",
-        )
-        text = "\n".join(path.read_text(encoding="utf-8") for path in sources)
-        lines = [
-            line
-            for line in text.splitlines()
-            if re.search(r"> build/summaries/(setup|build|test|docs)\.md", line)
-        ]
-        self.assertGreaterEqual(len(lines), 2)
-        for line in lines:
-            self.assertIn("printf '\\# ", line, line)
+        contract = (self.SETUP / "contract.mk").read_text(encoding="utf-8")
+        lines = [x for x in contract.splitlines() if "> build/summaries/docs.md" in x]
+        self.assertEqual(len(lines), 1)
+        self.assertIn("printf '\\# ", lines[0])
 
     def test_the_empty_command_check_of_the_contract_is_made_by_make(self):
         """id: R-71"""
         contract = (self.SETUP / "contract.mk").read_text(encoding="utf-8")
+        self.assertIn("ifeq ($(strip $(value DOCS_CMD)),)", contract)
+        self.assertIn("\nCONTRACT_CMD = $(if $(strip $(value $(2))),$($(2)),", contract)
         for variable in ("SETUP_CMD", "BUILD_CMD", "DOCS_CMD"):
-            self.assertIn(f"ifeq ($(strip $(value {variable})),)", contract)
             self.assertNotIn(f'-z "$({variable})"', contract)
 
     def test_publish_container_pushes_one_manifest_for_two_platforms(self):
@@ -2067,7 +2059,8 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
             encoding="utf-8"
         )
         self.assertRegex(gradle, r"(?m)^IMAGE_FROM_DIST = 1$")
-        self.assertRegex(gradle, r"(?m)^IMAGE_PREPARE = ")
+        # The template keeps the IMAGE_PREPARE of IMAGE_FROM_DIST.
+        self.assertNotRegex(gradle, r"(?m)^IMAGE_PREPARE\b")
         node = (self.PIPELINE / "templates" / "Makefile.image").read_text(
             encoding="utf-8"
         )
@@ -2417,9 +2410,12 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
         self.assertRegex(node, r"(?m)^SMOKE_NEEDLE \?= ok$")
         container = (self.PIPELINE / "container.mk").read_text(encoding="utf-8")
         smoke = container.split("\ndefine SMOKE_HTTP_CMD\n")[1].split("\nendef")[0]
-        self.assertIn('"https://127.0.0.1:$(PORT)$(SMOKE_PATH)"', smoke)
-        self.assertIn("grep -qF '$(SMOKE_NEEDLE)'", smoke)
-        self.assertIn('"https://127.0.0.1:$(PORT)/"', smoke)
+        wait = container.split("\ndefine HTTP_WAIT\n")[1].split("\nendef")[0]
+        self.assertIn('"https://127.0.0.1:$(PORT)$(2)"', container)
+        self.assertIn("$(call HTTP_GET,$(1),$(SMOKE_PATH))", wait)
+        self.assertIn("grep -qF '$(SMOKE_NEEDLE)'", wait)
+        self.assertIn('$(call HTTP_WAIT,--network "container:$$name")', smoke)
+        self.assertIn('$(call HTTP_GET,--network "container:$$name",/)', smoke)
         self.assertIn("grep -qF '$(SMOKE_PAGE_NEEDLE)'", smoke)
         self.assertIn("[ -n '$(SMOKE_PAGE_NEEDLE)' ]", smoke)
         self.assertLess(
@@ -2551,7 +2547,9 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
         contract = (ROOT / "skills/r-project-setup/contract.mk").read_text(
             encoding="utf-8"
         )
-        self.assertIn("\t$(CHANGE_DIFF)\n\t$(COVERAGE_CMD)\n", contract)
+        self.assertIn(
+            "\t$(CHANGE_DIFF)\n\t$(call CONTRACT_CMD,coverage,COVERAGE_CMD,", contract
+        )
         paths = list(ROOT.glob("skills/*/templates/Makefile.*"))
         paths.append(ROOT / "Makefile")
         for path in paths:
@@ -2604,9 +2602,9 @@ class MakeAndPodmanInterfaceTest(unittest.TestCase):
         self.assertTrue(status.endswith(" >&2; exit 1; fi"))
         opened = gh_mk.split("\npull-request: ## ")[1].split("\n\n")[0]
         self.assertIn("$(SDLC_BRANCH)", opened)
-        self.assertIn('$(GH) api "repos/$$repo/pulls?head=', opened)
+        self.assertIn("$(call SDLC_OPEN_PULL,$(DEFAULT_BRANCH))", opened)
         self.assertIn('$(GH) api -X POST "repos/$$repo/pulls"', opened)
-        self.assertLess(opened.index("pulls?head="), opened.index("-X POST"))
+        self.assertLess(opened.index("SDLC_OPEN_PULL"), opened.index("-X POST"))
         self.assertLess(opened.index("exit 0"), opened.index("-X POST"))
         merge = sdlc.split("\npull-request-merge: ## ")[1].split("\n\n")[0]
         counts = sdlc.split("define SDLC_CHECK_COUNTS\n")[1].split("\nendef")[0]

@@ -207,18 +207,28 @@ POD_TEST_IMAGE ?= $(LOCAL_IMAGE)
 POD_TEST_ARGS ?=
 POD_TEST_POD ?= $(NAME)-test-pod
 
+# $(call HTTP_GET,network,path) reads a path of the server at PORT with
+# curl. network holds the podman arguments that reach the server.
+HTTP_GET = podman run --rm --quiet $(1) $(CURL_IMAGE) -fsSk "https://127.0.0.1:$(PORT)$(2)" 2>/dev/null
+# $(call HTTP_WAIT,network) reads SMOKE_PATH until the answer holds
+# SMOKE_NEEDLE, at most 30 times. It sets ok to 1, or to 0 when no answer
+# held it.
+define HTTP_WAIT
+ok=0; i=0; \
+while [ "$$i" -lt 30 ]; do \
+  if $(call HTTP_GET,$(1),$(SMOKE_PATH)) | grep -qF '$(SMOKE_NEEDLE)'; then ok=1; break; fi; \
+  i=$$((i + 1)); sleep 1; \
+done
+endef
+
 # The HTTP smoke check. curl runs in the network of the smoke container.
 # SMOKE_CMD is recursive, so SMOKE_PATH may be set after this include.
 define SMOKE_HTTP_CMD
 name=$(NAME)-smoke; \
 podman rm -f "$$name" >/dev/null 2>&1 || true; \
 podman run -d --quiet --name "$$name" -e PORT=$(PORT) $(SMOKE_RUN_ARGS) "$(LOCAL_IMAGE)" >/dev/null; \
-ok=0; i=0; \
-while [ "$$i" -lt 30 ]; do \
-  if podman run --rm --quiet --network "container:$$name" $(CURL_IMAGE) -fsSk "https://127.0.0.1:$(PORT)$(SMOKE_PATH)" 2>/dev/null | grep -qF '$(SMOKE_NEEDLE)'; then ok=1; break; fi; \
-  i=$$((i + 1)); sleep 1; \
-done; \
-if [ "$$ok" = 1 ] && [ -n '$(SMOKE_PAGE_NEEDLE)' ] && ! podman run --rm --quiet --network "container:$$name" $(CURL_IMAGE) -fsSk "https://127.0.0.1:$(PORT)/" 2>/dev/null | grep -qF '$(SMOKE_PAGE_NEEDLE)'; then ok=0; printf '%s\n' 'smoke: the page / lacks SMOKE_PAGE_NEEDLE' >&2; fi; \
+$(call HTTP_WAIT,--network "container:$$name"); \
+if [ "$$ok" = 1 ] && [ -n '$(SMOKE_PAGE_NEEDLE)' ] && ! $(call HTTP_GET,--network "container:$$name",/) | grep -qF '$(SMOKE_PAGE_NEEDLE)'; then ok=0; printf '%s\n' 'smoke: the page / lacks SMOKE_PAGE_NEEDLE' >&2; fi; \
 if [ "$$ok" != 1 ]; then podman logs "$$name" >&2 || true; fi; \
 podman rm -f "$$name" >/dev/null 2>&1 || true; \
 test "$$ok" = 1
@@ -240,11 +250,7 @@ done
 endef
 # Waits until the image in the pod answers SMOKE_PATH with SMOKE_NEEDLE.
 define POD_TEST_WAIT
-ok=0; i=0; \
-while [ "$$i" -lt 30 ]; do \
-  if podman run --rm --quiet --pod "$(POD)" $(CURL_IMAGE) -fsSk "https://127.0.0.1:$(PORT)$(SMOKE_PATH)" 2>/dev/null | grep -qF '$(SMOKE_NEEDLE)'; then ok=1; break; fi; \
-  i=$$((i + 1)); sleep 1; \
-done; \
+$(call HTTP_WAIT,--pod "$(POD)"); \
 if [ "$$ok" != 1 ]; then podman logs "$(POD)-$(NAME)" >&2 || true; printf '%s\n' "pod-test: the image did not answer $(SMOKE_PATH)" >&2; exit 1; fi
 endef
 SMOKE_CMD ?= $(if $(strip $(SMOKE_PATH)),$(SMOKE_HTTP_CMD),podman run --rm --quiet "$(LOCAL_IMAGE)" $(SMOKE_ARGS))
@@ -296,10 +302,10 @@ image-ci: ## Build the image, run the smoke check, save the image tar
 	mkdir -p build/image build/summaries; \
 	rm -f "build/image/$(NAME)-image.tar"; \
 	podman save -q -o "build/image/$(NAME)-image.tar" "$(LOCAL_IMAGE)"; \
-	printf '# build\n\nImage %s saved.\n' "$(LOCAL_IMAGE)" > build/summaries/build.md
+	printf 'Image %s saved.\n' "$(LOCAL_IMAGE)" > build/summaries/build.md
 
 publish-container: ## Match CI: push the version, and latest on the default branch
-	@$(call SDLC_LOG,publish-container,_publish-container)
+	@$(call LOG_RUN,publish-container,_publish-container)
 
 # help-group: Delivery
 multiarch-host: ## Make the host able to build the foreign platforms of PLATFORMS
@@ -357,7 +363,7 @@ _publish-container:
 	  else podman tag "$(LOCAL_IMAGE)" "$(IMAGE):$$tag"; podman push "$(IMAGE):$$tag"; fi; \
 	done; \
 	shown=$$(printf '%s\n' "$$tags" | sed 's/^/- /'); \
-	printf '# publish-container\n\nStatus: pushed\nImage: %s\nPlatforms: %s\nTags:\n%s\n' "$(IMAGE)" "$${platforms:-native}" "$$shown" > build/summaries/publish-container.md
+	printf 'Image: %s\nPlatforms: %s\nTags:\n%s\n' "$(IMAGE)" "$${platforms:-native}" "$$shown" > build/summaries/publish-container.md
 
 # pod-test starts the image and the members of POD_MEMBERS_CMD in the pod
 # POD_TEST_POD, waits for SMOKE_PATH when it is set, and runs POD_TEST_CMD

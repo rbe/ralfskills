@@ -100,7 +100,7 @@ NODE_SETUP ?= $(NODE_INSTALL) \
 	&& if [ -n "$${CI:-}" ]; then \
 	  mkdir -p build/deps build/summaries $(NODE_DIR)/node_modules \
 	  && tar -cf $(NODE_MODULES_TAR) -C $(NODE_DIR) node_modules \
-	  && printf '\# setup\n\nNode %s. Dependencies packed.\n' "$(NODE_VERSION)" > build/summaries/setup.md; \
+	  && printf 'Node %s. Dependencies packed.\n' "$(NODE_VERSION)" > build/summaries/setup.md; \
 	fi
 
 # The default of test-changed for a project that runs Vitest: Vitest
