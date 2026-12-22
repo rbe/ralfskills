@@ -54,7 +54,6 @@ class WorkflowTemplate(unittest.TestCase):
             "contents: write",
             "pull-requests: write",
             "actions: write",
-            "checks: read",
         ):
             self.assertIn(f"      {permission}\n", job)
         self.assertIn(
@@ -62,7 +61,6 @@ class WorkflowTemplate(unittest.TestCase):
             job,
         )
         self.assertIn("      - run: make skills-update-ci\n", job)
-        self.assertIn("SKILLS_AUTO_MERGE: ${{ vars.SKILLS_AUTO_MERGE }}", job)
         self.assertNotIn("needs:", job)
 
     def test_the_update_job_hands_the_optional_skills_token_to_checkout_and_make(self):
@@ -71,12 +69,13 @@ class WorkflowTemplate(unittest.TestCase):
         self.assertIn("token: ${{ secrets.SKILLS_TOKEN || github.token }}", job)
         self.assertIn("GH_TOKEN: ${{ secrets.SKILLS_TOKEN || github.token }}", job)
         self.assertIn("SKILLS_TOKEN_SET: ${{ secrets.SKILLS_TOKEN != '' }}", job)
-        self.assertIn("CHECKS_TOKEN: ${{ github.token }}", job)
 
     def test_the_merge_job_runs_after_report_on_an_update_branch_only(self):
         """id: R-2026-12-14-2n9"""
         job = self.jobs["skills-merge"]
-        self.assertIn("    needs: report\n", job)
+        # The merge job needs every job of the pipeline, for JOB_RESULTS.
+        needs = re.findall(r"(?m)^      - ([a-z-]+)$", job)
+        self.assertEqual(set(needs), set(self.jobs) - {"skills-update", "skills-merge"})
         condition = " ".join(if_line(job).replace(">-", "").split())
         self.assertTrue(condition.startswith("!cancelled() && "), condition)
         self.assertIn("startsWith(github.ref_name, 'ralfskills-v')", condition)
@@ -88,11 +87,10 @@ class WorkflowTemplate(unittest.TestCase):
             "contents: write",
             "pull-requests: write",
             "actions: write",
-            "checks: read",
         ):
             self.assertIn(f"      {permission}\n", job)
         self.assertIn("      - run: make skills-merge-ci\n", job)
-        self.assertIn("CHECK_SKIP: skills-merge", job)
+        self.assertIn("JOB_RESULTS: ${{ join(needs.*.result, ' ') }}", job)
         self.assertIn("GH_TOKEN: ${{ secrets.SKILLS_TOKEN || github.token }}", job)
         self.assertIn("SKILLS_AUTO_MERGE: ${{ vars.SKILLS_AUTO_MERGE }}", job)
 

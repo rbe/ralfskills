@@ -27,7 +27,7 @@
 # skills-update runs make skills-update-ci every night and on
 # workflow_dispatch with the job skills-update. It keeps the pin of
 # rbe/ralfskills in apm.yml on the newest tag. references/workflow.md of
-# r-github-pipeline states its rules, SKILLS_TOKEN, and CHECKS_TOKEN.
+# r-github-pipeline states its rules and SKILLS_TOKEN.
 # publish-container runs when workflow_dispatch selects it: a human
 # starts it, so a large image stays inside the GitHub quotas. It runs on
 # a push to the default branch only when the repository variable
@@ -386,7 +386,6 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
-      checks: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -396,8 +395,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.SKILLS_TOKEN || github.token }}
           SKILLS_TOKEN_SET: ${{ secrets.SKILLS_TOKEN != '' }}
-          CHECKS_TOKEN: ${{ github.token }}
-          SKILLS_AUTO_MERGE: ${{ vars.SKILLS_AUTO_MERGE }}
 
   report:
     needs:
@@ -436,13 +433,22 @@ jobs:
           retention-days: 14
 
   # The merge of a RalfSkills update pull request at the end of its own
-  # CI run. It runs only on a branch ralfskills-vX.Y.Z, after report
-  # passed, and merges when every other check of the head passed.
+  # CI run, and the only place that merges it. It runs only on a branch
+  # ralfskills-vX.Y.Z, after report passed. It needs every job before it,
+  # because make skills-merge-ci reads their results from JOB_RESULTS.
   # !cancelled() is needed: without a status function, GitHub adds
   # success(), which is false when a job before report was skipped, such
   # as publish-container.
   skills-merge:
-    needs: report
+    needs:
+      - setup
+      - build
+      - test
+      # Docs: keep with the Docs block of the docs job.
+      - docs
+      # End of Docs.
+      - publish-container
+      - report
     if: >-
       !cancelled() && startsWith(github.ref_name, 'ralfskills-v') && needs.report.result == 'success' &&
       (github.event_name == 'push' || inputs.job == 'report')
@@ -451,13 +457,11 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
-      checks: read
     steps:
       - uses: actions/checkout@v7
       - run: make skills-merge-ci
         env:
           GH_TOKEN: ${{ secrets.SKILLS_TOKEN || github.token }}
           SKILLS_TOKEN_SET: ${{ secrets.SKILLS_TOKEN != '' }}
-          CHECKS_TOKEN: ${{ github.token }}
           SKILLS_AUTO_MERGE: ${{ vars.SKILLS_AUTO_MERGE }}
-          CHECK_SKIP: skills-merge
+          JOB_RESULTS: ${{ join(needs.*.result, ' ') }}

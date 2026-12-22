@@ -200,13 +200,10 @@ endef
 # $sha in $repo, those not completed, and those completed with a result
 # other than success, skipped, or neutral. Only the newest run of each
 # check name counts, so a new run replaces a failed run of the same job.
-# CHECKS_TOKEN, when set, reads the check runs in place of GH_TOKEN: a
-# fine-grained token has no Checks permission, so the workflow passes its
-# own token with checks: read. CHECK_SKIP names one check that does not
-# count: the job that runs the count itself. Needs $repo, $sha, and tab.
+# Needs $repo, $sha, and tab.
 define SDLC_CHECK_COUNTS
-raw=$$(GH_TOKEN="$${CHECKS_TOKEN:-$${GH_TOKEN:-}}" $(GH) api --paginate "repos/$$repo/commits/$$sha/check-runs?per_page=100" --jq '.check_runs[] | [.name, (.started_at // ""), .status, (.conclusion // "")] | @tsv'); \
-counts=$$(printf '%s\n' "$$raw" | sort -t "$$tab" -k1,1 -k2,2r | awk -F "$$tab" -v skip="$${CHECK_SKIP:-}" 'NF && $$1 != skip && !seen[$$1]++ { t++; if ($$3 != "completed") p++; else if ($$4 != "success" && $$4 != "skipped" && $$4 != "neutral") f++ } END { print t + 0, p + 0, f + 0 }'); \
+raw=$$($(GH) api --paginate "repos/$$repo/commits/$$sha/check-runs?per_page=100" --jq '.check_runs[] | [.name, (.started_at // ""), .status, (.conclusion // "")] | @tsv'); \
+counts=$$(printf '%s\n' "$$raw" | sort -t "$$tab" -k1,1 -k2,2r | awk -F "$$tab" 'NF && !seen[$$1]++ { t++; if ($$3 != "completed") p++; else if ($$4 != "success" && $$4 != "skipped" && $$4 != "neutral") f++ } END { print t + 0, p + 0, f + 0 }'); \
 set -- $$counts; total=$$1; pending=$$2; failed=$$3
 endef
 
@@ -352,39 +349,48 @@ pull-request-merge: ## Merge the pull request of this branch when its checks pas
 	if [ "$$failed" -gt 0 ] || [ "$$pending" -gt 0 ]; then echo "pull-request-merge: the checks of pull request $$number did not pass. Nothing merged." >&2; exit 1; fi; \
 	$(GH) api -X PUT "repos/$$repo/pulls/$$number/merge" -f merge_method=merge -f sha="$$sha" --jq .message
 
-# skills-update-ci is the nightly update of the skills (R-175, R-183).
-# If an update pull request is open, SKILLS_UPDATE_MERGE merges it when
-# its checks passed. Else SKILLS_UPDATE_OPEN opens one for a new tag.
-# references/makefile.md of this skill states the rules in full.
+# skills-update-ci is the nightly update of the skills (R-175, R-183). It
+# opens a pull request for a new tag. It merges nothing: skills-merge-ci
+# does that. references/makefile.md of this skill states the rules in full.
 # help-group: Delivery
-skills-update-ci: ## Match CI: merge the open RalfSkills update pull request when its checks passed, else open one for a new tag
+skills-update-ci: ## Match CI: open a RalfSkills update pull request for a new tag, unless one is open
 	@set -eu; \
 	def="$${SDLC_DEFAULT_BRANCH:-$(DEFAULT_BRANCH)}"; \
 	current=$$(git rev-parse --abbrev-ref HEAD); \
 	if [ "$$current" != "$$def" ]; then echo "skills-update-ci: the branch is '$$current'. The target runs on the default branch $$def only. Nothing changed."; exit 0; fi; \
 	$(SDLC_GH_REPO); \
 	$(THIS_MAKE) --no-print-directory gh-image; \
-	tab=$$(printf '\t'); \
-	row=$$($(GH) api "repos/$$repo/pulls?state=open&per_page=100" --jq '[.[] | select(.head.ref | startswith("ralfskills-v"))] | .[0] | select(. != null) | [(.number | tostring), .head.sha, .head.ref, ((.body // "") | contains("workflow-sync: pending") | tostring)] | @tsv'); \
-	if [ -n "$$row" ]; then $(SKILLS_UPDATE_MERGE); else $(SKILLS_UPDATE_OPEN); fi
+	open=$$($(GH) api "repos/$$repo/pulls?state=open&per_page=100" --jq '[.[] | select(.head.ref | startswith("ralfskills-v"))] | .[0].html_url // empty'); \
+	if [ -n "$$open" ]; then echo "skills-update-ci: $$open is open. It merges at the end of its own CI run, or it waits for a human. Nothing changed."; exit 0; fi; \
+	$(SKILLS_UPDATE_OPEN)
 
-# skills-merge-ci runs in the job skills-merge, at the end of the CI run
-# of a branch ralfskills-vX.Y.Z (R-2026-12-14-2n9). It merges the update
-# pull request of that branch with SKILLS_UPDATE_MERGE as soon as its own
-# CI passed, so the merge does not wait for the next scheduled run.
-# CHECK_SKIP=skills-merge keeps the running job out of the count.
+# skills-merge-ci is the only merge of an update pull request. It runs in
+# the job skills-merge, at the end of the CI run of a branch
+# ralfskills-vX.Y.Z (R-2026-12-14-2n9). JOB_RESULTS holds the results of
+# the jobs before it, separated by spaces, so the target asks GitHub for no
+# check runs. It merges only the commit that this run tested (GITHUB_SHA).
 # help-group: Delivery
-skills-merge-ci: ## Match CI: merge the RalfSkills update pull request of this branch when its checks passed
+skills-merge-ci: ## Match CI: merge the RalfSkills update pull request of this branch when the jobs of its run passed
 	@set -eu; \
+	stay() { echo "skills-merge-ci: $$1 Nothing merged."; exit 0; }; \
 	def="$${SDLC_DEFAULT_BRANCH:-$(DEFAULT_BRANCH)}"; \
 	branch="$${GITHUB_REF_NAME:-$$(git rev-parse --abbrev-ref HEAD)}"; \
-	case "$$branch" in ralfskills-v*) ;; *) echo "skills-merge-ci: the branch '$$branch' is no RalfSkills update branch. Nothing merged."; exit 0 ;; esac; \
+	sha="$${GITHUB_SHA:-$$(git rev-parse HEAD)}"; \
+	case "$$branch" in ralfskills-v*) ;; *) stay "the branch '$$branch' is no RalfSkills update branch." ;; esac; \
+	if [ "$${SKILLS_AUTO_MERGE:-}" = false ]; then stay "$$branch waits for a human, because SKILLS_AUTO_MERGE is false."; fi; \
+	if [ -z "$${JOB_RESULTS:-}" ]; then stay "JOB_RESULTS is empty, so the workflow is older than the skills. Run make workflow-sync."; fi; \
+	for result in $$JOB_RESULTS; do \
+	  case "$$result" in success|skipped) ;; *) stay "a job of this run ended with $$result, so $$branch waits for a human." ;; esac; \
+	done; \
 	$(SDLC_GH_REPO); \
 	$(THIS_MAKE) --no-print-directory gh-image; \
 	tab=$$(printf '\t'); \
-	row=$$($(call SDLC_OPEN_PULL,$$def) --jq '.[0] | select(. != null) | [(.number | tostring), .head.sha, .head.ref, ((.body // "") | contains("workflow-sync: pending") | tostring)] | @tsv'); \
-	if [ -z "$$row" ]; then echo "skills-merge-ci: no open pull request from $$branch. Nothing merged."; exit 0; fi; \
-	$(SKILLS_UPDATE_MERGE)
+	row=$$($(call SDLC_OPEN_PULL,$$def) --jq '.[0] | select(. != null) | [(.number | tostring), ((.body // "") | contains("workflow-sync: pending") | tostring)] | @tsv'); \
+	if [ -z "$$row" ]; then stay "no open pull request from $$branch."; fi; \
+	$(SDLC_SPLIT_ROW); number=$$1; \
+	if [ "$$2" = true ]; then stay "pull request $$number waits for a human, because its workflow files need make workflow-sync."; fi; \
+	$(GH) api -X PUT "repos/$$repo/pulls/$$number/merge" -f merge_method=merge -f sha="$$sha" --jq .message; \
+	$(call SKILLS_UPDATE_START_CI,$$def,merged pull request $$number ($$branch))
 
 # $(call SKILLS_UPDATE_START_CI,ref,what). A push or a merge made with
 # SKILLS_TOKEN starts a normal CI run. One made with the token of the
@@ -392,26 +398,11 @@ skills-merge-ci: ## Match CI: merge the RalfSkills update pull request of this b
 # the job report. Needs $repo.
 define SKILLS_UPDATE_START_CI
 if [ "$${SKILLS_TOKEN_SET:-}" = true ]; then \
-  echo "skills-update-ci: $(2). The push or merge with SKILLS_TOKEN starts CI on $(1)."; \
+  echo "$@: $(2). The push or merge with SKILLS_TOKEN starts CI on $(1)."; \
 else \
   $(GH) api -X POST "repos/$$repo/actions/workflows/ci.yml/dispatches" -f ref="$(1)" -f 'inputs[job]=report'; \
-  echo "skills-update-ci: $(2) and started CI on $(1)."; \
+  echo "$@: $(2) and started CI on $(1)."; \
 fi
-endef
-
-# Merges the open update pull request of $row when every check passed,
-# SKILLS_AUTO_MERGE is not false, and the body has no `workflow-sync:
-# pending`. Else it says why the pull request waits.
-define SKILLS_UPDATE_MERGE
-$(SDLC_SPLIT_ROW); number=$${1:-}; sha=$${2:-}; head=$${3:-}; pending_workflow=$${4:-}; \
-if [ "$${SKILLS_AUTO_MERGE:-}" = false ]; then echo "skills-update-ci: pull request $$number ($$head) waits for a human, because SKILLS_AUTO_MERGE is false. Nothing merged."; exit 0; fi; \
-if [ "$$pending_workflow" = true ]; then echo "skills-update-ci: pull request $$number ($$head) waits for a human, because its workflow files need make workflow-sync. Nothing merged."; exit 0; fi; \
-$(SDLC_CHECK_COUNTS); \
-if [ "$$total" -eq 0 ]; then echo "skills-update-ci: pull request $$number ($$head) has no checks yet. Nothing merged."; exit 0; fi; \
-if [ "$$failed" -gt 0 ]; then echo "skills-update-ci: $$failed check(s) of pull request $$number ($$head) failed. It waits for a human. Nothing merged."; exit 0; fi; \
-if [ "$$pending" -gt 0 ]; then echo "skills-update-ci: $$pending check(s) of pull request $$number ($$head) still run. Nothing merged."; exit 0; fi; \
-$(GH) api -X PUT "repos/$$repo/pulls/$$number/merge" -f merge_method=merge -f sha="$$sha" --jq .message; \
-$(call SKILLS_UPDATE_START_CI,$$def,merged pull request $$number ($$head))
 endef
 
 # Runs skills-bump. A new tag gets the branch ralfskills-vX.Y.Z,
@@ -429,7 +420,7 @@ branch="ralfskills-$$after"; \
 git checkout -b "$$branch"; \
 base=$$(git rev-parse HEAD); \
 sync=0; $(THIS_MAKE) --no-print-directory workflow-sync || sync=$$?; \
-body="The pin of rbe/ralfskills in apm.yml moved from $$before to $$after. make skills-update-ci opened this pull request. It merges when all checks pass, unless the repository variable SKILLS_AUTO_MERGE is false."; \
+body="The pin of rbe/ralfskills in apm.yml moved from $$before to $$after. make skills-update-ci opened this pull request. It merges at the end of its CI run when every job passed, unless the repository variable SKILLS_AUTO_MERGE is false."; \
 paths=""; for p in apm.yml apm.lock.yaml .claude; do if [ -e "$$p" ]; then paths="$$paths $$p"; fi; done; \
 reason=""; \
 if [ "$$sync" -ne 0 ]; then reason="The template of the workflow changed and conflicts with the workflow files of this repository. A human merges it by hand"; \
