@@ -12,13 +12,13 @@ The Gradle wrapper is the Gradle the project runs. Versions live in the version 
 
 The init script `reports.gradle` beside `jvm.mk` adds two tasks to the root project, for a build of one module and for a build of many. `jacocoRepoReport` writes one JaCoCo XML report over the root project and every module that applies the `jacoco` plugin: `build/reports/jacoco/repo/jacocoRepoReport.xml`. `testRepoReport` writes one HTML test report over the test tasks of all modules: `build/reports/tests/repo`. `GRADLE_RUN` mounts the script, and host mode passes it with `--init-script`. A task of the same name in the build files wins. The script works on Gradle 8.14 and 9.x.
 
-`COVERAGE_CMD` of `templates/Makefile.gradle` runs `test jacocoRepoReport testRepoReport`. It gives `jacoco_cover_map.py` the file `build/jacoco/test.exec` of the root project and of every module. It runs `jacoco_repo_paths.py` on the repo report, so diff-cover finds the sources of every module and every Groovy tree. A project writes no coverage task of its own.
+`GRADLE_COVERAGE` of `jvm.mk`, the value of `COVERAGE_CMD`, runs `test jacocoRepoReport testRepoReport`. It gives `jacoco_cover_map.py` the file `build/jacoco/test.exec` of the root project and of every module. It runs `jacoco_repo_paths.py` on the repo report, so diff-cover finds the sources of every module and every Groovy tree. A project writes no coverage task of its own.
 
 The test task sets `forkEvery = 1`, so each test class has its own JVM and its own entry in the coverage map. With one JVM for all tests, `make test-changed` runs every test.
 
 `jacoco_repo_paths.py REPORT.xml OUTPUT.xml` of `r-project-report` writes a copy of the report with the path of each source file from the repository root. diff-cover reads that copy.
 
-`jacoco_summary.py [REPORT.xml]` of `r-project-report` writes `build/summaries/coverage.md`, for the report job of `r-github-pipeline`. `COVERAGE_CMD` runs it on the repo report. Without an argument it reads `jacocoTestReport.xml`.
+`jacoco_summary.py [REPORT.xml]` of `r-project-report` writes `build/summaries/coverage.md`, for the report job of `r-github-pipeline`. `GRADLE_COVERAGE` runs it on the repo report. Without an argument it reads `jacocoTestReport.xml`.
 
 ## Gradle tool image
 
