@@ -81,8 +81,9 @@ class NodeDependencies(unittest.TestCase):
 
     def test_without_private_repositories_npm_ci_runs_in_the_node_image(self):
         """id: R-2026-12-22-r3u"""
-        result = self.make("install")
+        result = self.make("install", args=("--warn-undefined-variables",))
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("NODE_WITH_DEPS", result.stderr)
         (call,) = self.calls()
         self.assertIn("docker.io/library/node:24-bookworm-slim npm ci", call)
         self.assertNotIn("DEPS_TOKEN", call)
