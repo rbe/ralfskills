@@ -153,7 +153,7 @@ class NodeDependencies(unittest.TestCase):
         with tarfile.open(self.project / "build/deps/node_modules.tar") as tar:
             self.assertIn("node_modules/dep", tar.getnames())
         summary = (self.project / "build/summaries/setup.md").read_text("utf-8")
-        self.assertEqual(summary, "# setup\n\nNode 24. Dependencies packed.\n")
+        self.assertEqual(summary, "Node 24. Dependencies packed.\n")
         self.assertIn("npm audit --audit-level=high", self.calls()[1])
 
     def test_setup_outside_ci_packs_nothing(self):

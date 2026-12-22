@@ -78,6 +78,43 @@ class TargetLogTest(unittest.TestCase):
         log = (root / "build" / "logs" / "lint.log").read_text(encoding="utf-8")
         self.assertEqual(log, "first\nsecond\n")
 
+    def test_a_target_writes_its_status_above_the_facts_of_its_command(self):
+        """id: R-206"""
+        fact = "@echo '\\# Lint' > build/summaries/lint.md; echo 3 files >> build/summaries/lint.md"
+        for ci in (False, True):
+            root = self.project([f"LINT_CMD = {fact}"])
+            result = self.make(root, "lint", ci=ci)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            text = (root / "build/summaries/lint.md").read_text(encoding="utf-8")
+            self.assertRegex(
+                text,
+                r"\A# lint\n\nStatus: passed after \d+ s\. "
+                r"Log: build/logs/lint\.log \(\d+ lines\)\.\n3 files\n\Z",
+            )
+
+    def test_a_failed_target_writes_a_failed_summary_and_no_old_facts(self):
+        """id: R-206"""
+        root = self.project(["LINT_CMD = @exit 4"])
+        summary = root / "build/summaries/lint.md"
+        summary.parent.mkdir(parents=True)
+        summary.write_text("old fact\n", encoding="utf-8")
+        self.make(root, "lint", ci=True)
+        text = summary.read_text(encoding="utf-8")
+        self.assertIn("Status: failed with exit 2", text)
+        self.assertNotIn("old fact", text)
+
+    def test_an_empty_command_names_the_variable_to_set(self):
+        """id: R-71"""
+        root = self.project([])
+        support.git(root, "init", "-q")
+        for target in ("setup", "build", "test", "format", "lint", "coverage"):
+            variable = target.upper() + "_CMD"
+            result = self.make(root, f"_contract-{target}")
+            self.assertNotEqual(result.returncode, 0, target)
+            self.assertIn(f"{target}: stub. Set {variable} before", result.stderr)
+        result = self.make(root, "integration")
+        self.assertIn("integration: stub. Set INTEGRATION_CMD before", result.stderr)
+
     def test_a_failing_target_in_ci_keeps_its_exit_code(self):
         """id: R-206"""
         root = self.project(["LINT_CMD = @echo broken; exit 4"])

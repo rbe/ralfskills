@@ -6,22 +6,22 @@ The project Makefile sets variables, includes `sdlc.mk` before any target, and t
 IMAGE ?= ghcr.io/owner/name
 PACKAGE ?= owner/name
 KEEP_VERSIONS ?= 2
-SETUP_CMD = set -eu; ...; printf '\# setup\n\n...\n' > build/summaries/setup.md
+SETUP_CMD = ...
 BUILD_CMD = ...
 TEST_CMD = ...
 include .claude/skills/r-github-pipeline/sdlc.mk
 ```
 
-The project sets the command variables of `r-project-setup` above the include. It defines no contract target again. A `#` inside a command variable is written `\#`, because Make reads an unescaped `#` as a comment. A command variable that needs the summary of a job writes it to `build/summaries/<job>.md`.
+The project sets the command variables of `r-project-setup` above the include. It defines no contract target again. A `#` inside a command variable is written `\#`, because Make reads an unescaped `#` as a comment. `LOG_RUN` of `contract.mk` writes `build/summaries/<target>.md` with the status, the time, and the log path. A command variable writes that file only for more facts, without a heading. The facts follow the status.
 
 ## Variables to set before the include
 
 | Variable | Meaning |
 | --- | --- |
-| `IMAGE` | `ghcr.io/owner/name`, no tag |
+| `IMAGE` | `ghcr.io/owner/name`, no tag. The default comes from the remote `origin` |
 | `PACKAGE` | GitHub `owner/name`. The default is `GITHUB_REPOSITORY` |
 | `KEEP_VERSIONS` | The number of versions to keep, including the version just published. The default is 2 |
-| `SDLC_JOBS` | The jobs that the pipeline report lists |
+| `SDLC_JOBS` | The jobs that the pipeline report lists. The default is `setup build test docs publish-container`, with `docs` only when `RENDER_DOCS` is 1 |
 | `SDLC_CI` | The targets that `ci` runs, in order. The default is `setup build editorconfig format lint test integration coverage docs report`. `docs` is part of the default only when `RENDER_DOCS` is 1 |
 | `SMOKE_PATH`, `SMOKE_NEEDLE`, `SMOKE_PAGE_NEEDLE` | The API path and its needle, and the text that the page at `/` must hold. A set `SMOKE_PATH` switches the HTTP smoke check of `container.mk` on. The Node block of `templates/Makefile.image` sets `/api/health`, `ok`, and `id="root"`. An empty `SMOKE_PAGE_NEEDLE` turns the page check off |
 | `PORT`, `HOST_PORT`, `RUN_IMAGE`, `RUN_ARGS`, `RUN_INTERACTIVE` | `container.mk`: the port inside the container (8443 by default; every project serves https only), the port of the host that `make run` and the launcher bind (no default: the project sets it in its own `Makefile`, as `references/ports.md` says), the switch for `run` and `stop`, extra `podman run` arguments, and the foreground mode. `HOST_PORT` stays above 1024 and `run` fails below it |
@@ -38,7 +38,7 @@ The project sets the command variables of `r-project-setup` above the include. I
 
 ## Recipe helpers
 
-- `$(call SDLC_LOG,job,_job)` writes the output of `_job` to `build/logs/job.log` with `LOG_RUN_STATUS` of `contract.mk`, so it is quiet outside CI as `LOG_QUIET` says. If `_job` fails, it writes a failed summary. `_job` is the real recipe. The goal name contains no comma. Inside a logged target, such as `SETUP_CMD` of `setup`, it writes to the log of that target.
+- `$(call LOG_RUN,name,_goal)` of `contract.mk` runs the internal target `_goal`. It writes `build/logs/name.log` and `build/summaries/name.md`, and it is quiet outside CI as `LOG_QUIET` says. The goal name contains no comma. Inside a logged target, such as `SETUP_CMD` of `setup`, the goal writes to the log of that target. `SDLC_LOG` is an old name of `LOG_RUN`.
 - `make image` and `make pod-test` run `_container-image` and `_container-pod-test` through `LOG_RUN` of `contract.mk`, so their output goes to `build/logs/image.log` and `build/logs/pod-test.log` ([R-210](../../../docs/requirements/github-pipeline.md#r-210)).
 - If a recipe must not run under `make -n`, it calls `$(THIS_MAKE)`, not `$(MAKE)`. Make executes a recipe line that contains `$(MAKE)` during a dry run, and that line could push an image.
 - `ci` calls `$(MAKE)`, so that `make -n ci` goes through the child targets. `ci` does not publish.

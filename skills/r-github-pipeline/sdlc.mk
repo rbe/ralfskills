@@ -95,9 +95,9 @@ export MAKE
 
 KEEP_VERSIONS ?= 2
 PACKAGE ?= $(or $(GITHUB_REPOSITORY),$(if $(OWNER),$(OWNER)/$(NAME)))
-SDLC_JOBS ?= setup build test docs publish-container
-# docs is a default target only when the project renders docs. The ?= value
-# is expanded when it is read, after the project set RENDER_DOCS.
+# docs is a default job and target only when the project renders docs. The
+# ?= value is expanded when it is read, after the project set RENDER_DOCS.
+SDLC_JOBS ?= setup build test $(if $(filter 1,$(RENDER_DOCS)),docs )publish-container
 SDLC_CI ?= setup build editorconfig format lint test integration coverage $(if $(filter 1,$(RENDER_DOCS)),docs )report
 
 # workflow-sync reads the old template at this commit. skills-update-ci
@@ -130,6 +130,11 @@ CI_BOARD_FILES ?= $(BOARD_FILES)
 # -e GH_TOKEN by name: the value is in no file, no volume, and no argument.
 # podman inspect shows it while the container runs.
 GH_KEYRING_SERVICE ?= gh:github.com
+# Sets raw to the token of the keyring, or to an empty text. gh saves a
+# token as go-keyring-base64:<base64> or as plain text. The launcher holds
+# this text too, so it is valid in bash 3.2 in POSIX mode.
+GH_KEYRING_READ = raw=$$(security find-generic-password -s '$(GH_KEYRING_SERVICE)' -w 2>/dev/null || secret-tool lookup service '$(GH_KEYRING_SERVICE)' 2>/dev/null || true); \
+	case "$$raw" in go-keyring-base64:*) raw=$$(printf '%s' "$${raw\#go-keyring-base64:}" | base64 -d) ;; esac
 GH_TOKEN_FROM_KEYRING = if [ -z "$${GH_TOKEN:-}" ]; then \
 	GH_TOKEN=$$($(THIS_MAKE) -s --no-print-directory gh-token) || exit 1; fi; \
 	export GH_TOKEN
@@ -141,9 +146,7 @@ GH_TOKEN_FROM_KEYRING = if [ -z "$${GH_TOKEN:-}" ]; then \
 #   LAUNCH_ARGS = -e GH_TOKEN
 # When the keyring has no token, GH_TOKEN stays empty.
 GH_TOKEN_LAUNCH = if [ -z "$${GH_TOKEN:-}" ]; then \
-	raw=$$(security find-generic-password -s '$(GH_KEYRING_SERVICE)' -w 2>/dev/null || secret-tool lookup service '$(GH_KEYRING_SERVICE)' 2>/dev/null || true); \
-	case "$$raw" in go-keyring-base64:*) raw=$$(printf '%s' "$${raw\#go-keyring-base64:}" | base64 -d) ;; esac; \
-	GH_TOKEN=$$raw; fi; export GH_TOKEN
+	$(GH_KEYRING_READ); GH_TOKEN=$$raw; fi; export GH_TOKEN
 
 # Nearest ancestor tag whose name starts with v and a digit. Empty when
 # none exists. version rejects anything that is not vMAJOR.MINOR.PATCH.
@@ -159,19 +162,9 @@ GIT_TAG = $(shell $(GIT_DESCRIBE) 2>/dev/null)
 	ci-status ci-log ci-scope pull-request-merge skills-update-ci skills-merge-ci workflow-sync \
 	cleanup-container-versions cleanup-actions-artifacts
 
-# $(call SDLC_LOG,job,goal)
-# goal is an internal target with no comma. The line that calls this must
-# pass the goal as $(call SDLC_LOG,setup,_setup). LOG_RUN_STATUS of
-# contract.mk runs it and writes build/logs/job.log, quiet outside CI.
-# A failed goal also gets a failed summary for the report job.
-define SDLC_LOG
-mkdir -p build/summaries; \
-$(call LOG_RUN_STATUS,$(1),$(2)); \
-if [ "$$st" -ne 0 ] && ! grep -q 'Status: failed' build/summaries/$(1).md 2>/dev/null; then \
-  printf '# %s\n\nStatus: failed\n\nExit %s. See build/logs/%s.log.\n' '$(1)' "$$st" '$(1)' > build/summaries/$(1).md; \
-fi; \
-exit $$st
-endef
+# $(call SDLC_LOG,job,goal) is the old name of LOG_RUN of contract.mk. A
+# project Makefile may still use it.
+SDLC_LOG = $(call LOG_RUN,$(1),$(2))
 
 # Expanded inside a cleanup recipe. Reads PUBLISHED_TAG, then
 # build/publish-version.txt, else the tag is empty. It never calls
@@ -226,22 +219,14 @@ publish-tags: ## Print tags to push. latest only on the default branch
 	if [ "$$on_default" -eq 1 ]; then printf '%s\n' latest; fi
 
 # help-group: Tools
-# gh saves a token as go-keyring-base64:<base64> or as plain text.
 gh-token: ## Print the GitHub token of the host keyring (GH_KEYRING_SERVICE). The host needs no gh
 	@set -eu; \
-	if command -v security >/dev/null 2>&1; then \
-	  raw=$$(security find-generic-password -s '$(GH_KEYRING_SERVICE)' -w 2>/dev/null) || raw=; \
-	elif command -v secret-tool >/dev/null 2>&1; then \
-	  raw=$$(secret-tool lookup service '$(GH_KEYRING_SERVICE)' 2>/dev/null) || raw=; \
-	else \
+	if ! command -v security >/dev/null 2>&1 && ! command -v secret-tool >/dev/null 2>&1; then \
 	  echo "gh-token: no keyring tool. macOS has security, Linux needs secret-tool." >&2; exit 1; \
 	fi; \
+	$(GH_KEYRING_READ); \
 	if [ -z "$$raw" ]; then echo "gh-token: no token under $(GH_KEYRING_SERVICE). Run: make gh-login" >&2; exit 1; fi; \
-	case "$$raw" in \
-	  go-keyring-base64:*) printf '%s' "$${raw#go-keyring-base64:}" | base64 -d ;; \
-	  *) printf '%s' "$$raw" ;; \
-	esac; \
-	echo
+	printf '%s\n' "$$raw"
 
 # security reads the token at its own prompt, and secret-tool reads it from
 # stdin, so the token is never an argument of a command.
@@ -353,7 +338,7 @@ pull-request-merge: ## Merge the pull request of this branch when its checks pas
 	$(SDLC_BRANCH); \
 	$(THIS_MAKE) --no-print-directory gh-image; \
 	tab=$$(printf '\t'); tries=0; \
-	row=$$($(GH) api "repos/$$repo/pulls?head=$${repo%%/*}:$$branch&base=$(DEFAULT_BRANCH)&state=open" --jq '.[0] | select(. != null) | [(.number | tostring), .head.sha] | @tsv'); \
+	row=$$($(call SDLC_OPEN_PULL,$(DEFAULT_BRANCH)) --jq '.[0] | select(. != null) | [(.number | tostring), .head.sha] | @tsv'); \
 	$(SDLC_SPLIT_ROW); number=$${1:-}; sha=$${2:-}; \
 	if [ -z "$$number" ]; then echo "pull-request-merge: no open pull request from $$branch. Run make pull-request first." >&2; exit 1; fi; \
 	while :; do \
@@ -397,7 +382,7 @@ skills-merge-ci: ## Match CI: merge the RalfSkills update pull request of this b
 	$(SDLC_GH_REPO); \
 	$(THIS_MAKE) --no-print-directory gh-image; \
 	tab=$$(printf '\t'); \
-	row=$$($(GH) api "repos/$$repo/pulls?head=$${repo%%/*}:$$branch&base=$$def&state=open" --jq '.[0] | select(. != null) | [(.number | tostring), .head.sha, .head.ref, ((.body // "") | contains("workflow-sync: pending") | tostring)] | @tsv'); \
+	row=$$($(call SDLC_OPEN_PULL,$$def) --jq '.[0] | select(. != null) | [(.number | tostring), .head.sha, .head.ref, ((.body // "") | contains("workflow-sync: pending") | tostring)] | @tsv'); \
 	if [ -z "$$row" ]; then echo "skills-merge-ci: no open pull request from $$branch. Nothing merged."; exit 0; fi; \
 	$(SKILLS_UPDATE_MERGE)
 
