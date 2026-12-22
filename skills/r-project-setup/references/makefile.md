@@ -129,6 +129,7 @@ What the project sets:
 What the project uses:
 
 - A tool container that runs git adds `$(DEPS_TOKEN_ENV)` to its `podman run` options and starts its shell command with `$(DEPS_GIT_AUTH) `. git then fetches each `github.com` address over HTTPS with the token. The image needs `git` and `ca-certificates`.
+- A Node project needs none of these lines. `NODE_INSTALL` of `node.mk` in `r-node`, which `NODE_DEPS` and `NODE_SETUP` call, uses them when `DEPS_REPOS` is set, and runs `npm ci` in `NODE_DEPS_IMAGE`. A public GitHub dependency needs no `DEPS_REPOS`.
 - `container.mk` passes `DEPS_TOKEN` to `podman build` as the build secret `deps_token`. The `Containerfile` step that fetches the dependencies reads it:
 
 ```dockerfile
