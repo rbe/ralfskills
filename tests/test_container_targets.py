@@ -9,6 +9,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests import support
+
 ROOT = Path(__file__).resolve().parents[1]
 
 INCLUDE = "include .claude/skills/r-github-pipeline/sdlc.mk\n"
@@ -22,16 +24,8 @@ class ContainerCase(unittest.TestCase):
 
     def make(self, before, after, *args):
         (self.root / "Makefile").write_text(before + INCLUDE + after, encoding="utf-8")
-        env = {k: v for k, v in os.environ.items() if k not in ("MAKEFLAGS", "PORT")}
-        env["TOOLS"] = "host"
-        return subprocess.run(
-            ["make", "--no-print-directory", *args, "NAME=app", "OWNER=o"],
-            cwd=self.root,
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        env = support.clean_env("PORT", TOOLS="host")
+        return support.run_make(self.root, *args, "NAME=app", "OWNER=o", env=env)
 
 
 class ContainerTargets(ContainerCase):
@@ -135,38 +129,24 @@ class ContainerTargets(ContainerCase):
 
     def test_a_missing_member_image_is_a_line_and_a_failing_command_stops_run(self):
         """id: R-190"""
-        shim = self.root / "shim"
-        shim.mkdir()
         log = self.root / "podman.log"
-        (shim / "podman").write_text(
+        path = support.fake_tool(
+            self.root / "shim",
+            "podman",
             "#!/bin/sh\n"
             'echo "$*" >> "$PODMAN_LOG"\n'
             'if [ "$1 $2" = "image exists" ]; then [ "$3" = have:1 ]; exit; fi\n',
-            encoding="utf-8",
         )
-        (shim / "podman").chmod(0o755)
-        env = {
-            "PATH": f"{shim}:{os.environ['PATH']}",
-            "PODMAN_LOG": str(log),
-        }
         (self.root / "Makefile").write_text(
             "RUN_IMAGE = 1\nIMAGE_PREPARE = true\nHOST_PORT = 8444\n"
             "POD_MEMBERS_CMD = printf 'a gone:1\\nb have:1\\n'\n"
             "POD_MEMBER_ARGS = -e M=$$name\n" + INCLUDE,
             encoding="utf-8",
         )
-        base = {k: v for k, v in os.environ.items() if k not in ("MAKEFLAGS", "PORT")}
-        base.update(env, TOOLS="host")
+        base = support.clean_env("PORT", PATH=path, PODMAN_LOG=str(log), TOOLS="host")
 
         def run(*a):
-            return subprocess.run(
-                ["make", "--no-print-directory", "NAME=app", "OWNER=o", *a],
-                cwd=self.root,
-                env=base,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
+            return support.run_make(self.root, "NAME=app", "OWNER=o", *a, env=base)
 
         ok = run("run")
         self.assertEqual(ok.returncode, 0, ok.stderr)
@@ -309,29 +289,15 @@ class LocalTags(ContainerCase):
         (self.root / "Makefile").write_text(
             INCLUDE + "show:\n\t@echo $(IMAGE)\n", encoding="utf-8"
         )
-        env = {k: v for k, v in os.environ.items() if k not in ("MAKEFLAGS",)}
-        env["TOOLS"] = "host"
-        run = [
-            "make",
-            "--no-print-directory",
-            "NAME=ExampleApp",
-            "OWNER=Rbe",
-        ]
-        image = subprocess.run(
-            [*run, "-n", "image"],
-            cwd=self.root,
-            env=env,
-            capture_output=True,
-            text=True,
-        )
+        env = support.clean_env(TOOLS="host")
+        names = ("NAME=ExampleApp", "OWNER=Rbe")
+        image = support.run_make(self.root, *names, "-n", "image", env=env)
         self.assertEqual(image.returncode, 0, image.stderr)
         self.assertIn(
             '-t "localhost/exampleapp:local" "."',
             image.stdout,
         )
-        shown = subprocess.run(
-            [*run, "show"], cwd=self.root, env=env, capture_output=True, text=True
-        )
+        shown = support.run_make(self.root, *names, "show", env=env)
         self.assertEqual(shown.stdout.strip(), "ghcr.io/rbe/exampleapp")
 
     def test_publish_tags_the_local_image_with_the_registry_name(self):
@@ -413,22 +379,14 @@ class InstallLauncher(ContainerCase):
         (self.root / "Makefile").write_text(
             "INSTALL_LAUNCHER = 1\n" + INCLUDE, encoding="utf-8"
         )
-        env = {k: v for k, v in os.environ.items() if k not in ("MAKEFLAGS", "PORT")}
-        env["TOOLS"] = "host"
-        result = subprocess.run(
-            [
-                "make",
-                "--no-print-directory",
-                "install",
-                "NAME=my-tool",
-                "OWNER=o",
-                f"PREFIX={prefix}",
-            ],
-            cwd=self.root,
+        env = support.clean_env("PORT", TOOLS="host")
+        result = support.run_make(
+            self.root,
+            "install",
+            "NAME=my-tool",
+            "OWNER=o",
+            f"PREFIX={prefix}",
             env=env,
-            capture_output=True,
-            text=True,
-            check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         text = (prefix / "bin" / "my-tool").read_text(encoding="utf-8")
@@ -440,16 +398,14 @@ class InstallLauncher(ContainerCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         text = launcher.read_text(encoding="utf-8")
         self.assertIn('if [ -n "" ]; then', text)
-        shim = self.root / "shim"
-        shim.mkdir()
         log = self.root / "podman.log"
-        (shim / "podman").write_text(
+        path = support.fake_tool(
+            self.root / "shim",
+            "podman",
             '#!/bin/sh\necho "$*" >> "$PODMAN_LOG"\n'
             'if [ "$1 $2" = "image exists" ]; then exit 1; fi\n',
-            encoding="utf-8",
         )
-        (shim / "podman").chmod(0o755)
-        env = {"PATH": f"{shim}:{os.environ['PATH']}", "PODMAN_LOG": str(log)}
+        env = {"PATH": path, "PODMAN_LOG": str(log)}
         run = subprocess.run(
             ["sh", str(launcher), "--help"], env=env, capture_output=True, text=True
         )
@@ -463,16 +419,14 @@ class InstallLauncher(ContainerCase):
         """id: R-201"""
         result, launcher = self.install("INSTALL_LAUNCHER = 1\nHOST_PORT = 8173\n")
         self.assertEqual(result.returncode, 0, result.stderr)
-        shim = self.root / "shim"
-        shim.mkdir()
         log = self.root / "podman.log"
-        (shim / "podman").write_text(
+        path = support.fake_tool(
+            self.root / "shim",
+            "podman",
             '#!/bin/sh\necho "$*" >> "$PODMAN_LOG"\n'
             'if [ "$1 $2" = "image exists" ]; then exit 0; fi\n',
-            encoding="utf-8",
         )
-        (shim / "podman").chmod(0o755)
-        env = {"PATH": f"{shim}:{os.environ['PATH']}", "PODMAN_LOG": str(log)}
+        env = {"PATH": path, "PODMAN_LOG": str(log)}
         subprocess.run(["sh", str(launcher)], env=env, check=True)
         subprocess.run(
             ["sh", str(launcher)], env={**env, "APP_IMAGE": "x/y:1"}, check=True
@@ -500,21 +454,19 @@ class InstallLauncher(ContainerCase):
         self.assertNotIn("@LAUNCH_PREPARE@", text)
         self.assertNotIn("secret-value", text)
         shim = self.root / "shim"
-        shim.mkdir()
         log = self.root / "podman.log"
-        (shim / "podman").write_text(
+        path = support.fake_tool(
+            shim,
+            "podman",
             '#!/bin/sh\necho "$* token=$GH_TOKEN" >> "$PODMAN_LOG"\n'
             'if [ "$1 $2" = "image exists" ]; then exit 0; fi\n',
-            encoding="utf-8",
         )
-        (shim / "security").write_text(
+        support.script(
+            shim / "security",
             "#!/bin/sh\nprintf 'go-keyring-base64:%s' "
             '"$(printf secret-value | base64)"\n',
-            encoding="utf-8",
         )
-        for tool in ("podman", "security"):
-            (shim / tool).chmod(0o755)
-        env = {"PATH": f"{shim}:{os.environ['PATH']}", "PODMAN_LOG": str(log)}
+        env = {"PATH": path, "PODMAN_LOG": str(log)}
         subprocess.run(["sh", str(launcher)], env=env, check=True)
         subprocess.run(
             ["sh", str(launcher)], env={**env, "GH_TOKEN": "mine"}, check=True
@@ -578,22 +530,14 @@ class InstallLauncher(ContainerCase):
         (self.root / "Makefile").write_text(
             "INSTALL_LAUNCHER = 1\nHOST_PORT = 8500\n" + INCLUDE, encoding="utf-8"
         )
-        env = {k: v for k, v in os.environ.items() if k not in ("MAKEFLAGS", "PORT")}
-        env["TOOLS"] = "host"
-        result = subprocess.run(
-            [
-                "make",
-                "--no-print-directory",
-                "install",
-                "NAME=ExampleApp",
-                "OWNER=o",
-                f"PREFIX={prefix}",
-            ],
-            cwd=self.root,
+        env = support.clean_env("PORT", TOOLS="host")
+        result = support.run_make(
+            self.root,
+            "install",
+            "NAME=ExampleApp",
+            "OWNER=o",
+            f"PREFIX={prefix}",
             env=env,
-            capture_output=True,
-            text=True,
-            check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse((prefix / "bin" / "ExampleApp").exists())
@@ -612,16 +556,14 @@ class InstallLauncher(ContainerCase):
         """id: R-201"""
         result, launcher = self.install("INSTALL_LAUNCHER = 1\n")
         self.assertEqual(result.returncode, 0, result.stderr)
-        shim = self.root / "shim"
-        shim.mkdir()
         log = self.root / "podman.log"
-        (shim / "podman").write_text(
+        path = support.fake_tool(
+            self.root / "shim",
+            "podman",
             '#!/bin/sh\necho "$*" >> "$PODMAN_LOG"\n'
             'case "$1" in image|pull) exit 1 ;; esac\n',
-            encoding="utf-8",
         )
-        (shim / "podman").chmod(0o755)
-        env = {"PATH": f"{shim}:{os.environ['PATH']}", "PODMAN_LOG": str(log)}
+        env = {"PATH": path, "PODMAN_LOG": str(log)}
         run = subprocess.run(
             ["sh", str(launcher)], env=env, capture_output=True, text=True
         )
@@ -796,13 +738,9 @@ class AllTarget(ContainerCase):
 class ImageFromDist(ContainerCase):
     def prepare(self, before, *args):
         """Runs the image build with a stand-in podman, so IMAGE_PREPARE runs."""
-        shim = self.root / "shim"
-        shim.mkdir(exist_ok=True)
-        (shim / "podman").write_text("#!/bin/sh\n", encoding="utf-8")
-        (shim / "podman").chmod(0o755)
-        path = os.environ["PATH"]
-        os.environ["PATH"] = f"{shim}:{path}"
-        self.addCleanup(os.environ.__setitem__, "PATH", path)
+        path = support.fake_tool(self.root / "shim", "podman", "#!/bin/sh\n")
+        self.addCleanup(os.environ.__setitem__, "PATH", os.environ["PATH"])
+        os.environ["PATH"] = path
         return self.make(before, "", "_container-image", *args)
 
     def built(self):

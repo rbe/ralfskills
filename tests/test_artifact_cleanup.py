@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """cleanup-actions-artifacts of sdlc.mk against a fake GitHub CLI."""
 
-import os
 import shutil
-import stat
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+from tests import support
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -35,28 +34,12 @@ class ArtifactCleanup(unittest.TestCase):
         (self.root / "Makefile").write_text(
             "include .claude/skills/r-github-pipeline/sdlc.mk\n", encoding="utf-8"
         )
-        bin_dir = self.root / "bin"
-        bin_dir.mkdir()
-        gh = bin_dir / "gh"
-        gh.write_text(FAKE_GH, encoding="utf-8")
-        gh.chmod(gh.stat().st_mode | stat.S_IEXEC)
-        self.path = f"{bin_dir}{os.pathsep}{os.environ['PATH']}"
+        self.path = support.fake_tool(self.root / "bin", "gh", FAKE_GH)
 
     def cleanup(self, **env):
-        base = {k: v for k, v in os.environ.items() if k != "MAKEFLAGS"}
-        base.update(PATH=self.path, TOOLS="host", GITHUB_RUN_ID="9", **env)
-        return subprocess.run(
-            [
-                "make",
-                "--no-print-directory",
-                "cleanup-actions-artifacts",
-                "PACKAGE=o/r",
-            ],
-            cwd=self.root,
-            env=base,
-            capture_output=True,
-            text=True,
-            check=False,
+        base = support.clean_env(PATH=self.path, TOOLS="host", GITHUB_RUN_ID="9", **env)
+        return support.run_make(
+            self.root, "cleanup-actions-artifacts", "PACKAGE=o/r", env=base
         )
 
     def test_an_artifact_that_is_already_gone_does_not_stop_the_cleanup(self):

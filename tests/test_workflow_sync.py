@@ -3,7 +3,6 @@
 
 import re
 import shutil
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,9 +12,6 @@ from tests import support
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = Path(".claude/skills/r-github-pipeline/templates")
 FIRST = "# One pipeline for any language. Delivery is the container image.\n"
-
-
-git_env = support.git_env
 
 
 def without_block(text, name):
@@ -39,30 +35,15 @@ class Project(unittest.TestCase):
         return (self.root / name).read_text(encoding="utf-8")
 
     def git(self, *args):
-        return subprocess.run(
-            ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
-            cwd=self.root,
-            env=git_env(),
-            check=True,
-            capture_output=True,
-            text=True,
-        )
+        return support.git(self.root, *args, author="t")
 
     def commit(self):
         self.git("add", "-A")
         self.git("commit", "-q", "-m", "state")
 
     def make(self, *args):
-        env = git_env()
-        env["TOOLS"] = "host"
-        return subprocess.run(
-            ["make", "--no-print-directory", *args],
-            cwd=self.root,
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        env = support.git_env(TOOLS="host")
+        return support.run_make(self.root, *args, env=env)
 
 
 class WorkflowSync(Project):
@@ -180,7 +161,7 @@ class WorkflowSync(Project):
         """id: R-183"""
         self.write(".github/workflows/ci.yml", self.project_ci())
         self.commit()
-        old = self.git("rev-parse", "HEAD").stdout.strip()
+        old = self.git("rev-parse", "HEAD").strip()
         self.change_template()
         self.commit()
         result = self.make("workflow-sync", f"WORKFLOW_BASE={old}")

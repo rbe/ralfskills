@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """The TypeScript typecheck that make lint of a Node project runs."""
 
-import os
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+from tests import support
 
 ROOT = Path(__file__).resolve().parents[1]
 NODE_MK = ROOT / "skills" / "r-node" / "node.mk"
@@ -24,9 +24,7 @@ class TypecheckInLint(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.project = Path(self.tmp.name)
-        fake = self.project / "fake-node"
-        fake.write_text(FAKE_NODE, encoding="utf-8")
-        fake.chmod(0o755)
+        support.script(self.project / "fake-node", FAKE_NODE)
         self.log = self.project / "node.log"
 
     def tearDown(self):
@@ -38,15 +36,8 @@ class TypecheckInLint(unittest.TestCase):
             "check:\n\t@$(NODE_TYPECHECK)\n",
             encoding="utf-8",
         )
-        env = {k: v for k, v in os.environ.items() if k not in ("TOOLS", "MAKEFLAGS")}
-        env.update(NODE_LOG=str(self.log), FAIL_ON=fail_on)
-        return subprocess.run(
-            ["make", "--no-print-directory", "check"],
-            cwd=self.project,
-            env=env,
-            capture_output=True,
-            text=True,
-        )
+        env = support.clean_env("TOOLS", NODE_LOG=str(self.log), FAIL_ON=fail_on)
+        return support.run_make(self.project, "check", env=env)
 
     def calls(self):
         if not self.log.exists():

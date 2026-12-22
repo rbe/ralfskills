@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """HOST_TARGETS of the Make contract: what make lint checks before LINT_CMD."""
 
-import os
 import shutil
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+from tests import support
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -34,16 +34,8 @@ class HostTargets(unittest.TestCase):
             folder = self.root / ".github" / "workflows"
             folder.mkdir(parents=True, exist_ok=True)
             (folder / "ci.yml").write_text(workflow, encoding="utf-8")
-        env = {k: v for k, v in os.environ.items() if k not in ("MAKEFLAGS", "CI")}
-        env.update(TOOLS="host", LOG_QUIET="0")
-        return subprocess.run(
-            ["make", "--no-print-directory", "lint", "NAME=app"],
-            cwd=self.root,
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        env = support.clean_env("CI", TOOLS="host", LOG_QUIET="0")
+        return support.run_make(self.root, "lint", "NAME=app", env=env)
 
     def failures(self, result):
         return [

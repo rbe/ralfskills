@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """The report init script of r-jvm: how jvm.mk passes it, and the coverage command."""
 
-import os
 import shutil
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+from tests import support
 
 ROOT = Path(__file__).resolve().parents[1]
 JVM = ROOT / "skills" / "r-jvm" / "jvm.mk"
@@ -22,7 +23,7 @@ def make_info(makefile_text, variable, tools=None, *settings):
         (root / "Makefile").write_text(
             f"{makefile_text}\n$(info $({variable}))\nprobe:\n\t@:\n", encoding="utf-8"
         )
-        env = {k: v for k, v in os.environ.items() if k not in ("TOOLS", "MAKEFLAGS")}
+        env = support.clean_env("TOOLS")
         if tools:
             env["TOOLS"] = tools
         return subprocess.run(

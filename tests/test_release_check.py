@@ -1,41 +1,17 @@
 #!/usr/bin/env python3
 """release-check of the root Makefile against a temporary repository."""
 
-import shutil
-import subprocess
-import tempfile
 import unittest
-from pathlib import Path
 
 from tests import support
 
-ROOT = Path(__file__).resolve().parents[1]
 
+class ReleaseCheck(support.CollectionRepository):
+    version = "0.36.0"
 
-def git_env():
-    return support.git_env("owner")
-
-
-class ReleaseCheck(unittest.TestCase):
     def setUp(self):
-        self.repo = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.repo, ignore_errors=True)
-        shutil.copytree(ROOT / "skills", self.repo / "skills")
-        shutil.copy(ROOT / "Makefile", self.repo / "Makefile")
-        self.git("init", "-q", "-b", "main")
-        self.write("apm.yml", "name: ralfskills\nversion: 0.36.0\n")
-        self.commit("apm.yml", "Makefile", "skills")
+        super().setUp()
         self.git("checkout", "-q", "-b", "change")
-
-    def git(self, *args):
-        return subprocess.run(
-            ["git", *args],
-            cwd=self.repo,
-            env=git_env(),
-            check=True,
-            capture_output=True,
-            text=True,
-        ).stdout
 
     def write(self, name, text):
         path = self.repo / name
@@ -47,14 +23,7 @@ class ReleaseCheck(unittest.TestCase):
         self.git("commit", "-q", "-m", "change")
 
     def release_check(self):
-        return subprocess.run(
-            ["make", "--no-print-directory", "release-check"],
-            cwd=self.repo,
-            env=git_env(),
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        return self.make("release-check")
 
     def test_a_change_that_keeps_the_version_passes(self):
         """id: R-205"""

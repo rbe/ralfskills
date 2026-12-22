@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """The output of a contract target goes to build/logs/<target>.log."""
 
-import os
 import shutil
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+from tests import support
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -25,21 +25,10 @@ class TargetLogTest(unittest.TestCase):
         return root
 
     def make(self, root, *args, ci=False):
-        env = {
-            k: v
-            for k, v in os.environ.items()
-            if k not in ("CI", "MAKEFLAGS", "LOG_QUIET", "RALFSKILLS_LOG")
-        }
+        env = support.clean_env("CI", "LOG_QUIET", "RALFSKILLS_LOG")
         if ci:
             env["CI"] = "true"
-        return subprocess.run(
-            ["make", "--no-print-directory", *args],
-            cwd=root,
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        return support.run_make(root, *args, env=env)
 
     def test_a_passing_target_prints_one_line_and_keeps_its_output_in_the_log(self):
         """id: R-206"""
