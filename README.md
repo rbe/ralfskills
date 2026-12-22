@@ -167,8 +167,6 @@ To take a newer version:
 
 APM 0.36.1 does not overwrite a skill file that a person changed in `.claude/skills/`. If such a file exists, `make skills-update` fails and names the file. Restore the file with `git restore <file>`, then run the target again. The target can also refuse when `.claude/skills/` holds files that APM did not install. APM calls them unmanaged. Run `make apm ARGS='install --force'`. That overwrites those files with the files of the collection. Keep project rules in a project skill or in `CLAUDE.md`, not in an installed file. A new Makefile template does not change the `Makefile` of the project. Run `r-project-setup` in report mode to see what a new version adds.
 
-A project that still has `docs/ids.yaml` or a table in `docs/ROADMAP.md` uses the old board. Run `make board-migrate` once and commit the result. It writes one file in `docs/roadmap/` for each roadmap row, deletes `docs/ROADMAP.md` and `docs/ids.yaml`, and rewrites the links. Each old id stays valid. Until then, `make ids` fails only on a repeated id, so the old board still passes.
-
 ### Automatic update
 
 A project that publishes through GitHub follows the newest tag without a person. The job `skills-update` of `ci.yml` runs `make skills-update-ci` every night at 05:17 UTC, and on `workflow_dispatch` with the job `skills-update`. It merges the open pull request `Update RalfSkills to vX.Y.Z` when every check passed, or it opens one when a newer tag exists. The job `skills-merge` merges that pull request at the end of its own CI run, so the merge does not wait for the next scheduled run. The owner of a project does 3 things once:
