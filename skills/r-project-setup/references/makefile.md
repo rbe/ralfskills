@@ -66,7 +66,7 @@ Make reads `RENDER_DOCS` and `PUBLISH_IMAGE` while it parses `project.mk`. Set t
 | `FORMAT_FIX_CMD` | The same formatter in write mode. Empty fails `format-fix` |
 | `LINT_CMD` | The one linter. Empty fails `lint` |
 | `INTEGRATION_CMD` | The one integration entry. Empty fails `integration` |
-| `COVERAGE_CMD` | Writes `build/coverage/diff.md` and the coverage map that `test-changed` reads. Empty fails `coverage` |
+| `COVERAGE_CMD` | Writes `build/coverage/diff.md` and the coverage map that `test-changed` reads. The language makefile holds the recipe, such as `COVERAGE_CMD = $(GO_COVERAGE)`: `GO_COVERAGE`, `GRADLE_COVERAGE`, `NODE_COVERAGE` for `node --test`, `VITEST_COVERAGE`, `PYTHON_COVERAGE` for `unittest`, and `SHELL_COVERAGE`. Empty fails `coverage` |
 | `TEST_CHANGED_RUNNER`, `TEST_CHANGED_ARG` | The test command that receives the tests that `changed_tests.py` of `r-project-report` selects from the coverage map, and the argument before each test, such as `--tests` for Gradle. The selection is coverage, not a hand-kept list. If both are empty and `TEST_CHANGED_CMD` is empty, `test-changed` fails |
 | `TEST_CHANGED_CMD` | Replaces that selection with a command of its own, which reads `build/coverage/changed.txt`. When it is set, `TEST_CHANGED_RUNNER` does nothing |
 | `PROJECT_REPORT_CMD` | Writes `build/project-report.md`. `report.mk` in `r-project-report` sets it when that skill is installed and the project did not set it. Empty fails `r-project-report` |

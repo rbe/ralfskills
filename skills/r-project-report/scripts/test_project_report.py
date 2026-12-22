@@ -3658,7 +3658,7 @@ class LanguageIncludeFileTest(unittest.TestCase):
             ("FORMAT_CMD", "$(SHFMT) -d"),
             ("FORMAT_FIX_CMD", "$(SHFMT) -w"),
             ("LINT_CMD", "$(SHELLCHECK)"),
-            ("COVERAGE_CMD", "$(KCOV)"),
+            ("COVERAGE_CMD", "$(SHELL_COVERAGE)"),
             ("TEST_CHANGED_RUNNER", "$(BATS)"),
         ):
             match = re.search(rf"(?ms)^{variable} = (.*?)(?=^\S)", text)
@@ -3666,7 +3666,23 @@ class LanguageIncludeFileTest(unittest.TestCase):
             self.assertLess(match.start(), include, variable)
             self.assertIn(tool, match.group(1), variable)
         self.assertRegex(text, r"(?m)^INTEGRATION_CMD = true$")
-        self.assertIn("scripts/shell_cover_map.py", text)
+        shell = self.read("r-shell/shell.mk")
+        self.assertIn("scripts/shell_cover_map.py", shell)
+
+    def test_the_template_of_a_language_takes_the_coverage_recipe_of_its_makefile(self):
+        """id: R-155"""
+        for template, makefile, recipe in (
+            ("r-go/templates/Makefile.golang", "r-go/go.mk", "GO"),
+            ("r-jvm/templates/Makefile.gradle", "r-jvm/jvm.mk", "GRADLE"),
+            ("r-node/templates/Makefile.node", "r-node/node.mk", "NODE"),
+            ("r-python/templates/Makefile.python", "r-python/python.mk", "PYTHON"),
+            ("r-shell/templates/Makefile.shell", "r-shell/shell.mk", "SHELL"),
+        ):
+            line = f"\nCOVERAGE_CMD = $({recipe}_COVERAGE)\n"
+            self.assertIn(line, self.read(template))
+            self.assertRegex(
+                self.read(makefile), rf"(?m)^{recipe}_COVERAGE \?= set -eu"
+            )
 
     def test_the_shell_tools_are_pinned_and_kcov_runs_the_bats_of_the_bats_image(
         self,
@@ -3689,10 +3705,10 @@ class LanguageIncludeFileTest(unittest.TestCase):
         self.assertIn("destination=$(BATS_MOUNT)", kcov)
         self.assertIn("$(KCOV_IMAGE) kcov", kcov)
 
-    def test_the_shell_template_writes_the_kcov_output_to_a_log(self):
+    def test_the_shell_coverage_writes_the_kcov_output_to_a_log(self):
         """id: R-211"""
-        text = self.read("r-shell/templates/Makefile.shell")
-        coverage = re.search(r"(?ms)^COVERAGE_CMD = (.*?)(?=^\S)", text).group(1)
+        text = self.read("r-shell/shell.mk")
+        coverage = re.search(r"(?ms)^SHELL_COVERAGE \?= (.*?)(?=^\S)", text).group(1)
         self.assertIn('> "build/logs/kcov-$$name.log" 2>&1', coverage)
         self.assertIn('cat "build/logs/kcov-$$name.log" >&2', coverage)
         self.assertIn("exit 1", coverage)

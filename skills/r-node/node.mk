@@ -103,6 +103,25 @@ NODE_SETUP ?= $(NODE_INSTALL) \
 	  && printf 'Node %s. Dependencies packed.\n' "$(NODE_VERSION)" > build/summaries/setup.md; \
 	fi
 
+# The recipe of COVERAGE_CMD for a project that runs node --test on the
+# files of UNIT_TESTS. It writes the lcov file and the coverage map.
+NODE_COVERAGE ?= set -eu; \
+	$(NODE_DEPS); \
+	NODE_V8_COVERAGE=/work/build/coverage/v8 $(NODE) node --test --experimental-test-coverage \
+	  --test-reporter=lcov --test-reporter-destination=build/coverage/lcov.info $(UNIT_TESTS); \
+	$(PYTHON) .claude/skills/r-project-report/scripts/node_cover_map.py; \
+	REPORT=build/coverage/lcov.info $(DIFF_COVER)
+
+# The same recipe for a project whose npm test runs Vitest. The Vitest
+# settings of the project write build/coverage/lcov.info. VITEST_COVERAGE_ARGS
+# adds arguments, such as --coverage.reporter=lcov. Vitest writes no
+# coverage map, because test-changed asks Vitest.
+VITEST_COVERAGE_ARGS ?=
+VITEST_COVERAGE ?= set -eu; \
+	$(NODE_DEPS); \
+	$(NODE) npm test -- --coverage $(VITEST_COVERAGE_ARGS); \
+	REPORT=build/coverage/lcov.info $(DIFF_COVER)
+
 # The default of test-changed for a project that runs Vitest: Vitest
 # selects the tests that import the changed files. A project that sets
 # TEST_CHANGED_CMD, before or after this include, keeps its own.
