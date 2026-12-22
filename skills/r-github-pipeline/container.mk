@@ -111,11 +111,8 @@
 #   IMAGE_PREPARE shell commands that run before the image build, such as
 #                 a copy of the tested artifact into the context
 #   PLATFORMS     platforms of the published image. Default
-#                 linux/amd64,linux/arm64. Empty: publish the single-arch
-#                 image of the build job, as before
-#   PUBLISH_PREPARE  shell commands that run before publish-container
-#                 pushes. Default: load the saved tar when the image is
-#                 not in the local store
+#                 linux/amd64,linux/arm64. Empty: the platform of the
+#                 machine that publishes
 #   IMAGE_FROM_DIST  1, set before the include, gives the defaults of an
 #                 image that holds the output in build/dist:
 #                 IMAGE_CONTEXT is build/image-context, CONTAINERFILE is
@@ -123,24 +120,22 @@
 #                 when build/dist is missing, and else fills the context
 #                 with the Containerfile and build/dist as dist/. It does
 #                 not copy .containerignore, which describes the project
-#                 root and may leave out dist. PUBLISH_PREPARE runs make
-#                 image. A variable that the project sets keeps its value.
-#                 A project with another IMAGE_CONTEXT also sets
-#                 CONTAINERFILE and IMAGE_PREPARE
+#                 root and may leave out dist. A variable that the project
+#                 sets keeps its value. A project with another
+#                 IMAGE_CONTEXT also sets CONTAINERFILE and IMAGE_PREPARE
 #   IMAGE_CONTAINERFILE  the source Containerfile of IMAGE_FROM_DIST.
 #                 Default Containerfile
 #   IMAGE_PREPARE_EXTRA  shell commands that IMAGE_PREPARE of
 #                 IMAGE_FROM_DIST runs last, such as a cp of more files
 #                 into build/image-context
 #
-# What is built where. image and image-ci build one image for the native
-# platform, run the smoke check on it, and save the tar. The build job
-# tests that image. When PLATFORMS is not empty, publish-container does
-# not push that image. It runs IMAGE_PREPARE, builds a manifest list for
-# PLATFORMS from IMAGE_CONTEXT with CONTAINERFILE and IMAGE_BUILD_ARGS,
-# and pushes it with `podman manifest push --all`, so the published image
-# is rebuilt for PLATFORMS at publish time. The version label is the
-# publish version. With more than one platform, publish-container first
+# What is built where. image-ci builds one image for the native platform
+# and runs the smoke check on it. The build job tests that image and hands
+# only build/dist to the publish job. publish-container runs IMAGE_PREPARE,
+# builds a manifest list for PLATFORMS from IMAGE_CONTEXT with CONTAINERFILE
+# and IMAGE_BUILD_ARGS, and pushes it with `podman manifest push --all`. So
+# there is one way to publish, for one platform or more. The version label
+# is the publish version. With more than one platform, publish-container first
 # runs multiarch-host. On Linux it installs MULTIARCH_PACKAGES
 # (qemu-user-binfmt, else qemu-user-static) when the
 # kernel has no binfmt entry for a foreign platform. On macOS the Podman
@@ -180,7 +175,6 @@ IMAGE_PREPARE ?= test -d build/dist || { printf '%s\n' "image: build/dist is mis
 	cp "$(IMAGE_CONTAINERFILE)" build/image-context/Containerfile; \
 	cp -R build/dist build/image-context/dist; \
 	$(if $(strip $(value IMAGE_PREPARE_EXTRA)),$(IMAGE_PREPARE_EXTRA),true)
-PUBLISH_PREPARE ?= $(THIS_MAKE) --no-print-directory image
 endif
 CONTAINERFILE ?= Containerfile
 IMAGE_BUILD_ARGS ?=
@@ -262,10 +256,6 @@ PLATFORMS ?= linux/amd64,linux/arm64
 # no qemu-user-binfmt, so the fallback installs the old pair.
 MULTIARCH_PACKAGES ?= qemu-user-binfmt
 MULTIARCH_PACKAGES_FALLBACK ?= qemu-user-static binfmt-support
-PUBLISH_PREPARE ?= if ! podman image inspect "$(LOCAL_IMAGE)" >/dev/null 2>&1; then \
-	  test -f "build/image/$(NAME)-image.tar"; \
-	  podman load -q -i "build/image/$(NAME)-image.tar"; \
-	fi
 
 .PHONY: image image-ci publish-container multiarch-host _container-image
 
@@ -288,7 +278,7 @@ _container-image:
 		--label org.opencontainers.image.version="$(or $(GITHUB_RUN_NUMBER),local)" \
 		-t "$(LOCAL_IMAGE)" "$(IMAGE_CONTEXT)"
 
-image-ci: ## Build the image, run the smoke check, save the image tar
+image-ci: ## Build the image and run the smoke check
 	@set -eu; \
 	$(THIS_MAKE) --no-print-directory image; \
 	mkdir -p build/logs; \
@@ -298,11 +288,7 @@ image-ci: ## Build the image, run the smoke check, save the image tar
 	  exit 1; \
 	fi; \
 	printf '%s\n' "smoke: passed. Log: build/logs/smoke.log ($$(wc -l < build/logs/smoke.log | tr -d ' ') lines)"; \
-	$(if $(filter 1,$(INSTALL_LAUNCHER)),$(THIS_MAKE) --no-print-directory launcher-check;) \
-	mkdir -p build/image build/summaries; \
-	rm -f "build/image/$(NAME)-image.tar"; \
-	podman save -q -o "build/image/$(NAME)-image.tar" "$(LOCAL_IMAGE)"; \
-	printf 'Image %s saved.\n' "$(LOCAL_IMAGE)" > build/summaries/build.md
+	$(if $(filter 1,$(INSTALL_LAUNCHER)),$(THIS_MAKE) --no-print-directory launcher-check,true)
 
 publish-container: ## Match CI: push the version, and latest on the default branch
 	@$(call LOG_RUN,publish-container,_publish-container)
@@ -343,25 +329,18 @@ _publish-container:
 	mkdir -p build build/summaries; \
 	printf '%s\n' "$$version" > build/publish-version.txt; \
 	platforms="$(strip $(PLATFORMS))"; \
-	if [ -n "$$platforms" ]; then \
-	  case "$$platforms" in *,*) $(THIS_MAKE) --no-print-directory multiarch-host ;; esac; \
-	  $(IMAGE_PREPARE); \
-	  manifest="localhost/$(IMAGE_NAME):publish"; \
-	  podman manifest rm "$$manifest" >/dev/null 2>&1 || true; \
-	  podman rmi "$$manifest" >/dev/null 2>&1 || true; \
-	  podman build $(PODMAN_NET_ARGS) --platform "$$platforms" --manifest "$$manifest" -f "$(CONTAINERFILE)" $(IMAGE_BUILD_ARGS) $(DEPS_TOKEN_BUILD_ARGS) \
-	    --label org.opencontainers.image.source="https://github.com/$(PACKAGE)" \
-	    --label org.opencontainers.image.revision="$(or $(GITHUB_SHA),local)" \
-	    --label org.opencontainers.image.version="$$version" \
-	    "$(IMAGE_CONTEXT)"; \
-	else \
-	  $(PUBLISH_PREPARE); \
-	fi; \
+	case "$$platforms" in *,*) $(THIS_MAKE) --no-print-directory multiarch-host ;; esac; \
+	$(IMAGE_PREPARE); \
+	manifest="localhost/$(IMAGE_NAME):publish"; \
+	podman manifest rm "$$manifest" >/dev/null 2>&1 || true; \
+	podman rmi "$$manifest" >/dev/null 2>&1 || true; \
+	podman build $(PODMAN_NET_ARGS) $(if $(strip $(PLATFORMS)),--platform "$$platforms") --manifest "$$manifest" -f "$(CONTAINERFILE)" $(IMAGE_BUILD_ARGS) $(DEPS_TOKEN_BUILD_ARGS) \
+	  --label org.opencontainers.image.source="https://github.com/$(PACKAGE)" \
+	  --label org.opencontainers.image.revision="$(or $(GITHUB_SHA),local)" \
+	  --label org.opencontainers.image.version="$$version" \
+	  "$(IMAGE_CONTEXT)"; \
 	tags=$$($(THIS_MAKE) -s --no-print-directory publish-tags); \
-	for tag in $$tags; do \
-	  if [ -n "$$platforms" ]; then podman manifest push --all "$$manifest" "$(IMAGE):$$tag"; \
-	  else podman tag "$(LOCAL_IMAGE)" "$(IMAGE):$$tag"; podman push "$(IMAGE):$$tag"; fi; \
-	done; \
+	for tag in $$tags; do podman manifest push --all "$$manifest" "$(IMAGE):$$tag"; done; \
 	shown=$$(printf '%s\n' "$$tags" | sed 's/^/- /'); \
 	printf 'Image: %s\nPlatforms: %s\nTags:\n%s\n' "$(IMAGE)" "$${platforms:-native}" "$$shown" > build/summaries/publish-container.md
 

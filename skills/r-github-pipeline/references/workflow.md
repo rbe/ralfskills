@@ -28,7 +28,7 @@ setup ──┬── build ──┬── publish-container ──┐
 - The default branch is `github.event.repository.default_branch`.
 - A `publish-*` job runs when `workflow_dispatch` selects it. On a push to the default branch it runs only when `vars.AUTO_PUBLISH == 'true'`. The reason is the GitHub quota of storage, artifacts, and minutes.
 - The condition stands in the `if:` of the job. No Make target reads `AUTO_PUBLISH`, and `SDLC_CI` has no publish target.
-- The upload of the artifact `image` or `jar` in `build` has the same `if:`. A run that does not publish uploads neither, so a push stores no image tar and no `build/dist` in the Actions artifacts.
+- The upload of the artifact `dist` in `build` has the same `if:`, and it needs a file in `build/dist`. A run that does not publish uploads nothing, so a push stores no `build/dist` in the Actions artifacts. `publish-container` downloads `dist` when it exists and builds the image from it.
 - A manual publish also runs `build` and `test`, and it needs both to succeed.
 - The workflow cancels a run in progress only when the push is not on the default branch. The concurrency group also holds `skills-update` for a scheduled run and for that job, so a scheduled run and a push run on the default branch never queue behind or replace each other.
 - Permissions: `contents: read` at the top, `actions: write` on `setup`, `packages: write` on `publish-container`.
@@ -42,7 +42,7 @@ setup ──┬── build ──┬── publish-container ──┐
 All repositories of one account share the artifact quota, so each upload has a short retention.
 
 - `retention-days` is 1 for an intermediate artifact, and 14 for `report` and rendered docs.
-- Between jobs, pass the tested JAR or the image tar. Do not upload the workspace, a Gradle home, or a whole `build/` directory.
+- Between jobs, pass the tested output in `build/dist`. Do not upload an image, the workspace, a Gradle home, or a whole `build/` directory.
 
 ## Tool image cache
 
