@@ -10,7 +10,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | free host port | A port of the host that no project binds: 8080 and 8443. The owner keeps them for other projects in development and test. | `skills/r-github-pipeline/references/ports.md` |
 | gate | One of the six Make targets that must pass before a change is done. | `skills/r-project-setup/rules.md` |
 | glossary | This file: one row for each term that the user and the agents use. | `docs/glossary.md` |
-| history file | The report of one started slice, with the sections Plan, Develop, Review, and Release. | `docs/history/` |
+| history file | The report of one open slice, with the sections Plan, Develop, and Review. The close moves its text into the pull request and deletes the file. | `docs/history/` |
 | host target | A Make target of a project that runs a tool on the host, because a container cannot reach what it needs; `HOST_TARGETS` names it, and no CI job runs it. | `skills/r-project-setup/references/makefile.md` |
 | launcher | The script that `make install` writes to `PREFIX/bin/IMAGE_NAME` (the name in lower case) when `INSTALL_LAUNCHER = 1`; it runs the image of the project. | `skills/r-github-pipeline/templates/launcher.sh` |
 | local image | The image that `make image` builds and tags `localhost/NAME:local` only (NAME in lower case); only `publish-container` gives it the registry name. | `skills/r-github-pipeline/container.mk` |
