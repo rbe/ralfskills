@@ -142,12 +142,12 @@ The communication contract in `rules.md` holds only what this collection adds. T
 
    ```sh
    claude plugin marketplace add rbe/system-prompt
-   claude plugin install styles@rbe-system-prompt
+   claude plugin install rbe-styles@rbe-system-prompt
    ```
 
-   If you installed the plugin under its old name `general-system-prompt`, remove it with `claude plugin uninstall general-system-prompt@rbe-system-prompt` and install `styles`. The plugin applies the style `styles:general`.
+   If you installed the plugin under an old name, `styles` or `general-system-prompt`, run `claude plugin marketplace update rbe-system-prompt`. Claude Code then moves the install to `rbe-styles`. The plugin applies the style `rbe-styles:general`.
 
-2. For sessions in the cloud, add the marketplace `rbe/system-prompt` on claude.ai under Customize > Plugins, and turn on `styles`. A cloud session ignores a marketplace that `.claude/settings.json` of a project names, so a project setting does not reach it.
+2. For sessions in the cloud, add the marketplace `rbe/system-prompt` on claude.ai under Customize > Plugins, and turn on `rbe-styles`. That copy also reaches Claude Code on your machine. If you installed the plugin with step 1 too, Claude Code reports that `rbe-styles@synced` is not loaded. To remove the message, run `claude plugin uninstall rbe-styles@rbe-system-prompt`. A cloud session ignores a marketplace that `.claude/settings.json` of a project names, so a project setting does not reach it.
 
 3. If your claude.ai personal instructions hold an older copy of the prompt, replace it with the current prompt or remove it. Two versions would then not apply at once.
 
