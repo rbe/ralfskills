@@ -10,33 +10,34 @@ from tests import support
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# The fake gh logs each call. It finds no open pull request and opens one.
+# The fake gh logs each call. It holds one pull request: a POST writes its
+# description to $GH_LOG.body, a PATCH replaces it, and a list finds it.
 FAKE_GH = """#!/bin/sh
 printf '%s\\n' "$*" >> "$GH_LOG"
 case "$*" in
-    *"-X POST"*"/pulls"*) echo "https://github.invalid/o/r/pull/9" ;;
-    *"/pulls?head="*) ;;
+    *"-X POST"*"/pulls"*) cp build/pull-request-body.md "$GH_LOG.body"; echo "https://github.invalid/o/r/pull/9" ;;
+    *"-X PATCH"*"/pulls/9"*) cp build/pull-request-body.md "$GH_LOG.body"; echo "https://github.invalid/o/r/pull/9" ;;
+    *"/pulls?head="*) if [ -e "$GH_LOG.body" ]; then echo "9 https://github.invalid/o/r/pull/9"; fi ;;
+    *"/pulls/9"*) cat "$GH_LOG.body" ;;
     *) echo "fake gh: unexpected $*" >&2; exit 2 ;;
 esac
 """
 
 
-def history(slug, status="started", review="The gates passed."):
+def history(slug, review="The gates passed.", plan="Not invoked."):
     return (
         "---\n"
         f"id: H-2026-12-13-{slug}\n"
         f"title: {slug}\n"
-        f"status: {status}\n"
         "adrs: []\n"
         "skills: [r-review]\n"
         "roadmap: [W-3]\n"
         "proposals: []\n"
         "---\n\n"
         f"# {slug}\n\n"
-        "## Plan\n\nNot invoked.\n\n"
+        f"## Plan\n\n{plan}\n\n"
         "## Develop\n\nThe target closes.\n\n"
-        f"## Review\n\n{review}\n\n"
-        "## Release\n\nNot invoked yet.\n"
+        f"## Review\n\n{review}\n"
     )
 
 
@@ -75,7 +76,7 @@ class PullRequestCloses(unittest.TestCase):
     def git(self, *args):
         return support.git(self.project, *args, author="t")
 
-    def make(self, *targets):
+    def make(self, *targets, **extra):
         env = support.git_env(
             "t",
             PATH=self.path,
@@ -83,8 +84,12 @@ class PullRequestCloses(unittest.TestCase):
             GH_TOKEN="t",
             GH_REPO="o/r",
             GH_LOG=str(self.gh_log),
+            **extra,
         )
         return support.run_make(self.project, *targets, env=env)
+
+    def description(self):
+        return Path(f"{self.gh_log}.body").read_text(encoding="utf-8")
 
     def commit_task(self, text):
         self.write(self.name, text)
@@ -100,24 +105,93 @@ class PullRequestCloses(unittest.TestCase):
         result = self.make("pull-request")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("https://github.invalid/o/r/pull/9", result.stdout)
-        pushed = self.git("show", "origin/task:" + self.name)
-        self.assertIn("status: closed", pushed)
-        self.assertIn(
-            "The merge of the branch `task` into `main` ships this slice.", pushed
-        )
-        self.assertNotIn(
-            "docs/roadmap/W-3.md",
-            self.git("ls-tree", "-r", "--name-only", "origin/task", "docs"),
+        self.assertEqual(
+            self.git("ls-tree", "-r", "--name-only", "origin/task", "docs").split(),
+            ["docs/history/H-2026-12-01-old.md"],
         )
         self.assertEqual(
             self.git("log", "-1", "--format=%s", "origin/task").strip(),
             "Close the task of H-2026-12-13-task",
         )
-        self.assertIn(
-            "status: started",
-            (self.project / "docs/history/H-2026-12-01-old.md").read_text(),
-        )
         self.assertIn("-X POST repos/o/r/pulls", self.gh_log.read_text())
+
+    def test_the_description_holds_the_text_of_the_history_file(self):
+        """id: R-99"""
+        self.commit_task(
+            history("task", plan="See [ADR-0001](../adr/ADR-0001.md) first.")
+        )
+        result = self.make("pull-request", BODY="Merge order: none.")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        text = self.description()
+        self.assertTrue(text.startswith("Merge order: none.\n"))
+        self.assertRegex(text, r"<!-- history: H-2026-12-13-task [0-9a-f]{40} -->\n")
+        self.assertIn("## Review\n\nThe gates passed.", text)
+        work = self.git("rev-parse", "HEAD^").strip()
+        self.assertIn(
+            f"[ADR-0001](https://github.com/o/r/blob/{work}/docs/adr/ADR-0001.md)", text
+        )
+        self.assertNotIn("skills: [r-review]", text)
+        self.assertIn("-f title=task ", self.gh_log.read_text())
+
+    def test_a_second_run_adds_only_the_text_of_the_new_history_file(self):
+        """id: R-99"""
+        self.commit_task(history("task"))
+        self.assertEqual(self.make("pull-request").returncode, 0)
+        self.assertEqual(self.make("pull-request").returncode, 0)
+        self.assertNotIn("-X PATCH", self.gh_log.read_text())
+        self.commit_task(history("task", review="The owner found a defect."))
+        result = self.make("pull-request")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        text = self.description()
+        self.assertEqual(text.count("<!-- history: H-2026-12-13-task "), 2)
+        self.assertEqual(text.count("The gates passed."), 1)
+        self.assertEqual(text.count("The owner found a defect."), 1)
+
+    def test_the_delete_of_an_old_history_file_adds_no_text(self):
+        """id: R-99"""
+        self.git("rm", "-q", "--", "docs/history/H-2026-12-01-old.md")
+        self.git("commit", "-q", "-m", "Delete the old history file")
+        result = self.make("pull-request")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.description(), "- Delete the old history file\n")
+
+    def test_the_close_stops_when_the_history_file_is_not_committed(self):
+        """id: R-58"""
+        self.commit_task(history("task"))
+        self.write(self.name, history("task", review="A later edit."))
+        result = self.make("history-close")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("not committed", result.stderr)
+        self.assertTrue((self.project / self.name).exists())
+
+    def test_the_close_stops_when_a_roadmap_file_is_not_committed(self):
+        """id: R-58"""
+        self.commit_task(history("task"))
+        self.write("docs/roadmap/W-3.md", "---\nid: W-3\ntitle: New\n---\n")
+        result = self.make("history-close")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("docs/roadmap/W-3.md", result.stderr)
+        self.assertTrue((self.project / self.name).exists())
+
+    def test_a_delete_that_is_not_committed_stops_the_pull_request(self):
+        """id: R-58"""
+        self.commit_task(history("task"))
+        self.assertEqual(self.make("history-close").returncode, 0)
+        self.assertNotEqual(self.make("history-check").returncode, 0)
+        result = self.make("pull-request")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(self.name, result.stderr)
+        self.assertFalse(self.gh_log.exists())
+
+    def test_the_close_stops_when_another_document_names_the_history_file(self):
+        """id: R-58"""
+        self.write("docs/roadmap/W-8.md", "Found in H-2026-12-13-task.\n")
+        self.git("add", "--", "docs/roadmap/W-8.md")
+        self.commit_task(history("task"))
+        result = self.make("history-close")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("docs/roadmap/W-8.md names H-2026-12-13-task", result.stderr)
+        self.assertTrue((self.project / self.name).exists())
 
     def test_pull_request_pushes_a_branch_without_a_history_file(self):
         """id: R-162"""

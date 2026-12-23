@@ -54,14 +54,14 @@ A request goes through `r-plan`, `r-develop`, `r-review`, and `r-release`. A new
 
 ![You bring an idea to plan. The stages r-plan, r-develop, r-review, and r-release follow in order. r-plan, r-develop, and r-review ask r-record to write the board: the roadmap, the history file, the rules, and the glossary. r-develop writes code and tests. A test names the rule that it proves, and make test checks that line.](docs/diagrams/board-map.svg)
 
-A product repository keeps three kinds of document beside the code. The roadmap lists the things to do. The rules say what must hold. The history reports what was done. The code and the tests are the current state. An arrow from a stage or from `r-record` is a write. Each stage box names what the stage reads. A stage never writes a board document itself. It asks `r-record`.
+A product repository keeps three kinds of document beside the code. The roadmap lists the things to do. The rules say what must hold. The history file reports what an open task did so far. The code and the tests are the current state. An arrow from a stage or from `r-record` is a write. Each stage box names what the stage reads. A stage never writes a board document itself. It asks `r-record`.
 
 1. Idea. You name a feature, a defect, or an open question. `r-plan` asks `r-record` for a roadmap file in `docs/roadmap/`. A large item gets a detailed plan in `docs/proposals/`.
 2. Plan. `r-plan` reads the roadmap and the rules and asks you one question at a time. It names the slice: what changes, who owns the state, and which pattern applies. `r-record` starts the history file with the Plan section.
 3. Decide. If the plan makes a choice that must hold later, `r-record` writes it as a rule: a requirement row, a sentence in a fitting ADR, or a new ADR.
 4. Implement. `r-develop` reads the rules, writes the code, and writes the tests. Each test names the rule that it proves in a line `id:`. The history file gets the Develop section.
 5. Review. `r-review` runs the gates and the installed checks and compares the change with the rules. A finding goes to the history file. A defect that stays open becomes a new roadmap row.
-6. Close and release. `r-review` runs `make pull-request`, which closes the slice on the branch before it opens the pull request. `make history-close` of `r-record` gives the history file the status `closed` and deletes the roadmap row and the proposal. It refuses a history file over 150 words. After your test, `r-release` merges the branch when CI passed. Only `r-board-merge` deletes a closed history file, and only when the owner chooses it.
+6. Close and release. `r-review` runs `make pull-request`, which closes the slice on the branch before it opens the pull request. `make history-close` of `r-record` deletes the history file, the roadmap row, and the proposal. The text of the history file goes into the description of the pull request, and Git keeps all three. After your test, `r-release` merges the branch when CI passed.
 
 The diagram is `docs/diagrams/board-map.svg`. A change that alters what it shows updates it in the same commit.
 
@@ -72,7 +72,7 @@ The diagram is `docs/diagrams/board-map.svg`. A change that alters what it shows
 | `docs/roadmap/<id>.md` | The things to do, one file each: id, title, kind (feature, defect, or question), and proposals. A row is not done. `r-record` deletes the file when the slice closes. `make roadmap` prints all files as one table |
 | `docs/proposals/<id>.md` | The detailed plan of one roadmap row |
 | `docs/adr/` and `docs/requirements/` | The rules in force. A product repository keeps ADRs and may keep requirement rows. This collection keeps only `docs/requirements/`, one file `<skill>.md` for each skill that owns rows, and `collection.md` for the rows with no owning skill. A row is `planned` (open work) or `in force`. `make req ID=R-45` prints one row, and `make req Q=<word>` finds rows |
-| `docs/history/<id>.md` | The report of one slice. It is complete at any time and holds nothing that waits for a decision or for work |
+| `docs/history/<id>.md` | The report of one open slice, on its branch only. It holds nothing that waits for a decision or for work. The close moves its text into the pull request |
 | Code and tests | The current state. A test names the rule it proves with `id:` |
 
 A choice that must hold becomes a requirement row, a sentence in an ADR, or a new ADR, as `r-record` decides. `r-develop` and `r-review` open each accepted ADR that names a skill the slice uses, so an agent follows the rules of this one project. Each id in a document is a link to its item, written by `make links`.
