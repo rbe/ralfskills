@@ -30,8 +30,13 @@ fi
 
 
 def clean_env(*drop, **extra):
-    """The environment without MAKEFLAGS and the names in drop, plus extra."""
-    env = {k: v for k, v in os.environ.items() if k not in ("MAKEFLAGS", *drop)}
+    """The environment without MAKEFLAGS and the names in drop, plus extra.
+
+    RALFSKILLS_LOG goes too. In host mode, make test sets it for the tests,
+    and a target that a test runs would then write no log of its own.
+    """
+    drop = ("MAKEFLAGS", "RALFSKILLS_LOG", *drop)
+    env = {k: v for k, v in os.environ.items() if k not in drop}
     env.update(extra)
     return env
 
