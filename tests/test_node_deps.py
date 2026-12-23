@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """NODE_INSTALL, NODE_DEPS, and NODE_SETUP of node.mk."""
 
+import shutil
 import tarfile
 import tempfile
 import unittest
@@ -12,6 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SETUP_DIR = ROOT / "skills" / "r-project-setup"
 NODE_MK = ROOT / "skills" / "r-node" / "node.mk"
 TEMPLATE = ROOT / "skills" / "r-node" / "templates" / "Makefile.node"
+
+# The copy of the lock file that the last successful install left.
+COPY = "node_modules/.installed-package-lock.json"
 
 # Records the arguments of each run, one line for each. npm ci creates
 # node_modules in the folder of -w below the mounted project.
@@ -26,7 +30,7 @@ for argument in "$@"; do
     previous="$argument"
 done
 case "$*" in
-*"npm ci"*) [ -z "$FAIL_CI" ] || exit 1; mkdir -p ".$sub/node_modules/dep" ;;
+*"npm ci"*) rm -rf ".$sub/node_modules"; [ -z "$FAIL_CI" ] || exit 1; mkdir -p ".$sub/node_modules/dep" ;;
 *"npm audit"*) [ -z "$FAIL_AUDIT" ] || exit 1 ;;
 esac
 exit 0
@@ -78,6 +82,7 @@ class NodeDependencies(unittest.TestCase):
         (root / "package-lock.json").write_text("{}\n", encoding="utf-8")
         if modules:
             (root / "node_modules").mkdir()
+            (root / COPY).write_text("{}\n", encoding="utf-8")
 
     def test_without_private_repositories_npm_ci_runs_in_the_node_image(self):
         """id: R-2026-12-22-r3u"""
@@ -116,7 +121,7 @@ class NodeDependencies(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.calls(), [f"host npm ci in {self.project / 'ui'}"])
 
-    def test_deps_does_nothing_without_a_lock_file_or_with_node_modules(self):
+    def test_deps_does_nothing_without_a_lock_file_or_with_an_unchanged_one(self):
         """id: R-2026-12-22-r3u"""
         result = self.make("deps")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -138,6 +143,7 @@ class NodeDependencies(unittest.TestCase):
         self.package("ui")
         packed = self.project / "packed" / "node_modules"
         (packed / "dep").mkdir(parents=True)
+        (packed.parent / COPY).write_text("{}\n", encoding="utf-8")
         (self.project / "build" / "deps").mkdir(parents=True)
         with tarfile.open(self.project / "build/deps/node_modules.tar", "w") as tar:
             tar.add(packed, arcname="node_modules")
@@ -146,6 +152,59 @@ class NodeDependencies(unittest.TestCase):
         self.assertTrue((self.project / "ui" / "node_modules" / "dep").is_dir())
         self.assertEqual(self.calls(), [])
 
+    def test_deps_installs_again_once_when_the_lock_file_changed(self):
+        """id: R-2026-12-22-r3u"""
+        self.package("ui", modules=True)
+        lock = self.project / "ui" / "package-lock.json"
+        lock.write_text('{"changed": true}\n', encoding="utf-8")
+        for _ in range(2):
+            result = self.make("deps", before="NODE_WORKDIR = /work/ui\n")
+            self.assertEqual(result.returncode, 0, result.stderr)
+        (call,) = self.calls()
+        self.assertIn("npm ci", call)
+        copy = self.project / "ui" / COPY
+        self.assertEqual(copy.read_bytes(), lock.read_bytes())
+
+    def test_deps_installs_when_node_modules_has_no_copy_of_the_lock_file(self):
+        """id: R-2026-12-22-r3u"""
+        self.package(modules=True)
+        (self.project / COPY).unlink()
+        result = self.make("deps")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(self.calls()), 1)
+
+    def test_deps_installs_when_the_archive_belongs_to_another_lock_file(self):
+        """id: R-2026-12-22-r3u"""
+        self.package()
+        result = self.make("prepare", CI="true")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        shutil.rmtree(self.project / "node_modules")
+        (self.project / "package-lock.json").write_text("{ }\n", encoding="utf-8")
+        result = self.make("deps")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(sum("npm ci" in call for call in self.calls()), 2)
+
+    def test_a_failed_install_stops_the_target_and_the_next_one_tries_again(self):
+        """id: R-2026-12-22-r3u"""
+        self.package()
+        after = "use:\n\t@set -eu; $(NODE_DEPS); echo used\n"
+        result = self.make("use", after=after, FAIL_CI="1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("used", result.stdout)
+        self.assertFalse((self.project / COPY).exists())
+        result = self.make("use", after=after)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("used", result.stdout)
+        self.assertEqual(len(self.calls()), 2)
+
+    def test_setup_leaves_the_copy_so_that_deps_installs_nothing(self):
+        """id: R-2026-12-22-r3u"""
+        self.package()
+        for goal in ("prepare", "deps"):
+            result = self.make(goal)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(sum("npm ci" in call for call in self.calls()), 1)
+
     def test_setup_in_ci_packs_node_modules_and_writes_the_summary(self):
         """id: R-2026-12-22-r3u"""
         self.package("ui")
@@ -153,6 +212,7 @@ class NodeDependencies(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         with tarfile.open(self.project / "build/deps/node_modules.tar") as tar:
             self.assertIn("node_modules/dep", tar.getnames())
+            self.assertIn(COPY, tar.getnames())
         summary = (self.project / "build/summaries/setup.md").read_text("utf-8")
         self.assertEqual(summary, "Node 24. Dependencies packed.\n")
         self.assertIn("npm audit --audit-level=high", self.calls()[1])
