@@ -15,6 +15,7 @@ PYTHON = ROOT / "skills" / "r-project-setup" / "podman-python.mk"
 JVM = ROOT / "skills" / "r-jvm" / "jvm.mk"
 GO = ROOT / "skills" / "r-go" / "go.mk"
 TOOLS_MK = ROOT / "skills" / "r-project-setup" / "tools.mk"
+GH_MK = ROOT / "skills" / "r-github-pipeline" / "gh.mk"
 
 
 def expand(include, variable, *settings, tools=None, before=""):
@@ -110,6 +111,34 @@ class NodeRunArguments(unittest.TestCase):
             )
         host = expand(NODE, "NODE", tools="host")
         self.assertNotIn("podman", host)
+
+
+class GithubApiNetwork(unittest.TestCase):
+    """The containers that call api.github.com: the GitHub CLI and APM."""
+
+    def runners(self, *settings):
+        tools = f"include {TOOLS_MK}\n"
+        return [
+            expand(GH_MK, "GH", *settings, before=tools),
+            expand(TOOLS_MK, "APM", *settings),
+        ]
+
+    def test_github_actions_gives_the_network_of_the_host(self):
+        """id: R-2026-12-24-uv5"""
+        for runner in self.runners("GITHUB_ACTIONS=true"):
+            self.assertEqual(runner.count("--network host"), 1)
+
+    def test_another_machine_keeps_the_network_of_the_container(self):
+        """id: R-2026-12-24-uv5"""
+        for runner in self.runners("GITHUB_ACTIONS="):
+            self.assertNotIn("--network", runner)
+
+    def test_a_network_of_the_project_replaces_the_network_of_the_host(self):
+        """id: R-2026-12-24-uv5"""
+        own = "PODMAN_NET_ARGS=--network=slirp4netns"
+        for runner in self.runners("GITHUB_ACTIONS=true", own):
+            self.assertNotIn("--network host", runner)
+            self.assertEqual(runner.count("--network"), 1)
 
 
 class PythonRunArguments(unittest.TestCase):
