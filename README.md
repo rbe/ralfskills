@@ -138,20 +138,13 @@ Then the first slice starts with `r-plan`. From here on, a person and the agent 
 
 The communication contract in `rules.md` holds only what this collection adds. The general system prompt of [rbe/system-prompt](https://github.com/rbe/system-prompt) holds the general rules on how an agent writes to the user. Each person who works with an agent installs it once, for the person and not for the project:
 
-1. In Claude Code on your machine, run these two commands in a shell. The plugin applies the prompt as an output style in every session.
-
-   ```sh
-   claude plugin marketplace add rbe/system-prompt
-   claude plugin install clear-and-careful@rbe-system-prompt
-   ```
-
-   If you installed the plugin under an old name, `styles` or `general-system-prompt`, run `claude plugin marketplace update rbe-system-prompt`. Claude Code then moves the install to `clear-and-careful`. The plugin applies the style `clear-and-careful:general`.
-
-2. For sessions in the cloud, add the marketplace `rbe/system-prompt` on claude.ai under Customize > Plugins, and turn on `clear-and-careful`. That copy also reaches Claude Code on your machine. If you installed the plugin with step 1 too, Claude Code reports that `clear-and-careful@synced` is not loaded. To remove the message, run `claude plugin uninstall clear-and-careful@rbe-system-prompt`. A cloud session ignores a marketplace that `.claude/settings.json` of a project names, so a project setting does not reach it.
-
+1. In a clone of `rbe/system-prompt`, run `make install-full-prompt`. It copies the prompt as an output style to `~/.claude/output-styles/`.
+2. Start Claude Code in a terminal, run `/config`, select **Output style**, and choose `general-system-prompt`. The prompt applies only after this choice. The copy does not update itself, and it does not reach cloud sessions.
 3. If your claude.ai personal instructions hold an older copy of the prompt, replace it with the current prompt or remove it. Two versions would then not apply at once.
 
-An output style reaches the main session only, not a subagent. The plugin `write-prompt` of the same marketplace is optional. It checks a prompt that you write by hand.
+An output style reaches the main session only, not a subagent.
+
+The marketplace `rbe/system-prompt` has two optional plugins. `clear-and-careful` asks you before a command deletes or sends something. Since version 14.5.1, it no longer applies the prompt. `write-prompt` checks a prompt that you write by hand.
 
 ## Update
 
